@@ -62,8 +62,7 @@ for (const file of pages) {
   for (const form of html.match(/<form\b[^>]*data-lead-form[\s\S]*?<\/form>/gi) ?? []) {
     const kind = form.match(/data-lead-form="([^"]*)"/)?.[1];
     if (!/href="\/privacy-policy"/i.test(form)) flag('lead form without Privacy Policy link', url, kind);
-    // Newsletter sign-up is itself the consent (double opt-in); enquiry forms need an explicit box.
-    if (kind !== 'newsletter' && !/type="checkbox"[^>]*required|required[^>]*type="checkbox"/i.test(form)) flag('lead form without required consent checkbox', url, kind);
+    if (!/type="checkbox"[^>]*required|required[^>]*type="checkbox"/i.test(form)) flag('lead form without required consent checkbox', url, kind);
     if (/type="checkbox"[^>]*\schecked/i.test(form)) flag('lead form with a pre-ticked checkbox', url);
   }
 

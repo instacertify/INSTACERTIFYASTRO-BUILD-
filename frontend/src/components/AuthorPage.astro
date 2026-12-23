@@ -4,6 +4,7 @@ import Breadcrumbs from './Breadcrumbs.astro';
 import Icon from './Icon.astro';
 import PostCard from './PostCard.astro';
 import CtaBand from './CtaBand.astro';
+import RichCopy from './RichCopy.astro';
 import { getAuthor, getSite } from '../lib/content';
 import { breadcrumbSchema } from '../lib/breadcrumbs';
 import { responsive } from '../lib/images';
@@ -43,7 +44,7 @@ const jsonLd = [
 ---
 
 <Layout title={title} description={description} image={author.seo?.image ?? undefined} canonical={author.seo?.canonical} seo={author.seo} jsonLd={jsonLd}>
-  <section class="border-b border-slate-200 surface-tint">
+  <section class="border-b border-slate-200 page-hero">
     <div class="container-page py-8 sm:py-12">
       <Breadcrumbs items={trail} />
       <div class="mt-6 flex flex-col gap-5 sm:flex-row sm:items-center">
@@ -51,12 +52,12 @@ const jsonLd = [
           ? <img src={photo.src} srcset={photo.srcset} sizes="96px" alt="" width="96" height="96" class="size-24 rounded-full object-cover" />
           : <span class="flex size-24 items-center justify-center rounded-full bg-brand-100 text-brand-700"><Icon name="user" class="size-10" /></span>}
         <div>
-          <h1 class="text-[2rem] leading-tight font-bold sm:text-[2.5rem]">{author.name}</h1>
+          <h1 class="page-title">{author.name}</h1>
           {author.role && <p class="mt-1 text-lg text-slate-600">{author.role}{author.company && `, ${author.company}`}</p>}
           {author.experienceYears && <p class="mt-1 text-sm text-slate-500">{author.experienceYears}+ years in certification & compliance</p>}
         </div>
       </div>
-      {(author.bio || author.shortBio) && <p class="mt-6 max-w-3xl leading-relaxed text-slate-700">{author.bio ?? author.shortBio}</p>}
+      {(author.bio || author.shortBio) && <RichCopy text={author.bio ?? author.shortBio} class="page-lead mt-6 max-w-3xl text-slate-700" />}
       {author.credentials && <p class="mt-3 max-w-3xl text-sm text-slate-600"><strong class="text-slate-800">Credentials:</strong> {author.credentials}</p>}
       {!!author.expertise?.length && (
         <ul class="mt-4 flex flex-wrap gap-2">{author.expertise.map((e) => <li class="rounded-full bg-white px-3 py-1 text-xs font-medium text-slate-700 ring-1 ring-slate-200">{e}</li>)}</ul>
@@ -65,7 +66,7 @@ const jsonLd = [
   </section>
 
   <div class="container-page py-10 sm:py-14">
-    <h2 class="text-2xl section-title">Articles by {author.name.split(' ')[0]}</h2>
+    <h2 class="page-h2 section-title">Articles by {author.name.split(' ')[0]}</h2>
     <div class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
       {author.posts.map((p) => <PostCard post={p} />)}
     </div>

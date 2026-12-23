@@ -7,6 +7,7 @@ import ApplicationForm from '../../components/ApplicationForm.astro';
 import { formatDate, getSite, getVacancies } from '../../lib/content';
 import { breadcrumbSchema } from '../../lib/breadcrumbs';
 import { fixHeadings } from '../../lib/outline';
+import { sanitizeHtml } from '../../lib/sanitize';
 import type { Vacancy } from '../../lib/types';
 
 export const getStaticPaths = (async () => {
@@ -82,12 +83,12 @@ const jobPosting = {
   jsonLd={[breadcrumbSchema(site.url, trail, v.url.slice(1)), jobPosting]}
   autoPopup={false}
 >
-  <section class="border-b border-slate-200 surface-tint">
+  <section class="border-b border-slate-200 page-hero">
     <div class="container-page py-8 sm:py-12">
       <Breadcrumbs items={trail} />
       {v.department && <p class="eyebrow mt-6">{v.department}</p>}
-      <h1 class:list={['text-[2rem] leading-tight font-bold sm:text-[2.5rem]', v.department ? 'mt-2' : 'mt-6']}>{v.title}</h1>
-      {v.summary && <p class="mt-3 max-w-3xl text-lg text-slate-600">{v.summary}</p>}
+      <h1 class:list={['page-title', v.department ? 'mt-2' : 'mt-6']}>{v.title}</h1>
+      {v.summary && <p class="page-lead mt-3 max-w-3xl text-slate-600">{v.summary}</p>}
       <dl class="mt-6 flex flex-wrap gap-x-7 gap-y-3 text-sm">
         {facts.map((f) => (
           <div class="flex items-center gap-2">
@@ -106,7 +107,7 @@ const jobPosting = {
 
   <div class="container-page grid gap-10 py-10 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-14 lg:py-14">
     <div class="min-w-0">
-      {v.description && <div class="prose-body max-w-3xl text-slate-700" set:html={fixHeadings(v.description)} />}
+      {v.description && <div class="prose-body max-w-3xl text-slate-700" set:html={sanitizeHtml(fixHeadings(v.description))} />}
       {v.skills.length > 0 && (
         <div class="mt-8">
           <h2 class="text-lg font-semibold text-slate-900">Key skills</h2>

@@ -70,11 +70,11 @@ const jsonLd = [
 ---
 
 <Layout title={seo.title ?? `${event.title} | Instacertify`} description={seo.description ?? event.excerpt ?? event.title} image={seo.image ?? event.image ?? undefined} canonical={seo.canonical} seo={seo} modified={event.updatedAt} jsonLd={jsonLd} ogTitle={seo.ogTitle ?? event.title} ogDescription={seo.ogDescription} imageWidth={seo.image ? null : imageWidth} imageHeight={seo.image ? null : imageHeight} imageAlt={event.image ? event.imageAlt : null} autoPopup={false}>
-  <section class="border-b border-slate-200 surface-tint">
+  <section class="border-b border-slate-200 page-hero">
     <div class="container-page py-8 sm:py-12"><div class="max-w-4xl">
       <Breadcrumbs items={trail} />
       <p class="eyebrow mt-6">{isPast ? 'Past event' : 'Upcoming event'}</p>
-      <h1 class="mt-2 text-[2rem] leading-tight font-bold sm:text-[2.5rem]">{event.title}</h1>
+      <h1 class="mt-2 page-title">{event.title}</h1>
       <dl class="mt-6 grid gap-3 text-sm sm:grid-cols-3">
         <div class="flex items-start gap-2"><Icon name="calendar" class="mt-0.5 size-4 text-brand-700" /><div><dt class="sr-only">Date</dt><dd class="font-medium text-slate-800">{when}</dd></div></div>
         {event.location && <div class="flex items-start gap-2"><Icon name="map-pin" class="mt-0.5 size-4 text-brand-700" /><div><dt class="sr-only">Location</dt><dd class="text-slate-700">{place(event.location) || event.location}</dd></div></div>}
@@ -98,7 +98,7 @@ const jsonLd = [
     <section aria-labelledby="next-h" class="section-tight border-t border-slate-200 surface-tint">
       <div class="container-page">
         <div class="flex flex-wrap items-end justify-between gap-3">
-          <h2 id="next-h" class="text-2xl section-title">More upcoming events</h2>
+          <h2 id="next-h" class="page-h2 section-title">More upcoming events</h2>
           <a href="/resources/events" class="tap inline-flex items-center gap-1 text-sm font-semibold text-brand-700 hover:underline">All events <Icon name="arrow-right" class="size-4" /></a>
         </div>
         <ul class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

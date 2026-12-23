@@ -4,9 +4,10 @@ import type { Site } from '../lib/types';
 
 interface Props {
   site: Site;
+  note?: string | null;
 }
 
-const { site } = Astro.props;
+const { site, note } = Astro.props;
 const entity = mainEntity(site);
 const year = new Date().getFullYear();
 const links = [
@@ -14,23 +15,25 @@ const links = [
   { label: 'Privacy policy', href: '/privacy-policy' },
   { label: 'Terms of service', href: '/terms-of-service' },
   { label: 'Refund policy', href: '/refund-policy' },
+  { label: 'Cookie policy', href: '/cookie-policy' },
+  { label: 'Data protection', href: '/data-protection' },
 ];
 ---
 
-<footer class="border-t border-slate-200 surface-tint text-sm text-slate-600">
+<footer class="border-t border-white/10 bg-brand-800 text-sm text-brand-100">
   <div class="container-page space-y-3 py-8">
     <p>
-      <strong class="font-semibold text-slate-800">{entity.name}</strong>{entity.registration && ` · ${entity.registration}`} · {entity.address}
+      <strong class="font-semibold text-white">{entity.name}</strong>{entity.registration && ` · ${entity.registration}`} · {entity.address}
     </p>
     <p>
-      <a href={`tel:${site.contact.phoneE164}`} class="tap hover:text-brand-700">{site.contact.phone}</a>{' · '}
-      <a href={`mailto:${site.contact.email}`} class="tap hover:text-brand-700">{site.contact.email}</a> · {site.contact.hours}
+      <a href={`tel:${site.contact.phoneE164}`} class="tap hover:text-white">{site.contact.phone}</a>{' · '}
+      <a href={`mailto:${site.contact.email}`} class="tap hover:text-white">{site.contact.email}</a> · {site.contact.hours}
     </p>
-    <p class="text-xs leading-relaxed text-slate-500">A private certification consultancy, not a government body. Government fees and lab testing are billed separately, against receipts.</p>
-    <ul class="flex flex-wrap gap-x-5 gap-y-2 border-t border-slate-200 pt-4 text-sm">
+    <p class="text-xs leading-relaxed text-brand-200">{note || 'A private certification consultancy, not a government body. Government fees and lab testing are billed separately, against receipts.'}</p>
+    <ul class="flex flex-wrap gap-x-5 gap-y-2 border-t border-white/15 pt-4 text-sm">
       <li>© {year} Instacertify</li>
-      {links.map((l) => <li><a href={l.href} class="tap hover:text-brand-700">{l.label}</a></li>)}
-      <li><button type="button" data-cookie-settings class="tap cursor-pointer hover:text-brand-700">Cookie settings</button></li>
+      {links.map((l) => <li><a href={l.href} class="tap hover:text-white">{l.label}</a></li>)}
+      <li><button type="button" data-cookie-settings class="tap cursor-pointer hover:text-white">Cookie settings</button></li>
     </ul>
   </div>
 </footer>

@@ -14,6 +14,7 @@ use App\Models\Testimonial;
 use App\Support\Careers;
 use App\Support\ContactBoxes;
 use App\Support\ConversionApis;
+use App\Support\PageCopy;
 use App\Support\FooterMenu;
 use App\Support\HeaderMenu;
 use App\Support\HomePage;
@@ -21,6 +22,7 @@ use App\Support\Images;
 use App\Support\PaymentSettings;
 use App\Support\Privacy;
 use App\Support\TestCategories;
+use App\Support\ThemeColors;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -33,6 +35,7 @@ class ContentController extends Controller
         $site = Arr::except(Setting::get('site', []), ['hero', 'stats', 'whyUs', 'clientLogos', 'clientLogosEnabled', 'clientLogosTitle', 'testCategories']);
         $site['favicon'] = Images::url($site['favicon'] ?? null);
         $site['logo'] = Images::url($site['logo'] ?? null);
+        $site['colors'] = ThemeColors::forApi();
         if (isset($site['popup'])) {
             $site['popup']['image'] = Images::url($site['popup']['image'] ?? null);
         }
@@ -43,6 +46,7 @@ class ContentController extends Controller
         $site['privacy'] = Arr::only(Privacy::settings(), ['version', 'grievanceOfficer', 'grievanceEmail', 'applicationMonths', 'consentLogMonths', 'ipDays']);
         $site['careers'] = Careers::settings();
         $site['contactBoxes'] = ContactBoxes::settings();
+        $site['pageCopy'] = PageCopy::settings();
         $site['payments'] = PaymentSettings::forSite();
         $site['entities'] = LegalEntity::forSite();
         $site['integrations'] = [...($site['integrations'] ?? []), 'serverSide' => ConversionApis::publicFlags()];

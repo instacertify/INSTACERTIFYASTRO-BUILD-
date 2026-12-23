@@ -5,12 +5,14 @@ import Breadcrumbs from './Breadcrumbs.astro';
 import Icon from './Icon.astro';
 import CtaBand from './CtaBand.astro';
 import CookieTable from './CookieTable.astro';
+import DpdpNotice from './DpdpNotice.astro';
 import ReviewedBy from './ReviewedBy.astro';
 import { formatDate, getPage, getSite, linkResolver } from '../lib/content';
 import { breadcrumbSchema, trailFor } from '../lib/breadcrumbs';
 import { createAutolinker } from '../lib/autolink';
 import { responsive, responsiveHtml } from '../lib/images';
 import { fixHeadings, outline, structureHeadings } from '../lib/outline';
+import { safeHref } from '../lib/safeHref';
 
 interface Props {
   path: string;
@@ -24,6 +26,8 @@ const { html: body, headings } = outline(fixHeadings(page.template === 'policy' 
 const content = await responsiveHtml(body, '(min-width: 1024px) 760px, 100vw');
 const toc = !isHub && headings.length >= 3;
 const href = `/${page.path.replace(/^\//, '')}`;
+const dpdpPages = new Set(['privacy-policy', 'data-protection', 'cookie-policy', 'security']);
+const showDpdp = dpdpPages.has(page.path.replace(/^\//, ''));
 // The footer group this page sits in (e.g. the legal pages) doubles as the "related pages" list.
 const group = site.footer?.columns?.find((c) => c.links.some((l) => l.href === href));
 const trail = trailFor(page.path, page.title);
@@ -35,11 +39,11 @@ const description = [seo.description, page.excerpt].find((d) => d && d.length >=
 ---
 
 <Layout title={seo.title ?? `${page.title} | Instacertify`} description={description} image={seo.image ?? page.image ?? undefined} canonical={seo.canonical} seo={seo} modified={page.updatedAt} jsonLd={[breadcrumbSchema(site.url, trail, page.path)]}>
-  <section class="border-b border-slate-200 surface-tint">
+  <section class="border-b border-slate-200 page-hero">
     <div class="container-page py-8 sm:py-12">
       <Breadcrumbs items={trail} />
-      <h1 class="mt-5 max-w-3xl text-[2rem] leading-tight font-bold sm:text-[2.5rem]">{page.title}</h1>
-      {page.excerpt && <p class="mt-4 max-w-2xl text-lg text-slate-600">{page.excerpt}</p>}
+      <h1 class="mt-5 max-w-3xl page-title">{page.title}</h1>
+      {page.excerpt && <p class="page-lead mt-4 max-w-2xl text-slate-600">{page.excerpt}</p>}
       {page.template === 'policy' && page.updatedAt && <p class="mt-3 text-sm text-slate-500">Last updated {formatDate(page.updatedAt, { day: 'numeric', month: 'long', year: 'numeric' })}</p>}
       <ReviewedBy seo={seo} class="mt-3" />
     </div>
@@ -50,12 +54,12 @@ const description = [seo.description, page.excerpt].find((d) => d && d.length >=
       {content && <div class="prose-body max-w-3xl text-slate-700" set:html={content} />}
       {sections.map((s, si) => (
         <section class="mt-12 first:mt-0" aria-label={s.title ?? page.title}>
-          {s.title && <h2 class="text-2xl section-title">{s.title}</h2>}
+          {s.title && <h2 class="page-h2 section-title">{s.title}</h2>}
           {s.description && <p class="mt-2 max-w-3xl text-slate-600">{s.description}</p>}
           <ul class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {(s.items ?? []).map((i, ii) => {
               if (!i.title) return null;
-              const link = i.link_custom && i.link_custom !== '/' ? resolve(i.link_custom)! : null;
+              const link = i.link_custom && i.link_custom !== '/' ? safeHref(resolve(i.link_custom)) : null;
               const image = itemImages[si][ii];
               const Tag = link ? 'a' : 'div';
               return (
@@ -103,6 +107,7 @@ const description = [seo.description, page.excerpt].find((d) => d && d.length >=
 
       <div class="min-w-0">
         {content && <div class="prose-body max-w-3xl text-slate-700" set:html={content} />}
+        {showDpdp && <DpdpNotice site={site} />}
         {page.path.replace(/^\//, '') === 'cookie-policy' && <CookieTable site={site} />}
       </div>
 

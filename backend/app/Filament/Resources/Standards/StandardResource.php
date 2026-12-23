@@ -6,6 +6,7 @@ use App\Filament\Components\ClientLogosToggle;
 use App\Filament\Components\FaqRepeater;
 use App\Filament\Components\ImageUpload;
 use App\Filament\Components\SeoSection;
+use App\Filament\Components\WordEditor;
 use App\Filament\Resources\Standards\Pages\CreateStandard;
 use App\Filament\Resources\Standards\Pages\EditStandard;
 use App\Filament\Resources\Standards\Pages\ListStandards;
@@ -21,6 +22,7 @@ use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Forms\Components\ToggleButtons;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Fieldset;
@@ -59,11 +61,12 @@ class StandardResource extends Resource
                     TextInput::make('title')->required()
                         ->live(onBlur: true)
                         ->afterStateUpdated(fn (Set $set, ?string $state, string $operation) => $operation === 'create' ? $set('slug', Str::slug((string) $state)) : null),
-                    TextInput::make('slug')->required()->helperText('URL becomes /resources/standards/{category}/{slug}.'),
-                    ImageUpload::inEditor(RichEditor::make('description'), 'standards/inline'),
+                    TextInput::make('slug')->required()->regex('/^[a-z0-9]+(?:-[a-z0-9]+)*$/')
+                        ->helperText('URL becomes /resources/standards/{category}/{slug}. Use lowercase letters, numbers and hyphens only.'),
+                    WordEditor::article(ImageUpload::inEditor(RichEditor::make('description'), 'standards/inline'), media: true),
                     TextInput::make('products_title')->label('Product table heading'),
                     Repeater::make('products')
-                        ->helperText('The page status, dates and sector follow these rows. Rows imported from the standards library are refreshed by `php artisan standards:import`.')
+                        ->helperText('Change status, dates, BIS fees or testing prices here. The page status follows these rows. A voluntary ISI or BEE page that becomes mandatory moves to the matching section, and the old URL keeps working.')
                         ->schema([
                             TextInput::make('is_number')->label('IS number')->required(),
                             TextInput::make('name')->label('Product')->required(),
@@ -123,7 +126,9 @@ class StandardResource extends Resource
                         TextInput::make('path')->disabled()->dehydrated(false)->prefix('/'),
                         Select::make('scheme')->options(Standard::SCHEMES),
                         Select::make('regulation_status')->label('Regulation')->options(Standard::REGULATION)
-                            ->helperText('Set automatically from product rows that have a status.'),
+                            ->helperText('Changing this updates every product row. The page then moves to the matching mandatory or voluntary section.'),
+                        Toggle::make('compliance_locked')->label('Keep my status and fees')
+                            ->helperText('On after you save a status or price change, so a later library update does not overwrite it.'),
                         TextInput::make('mandatory_since')->label('Status date shown')->maxLength(60),
                         DatePicker::make('mandatory_from')->label('Mandatory from'),
                         Select::make('industry_category_id')->label('Industry')
@@ -131,7 +136,7 @@ class StandardResource extends Resource
                             ->helperText('Shown as the sector on the website. Follows the product rows\' sector when those change.'),
                     ]),
                 ]),
-                SeoSection::make(reviewer: false),
+                SeoSection::make(),
             ]);
     }
 

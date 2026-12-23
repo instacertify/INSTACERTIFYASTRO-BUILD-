@@ -173,18 +173,21 @@ class EditorialApiTest extends TestCase
     {
         Notification::fake();
 
-        $this->postJson('/api/v1/subscribers', ['email' => 'Buyer@Example.com'])->assertCreated();
+        $this->postJson('/api/v1/subscribers', ['email' => 'Buyer@Example.com', 'consent' => true])->assertCreated();
         $subscriber = Subscriber::sole();
         $this->assertSame('buyer@example.com', $subscriber->email);
         $this->assertSame('pending', $subscriber->status);
+        $this->assertNotNull($subscriber->consented_at);
+        $this->assertNotNull($subscriber->consent_version);
         Notification::assertSentOnDemand(ConfirmSubscription::class);
 
         $this->get("/api/v1/subscribers/{$subscriber->id}/confirm")->assertForbidden();
 
         $this->get(URL::temporarySignedRoute('api.subscribers.confirm', now()->addDay(), $subscriber))->assertRedirect();
         $this->assertSame('active', $subscriber->fresh()->status);
+        $this->assertNull($subscriber->fresh()->ip);
 
-        $this->postJson('/api/v1/subscribers', ['email' => 'buyer@example.com'])->assertCreated();
+        $this->postJson('/api/v1/subscribers', ['email' => 'buyer@example.com', 'consent' => true])->assertCreated();
         Notification::assertSentOnDemandTimes(ConfirmSubscription::class, 1);
 
         $this->get(URL::signedRoute('api.subscribers.unsubscribe', $subscriber))->assertRedirect();
@@ -193,8 +196,9 @@ class EditorialApiTest extends TestCase
 
     public function test_newsletter_rejects_bots_and_bad_emails(): void
     {
-        $this->postJson('/api/v1/subscribers', ['email' => 'not-an-email'])->assertUnprocessable();
-        $this->postJson('/api/v1/subscribers', ['email' => 'a@b.com', 'website' => 'spam'])->assertUnprocessable();
+        $this->postJson('/api/v1/subscribers', ['email' => 'not-an-email', 'consent' => true])->assertUnprocessable();
+        $this->postJson('/api/v1/subscribers', ['email' => 'a@b.com', 'website' => 'spam', 'consent' => true])->assertUnprocessable();
+        $this->postJson('/api/v1/subscribers', ['email' => 'a@b.com'])->assertUnprocessable()->assertJsonValidationErrors('consent');
         $this->assertDatabaseCount('subscribers', 0);
     }
 }

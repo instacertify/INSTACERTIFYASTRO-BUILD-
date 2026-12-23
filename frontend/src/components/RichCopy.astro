@@ -1,0 +1,19 @@
+---
+import { isRich, richHtml } from '../lib/richCopy';
+
+interface Props {
+  text?: string | null;
+  class?: string;
+  as?: 'p' | 'div' | 'dd' | 'span';
+}
+
+const { text, class: className, as = 'p' } = Astro.props;
+const Tag = as;
+const rich = isRich(text);
+---
+
+{text && rich ? (
+  <div class:list={[className, 'rich-copy']} set:html={richHtml(text)} />
+) : text ? (
+  <Tag class={className}>{text}</Tag>
+) : null}

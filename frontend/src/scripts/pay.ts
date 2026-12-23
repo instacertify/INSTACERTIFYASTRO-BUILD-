@@ -1,6 +1,6 @@
 const API_URL = (import.meta.env.PUBLIC_API_URL ?? 'http://localhost:8000').replace(/\/$/, '');
 const REFERENCE = /^IC[A-Z0-9]{14}$/;
-const BRAND = '#225175';
+const BRAND = getComputedStyle(document.documentElement).getPropertyValue('--color-brand-700').trim() || '#225175';
 
 interface Payment {
   reference: string;
@@ -188,6 +188,8 @@ function init(root: HTMLElement) {
     errorBox.textContent = '';
     setErrors({});
     const data: Record<string, unknown> = Object.fromEntries(new FormData(form));
+    const consent = form.querySelector<HTMLInputElement>('[name="consent"]');
+    data.consent = consent?.checked ?? false;
     for (const key of Object.keys(data)) if (data[key] === '') delete data[key];
     busy(true);
 

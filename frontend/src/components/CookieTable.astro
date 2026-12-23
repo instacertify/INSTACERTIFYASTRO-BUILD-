@@ -17,7 +17,7 @@ const entity = mainEntity(site);
 <section class="mt-12 max-w-4xl" aria-labelledby="cookie-table-title">
   <div class="flex flex-wrap items-end justify-between gap-4">
     <div>
-      <h2 id="cookie-table-title" class="text-2xl section-title">Cookies on this website</h2>
+      <h2 id="cookie-table-title" class="page-h2 section-title">Cookies on this website</h2>
       <p class="mt-1 text-sm text-slate-600">Policy version {privacy?.version ?? '—'} · consent is kept for 12 months</p>
     </div>
     <button type="button" data-cookie-settings class="btn-secondary"><Icon name="shield" class="size-4" />Change cookie settings</button>
@@ -52,6 +52,10 @@ const entity = mainEntity(site);
       </div>
     </div>
   ))}
+
+  <p class="mt-8 max-w-3xl text-sm leading-relaxed text-slate-600">
+    YouTube videos and Google Maps on this site stay unloaded until you press Play or Show map. After that, those services may set their own cookies under their policies.
+  </p>
 
   {privacy && (
     <div class="mt-10 rounded-2xl bg-brand-50/60 p-5 text-sm text-slate-700">

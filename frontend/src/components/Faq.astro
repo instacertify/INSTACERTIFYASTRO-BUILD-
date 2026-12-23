@@ -1,5 +1,6 @@
 ---
 import Icon from './Icon.astro';
+import RichCopy from './RichCopy.astro';
 
 interface Props {
   items: { q: string; a: string }[];
@@ -19,7 +20,7 @@ const { items, flush = false, openFirst = true } = Astro.props;
           <h3 class="text-base leading-snug font-medium">{item.q}</h3>
           <Icon name="x" class="size-4 shrink-0 rotate-45 text-slate-400 transition group-open:rotate-0 group-open:text-brand-700" />
         </summary>
-        <p class="pb-5 text-base leading-[1.65] text-slate-700">{item.a}</p>
+        <RichCopy text={item.a} class="pb-5 text-base leading-[1.65] text-slate-700" />
       </details>
     ))}
   </div>
@@ -31,7 +32,7 @@ const { items, flush = false, openFirst = true } = Astro.props;
           <h3 class="text-base font-medium">{item.q}</h3>
           <Icon name="chevron-down" class="size-5 shrink-0 text-slate-400 transition group-open:rotate-180" />
         </summary>
-        <p class="max-w-3xl px-5 pb-5 text-base leading-relaxed text-slate-600">{item.a}</p>
+        <RichCopy text={item.a} class="max-w-3xl px-5 pb-5 text-base leading-relaxed text-slate-600" />
       </details>
     ))}
   </div>

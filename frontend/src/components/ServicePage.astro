@@ -8,11 +8,14 @@ import LeadForm from './LeadForm.astro';
 import Faq from './Faq.astro';
 import Testimonials from './Testimonials.astro';
 import ReviewProof from './ReviewProof.astro';
+import ReviewedBy from './ReviewedBy.astro';
+import RichCopy from './RichCopy.astro';
 import CtaBand from './CtaBand.astro';
 import LogoMarquee from './LogoMarquee.astro';
 import ServiceSection from './ServiceSection.astro';
-import { getContactBoxes, getHome, getService, getServices, getSite, getTestCategories, getTestimonials, servicesByPaths } from '../lib/content';
+import { formatDate, getContactBoxes, getHome, getPageCopy, getService, getServices, getSite, getTestCategories, getTestimonials, servicesByPaths } from '../lib/content';
 import { breadcrumbSchema, trailFor } from '../lib/breadcrumbs';
+import { faqSchema, howToSchema, reviewerPerson } from '../lib/schema';
 import { createAutolinker } from '../lib/autolink';
 import { fixHeadings } from '../lib/outline';
 import { responsiveHtml } from '../lib/images';
@@ -24,7 +27,7 @@ interface Props {
 }
 
 const { path } = Astro.props;
-const [service, all, site, home, testimonials, testCategories, { expert }] = await Promise.all([getService(path), getServices(), getSite(), getHome(), getTestimonials(), getTestCategories(), getContactBoxes()]);
+const [service, all, site, home, testimonials, testCategories, { expert }, copy] = await Promise.all([getService(path), getServices(), getSite(), getHome(), getTestimonials(), getTestCategories(), getContactBoxes(), getPageCopy()]);
 if (!service) throw new Error(`Service not found: ${path}`);
 
 const d = service.detail && !Array.isArray(service.detail) ? service.detail : {};
@@ -42,7 +45,7 @@ const related = (
       )
 ).slice(0, 8);
 
-const trail = trailFor(service.path, service.title).map((item) => {
+const trail = trailFor(service.path, service.title, copy).map((item) => {
   const category = item.href?.startsWith('/services/testing/') && testCategories.find((c) => item.href === `/services/testing/${c.slug}`);
   return category ? { ...item, label: category.label } : item;
 });
@@ -195,50 +198,53 @@ const jsonLd: Record<string, unknown>[] = [
     provider: { '@id': `${site.url}/#organization` },
     areaServed: service.region === 'india' ? 'IN' : 'Worldwide',
     url: `${site.url}/${service.path}`,
+    ...(service.updatedAt ? { dateModified: service.updatedAt } : {}),
+    ...(reviewerPerson(seo) ? { reviewedBy: reviewerPerson(seo) } : {}),
   },
 ];
+if (d.steps?.length) {
+  jsonLd.push(howToSchema(h.steps ?? `How to get ${service.title}`, d.steps));
+}
 if (d.faqs?.length) {
-  jsonLd.push({
-    '@context': 'https://schema.org',
-    '@type': 'FAQPage',
-    mainEntity: d.faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
-  });
+  jsonLd.push(faqSchema(d.faqs));
 }
 ---
 
 <Layout title={title} description={description} jsonLd={jsonLd} image={seo.image ?? service.image ?? undefined} canonical={seo.canonical} seo={seo} modified={service.updatedAt}>
   <!-- Hero -->
-  <section class="panel-map bg-brand-700">
+  <section class="page-hero border-b border-slate-200">
     <div class="container-page grid items-start gap-10 py-8 sm:py-12 lg:grid-cols-[minmax(0,1fr)_23.75rem] lg:gap-12 lg:py-14">
       <div>
-        <Breadcrumbs items={trail} dark />
+        <Breadcrumbs items={trail} />
 
-        {d.eyebrow && <p class="mt-6 text-sm font-semibold text-accent-200">{d.eyebrow}</p>}
-        <h1 class:list={['text-[2rem] leading-tight font-bold tracking-[-0.02em] text-white sm:text-[2.5rem]', d.eyebrow ? 'mt-2' : 'mt-6']}>{d.headline ?? service.title}</h1>
-        <p class="mt-5 max-w-2xl text-base leading-[1.65] text-white/80 sm:text-lg">{d.lead ?? service.summary}</p>
+        {d.eyebrow && <p class="eyebrow mt-6">{d.eyebrow}</p>}
+        <h1 class:list={['page-title', d.eyebrow ? 'mt-2' : 'mt-6']}>{d.headline ?? service.title}</h1>
+        <RichCopy text={d.lead ?? service.summary} class="page-lead mt-5 max-w-2xl text-slate-700" />
+        {service.updatedAt && <p class="mt-3 text-sm text-slate-500">Updated <time datetime={service.updatedAt}>{formatDate(service.updatedAt)}</time></p>}
+        <ReviewedBy seo={seo} class="mt-3" />
 
-        <ReviewProof site={site} testimonials={testimonials} class="mt-6" />
+        <ReviewProof site={site} testimonials={testimonials} tone="light" class="mt-6" />
 
         {heroSteps.length > 0 && (
-          <div class="mt-8 border-t border-white/15 pt-6">
-            <h2 class="text-base font-bold text-white">How {shortName} works</h2>
+          <div class="mt-8 border-t border-slate-200 pt-6">
+            <h2 class="text-base font-bold text-slate-900">How {shortName} works</h2>
             <ol class="mt-5 grid gap-x-6 gap-y-4 sm:grid-cols-2">
               {heroSteps.map((step, i) => (
                 <li class="relative flex gap-3.5">
                   {/* On phones the steps read as one timeline, so a line joins each icon to the next. */}
-                  {i < heroSteps.length - 1 && <span aria-hidden="true" class="absolute top-11 -bottom-3 left-5 w-px bg-white/20 sm:hidden" />}
-                  <span class="relative flex size-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-accent-200 ring-1 ring-white/15">
+                  {i < heroSteps.length - 1 && <span aria-hidden="true" class="absolute top-11 -bottom-3 left-5 w-px bg-slate-200 sm:hidden" />}
+                  <span class="relative flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 ring-1 ring-slate-200">
                     <MaterialIcon name={step.icon || stepIcon(step.title)} src={step.iconImage} class="size-[1.375rem]" />
-                    <span class="absolute -top-1.5 -right-1.5 flex size-5 items-center justify-center rounded-full bg-cta text-xs font-bold text-white ring-2 ring-brand-700">{i + 1}</span>
+                    <span class="absolute -top-1.5 -right-1.5 flex size-5 items-center justify-center rounded-full bg-cta text-xs font-bold text-white ring-2 ring-white">{i + 1}</span>
                   </span>
                   <span class:list={['min-w-0', step.duration ? 'pt-px' : 'self-center']}>
-                    <span class="block leading-snug font-semibold text-white">{step.title}</span>
-                    {step.duration && <span class="mt-0.5 flex items-center gap-1 text-sm text-white/70"><Icon name="clock" class="size-3.5 shrink-0" />{step.duration}</span>}
+                    <span class="block leading-snug font-semibold text-slate-900">{step.title}</span>
+                    {step.duration && <span class="mt-0.5 flex items-center gap-1 text-sm text-slate-500"><Icon name="clock" class="size-3.5 shrink-0" />{step.duration}</span>}
                   </span>
                 </li>
               ))}
             </ol>
-            <a href="#process" class="tap mt-4 inline-flex min-h-7 items-center gap-1 text-sm font-semibold text-accent-200 hover:text-white">Each step explained <Icon name="arrow-right" class="size-4" /></a>
+            <a href="#process" class="tap mt-4 inline-flex min-h-7 items-center gap-1 text-sm font-semibold text-brand-700 hover:text-brand-800">Each step explained <Icon name="arrow-right" class="size-4" /></a>
           </div>
         )}
       </div>
@@ -275,7 +281,7 @@ if (d.faqs?.length) {
     </div>
   )}
 
-  <div class="bg-white pt-4 pb-16 lg:pb-20">
+  <div class="surface-tint pt-4 pb-16 lg:pb-20">
     <div class="container-page grid gap-9 lg:grid-cols-[minmax(0,1fr)_23.75rem]">
       <div class="min-w-0 space-y-6">
         {present('overview') && (
@@ -317,14 +323,14 @@ if (d.faqs?.length) {
           {d.consequences && (
           <article class="content-card" aria-labelledby="why-h">
             <h2 id="why-h" class="card-title">{d.consequences.title}</h2>
-            {d.consequences.text && <p class="mt-3 leading-[1.65] text-slate-800">{d.consequences.text}</p>}
+            {d.consequences.text && <RichCopy text={d.consequences.text} class="mt-3 leading-[1.65] text-slate-800" />}
             <ul class="mt-5 divide-y divide-slate-200 border-y border-slate-200">
               {(d.consequences.items ?? []).map((c) => (
                 <li class="flex gap-4 py-4">
                   <Icon name="alert" class="mt-0.5 size-5 shrink-0 text-accent-600" />
                   <div>
                     <h3 class="font-bold text-slate-900">{c.title}</h3>
-                    <p class="mt-1 leading-[1.6] text-slate-700">{c.text}</p>
+                    <RichCopy text={c.text} class="mt-1 leading-[1.6] text-slate-700" />
                   </div>
                 </li>
               ))}
@@ -339,7 +345,7 @@ if (d.faqs?.length) {
           {documentGroups.length > 0 && (
           <article class="content-card" aria-labelledby="docs-h">
             <h2 id="docs-h" class="card-title">{h.documents ?? 'Documents required'}</h2>
-            <p class="mt-3 leading-[1.65] text-slate-800">{intro.documents ?? (d.documents?.length ? 'We check every document before filing, so the authority has fewer reasons to raise a query.' : fallbackDocumentsIntro)}</p>
+            <RichCopy text={intro.documents ?? (d.documents?.length ? 'We check every document before filing, so the authority has fewer reasons to raise a query.' : fallbackDocumentsIntro)} class="mt-3 leading-[1.65] text-slate-800" />
             <div class="mt-6 grid gap-6 md:grid-cols-2">
               {documentGroups.map((group, i) => (
                 <div class:list={[i === documentGroups.length - 1 && documentGroups.length % 2 === 1 && documentGroups.length > 1 && 'md:col-span-2']}>
@@ -363,7 +369,7 @@ if (d.faqs?.length) {
           {!!d.steps?.length && (
           <article class="content-card" aria-labelledby="process-h">
             <h2 id="process-h" class="card-title">{h.steps ?? `Procedure to get ${service.title}`}</h2>
-            {intro.steps && <p class="mt-3 leading-[1.65] text-slate-800">{intro.steps}</p>}
+            {intro.steps && <RichCopy text={intro.steps} class="mt-3 leading-[1.65] text-slate-800" />}
             <ol class="relative mt-6 space-y-5 before:absolute before:top-2 before:bottom-2 before:left-5 before:w-px before:bg-slate-200">
               {d.steps.map((step, i) => (
                 <li class="relative flex gap-4">
@@ -376,7 +382,7 @@ if (d.faqs?.length) {
                       <h3 class="text-lg leading-snug font-bold text-slate-800">{step.title}</h3>
                       {step.duration && <span class="inline-flex items-center gap-1 text-xs font-semibold text-slate-500"><Icon name="clock" class="size-3.5" />{step.duration}</span>}
                     </div>
-                    {step.text && <p class="mt-1.5 leading-[1.65] text-slate-700">{step.text}</p>}
+                    {step.text && <RichCopy text={step.text} class="mt-1.5 leading-[1.65] text-slate-700" />}
                   </div>
                 </li>
               ))}
@@ -387,7 +393,7 @@ if (d.faqs?.length) {
           {!!d.timeline?.length && (
           <article class="content-card" aria-labelledby="timeline-h">
             <h2 id="timeline-h" class="card-title">{h.timeline ?? 'How long it takes'}</h2>
-            {intro.timeline && <p class="mt-3 leading-[1.65] text-slate-800">{intro.timeline}</p>}
+            {intro.timeline && <RichCopy text={intro.timeline} class="mt-3 leading-[1.65] text-slate-800" />}
             <ol class="mt-5 divide-y divide-slate-200 border-y border-slate-200">
               {d.timeline.map((t, i) => (
                 <li class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 py-3.5">
@@ -410,7 +416,7 @@ if (d.faqs?.length) {
                     </span>
                     <div class="pt-2">
                       <h3 class="font-bold text-slate-900">{step.title}</h3>
-                      <p class="mt-1 leading-[1.6] text-slate-700">{step.text}</p>
+                      <RichCopy text={step.text} class="mt-1 leading-[1.6] text-slate-700" />
                     </div>
                   </li>
                 ))}
@@ -470,7 +476,7 @@ if (d.faqs?.length) {
             <Icon name="bulb" class="size-6 shrink-0 text-amber-600" />
             <div>
               <p class="text-lg font-bold text-slate-900">{d.tip.title}</p>
-              <p class="mt-1 leading-[1.65] text-slate-800">{d.tip.text}</p>
+              <RichCopy text={d.tip.text} class="mt-1 leading-[1.65] text-slate-800" />
             </div>
           </aside>
         )}
@@ -480,7 +486,7 @@ if (d.faqs?.length) {
           {(hasCosts || costItems.length > 0) && (
           <article class="content-card" aria-labelledby="cost-h">
             <h2 id="cost-h" class="card-title">{h.costs ?? 'Cost & fee structure'}</h2>
-            {(intro.costs || fallback('cost')) && <p class="mt-3 leading-[1.65] text-slate-800">{intro.costs ?? fallbackCostIntro}</p>}
+            {(intro.costs || fallback('cost')) && <RichCopy text={intro.costs ?? fallbackCostIntro} class="mt-3 leading-[1.65] text-slate-800" />}
             {costItems.length > 0 && (
               <ol class="mt-5 divide-y divide-slate-200 border-y border-slate-200">
                 {costItems.map((c, i) => (
@@ -506,7 +512,7 @@ if (d.faqs?.length) {
           {validityItems.length > 0 && (
           <article class="content-card" aria-labelledby="validity-h">
             <h2 id="validity-h" class="card-title">{h.validity ?? 'Validity & renewal'}</h2>
-            {intro.validity && <p class="mt-3 leading-[1.65] text-slate-800">{intro.validity}</p>}
+            {intro.validity && <RichCopy text={intro.validity} class="mt-3 leading-[1.65] text-slate-800" />}
             <ul class="mt-5 space-y-3">
               {validityItems.map((v) => (
                 <li class="flex gap-3 text-base leading-[1.5] text-slate-800"><Icon name="refresh" class="mt-0.5 size-5 shrink-0 text-brand-700" />{v}</li>
@@ -571,7 +577,7 @@ if (d.faqs?.length) {
 
   <section id="reviews" class="section-tight scroll-mt-24 border-t border-slate-200 surface-tint">
     <div class="container-page">
-      <h2 class="text-2xl leading-tight font-bold tracking-[-0.02em] text-slate-950 sm:text-3xl">What our clients say</h2>
+      <h2 class="page-h2 section-title">What our clients say</h2>
       <div class="mt-8"><Testimonials items={testimonials} /></div>
     </div>
   </section>

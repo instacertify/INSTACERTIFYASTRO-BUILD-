@@ -5,7 +5,9 @@ namespace App\Filament\Resources\LandingPages;
 use App\Filament\Components\IconAlign;
 use App\Filament\Components\IconPicker;
 use App\Filament\Components\ImageUpload;
+use App\Filament\Components\PhotoLayout;
 use App\Filament\Components\SeoSection;
+use App\Filament\Components\WordEditor;
 use App\Filament\Pages\ManageHomePage;
 use App\Filament\Resources\LandingPages\Pages\CreateLandingPage;
 use App\Filament\Resources\LandingPages\Pages\EditLandingPage;
@@ -16,11 +18,13 @@ use App\Models\LandingPage;
 use App\Models\Post;
 use App\Models\Scheme;
 use App\Models\Service;
+use App\Support\LandingLayout;
 use App\Support\SchemeClassifier;
 use BackedEnum;
 use Closure;
 use Filament\Actions\EditAction;
 use Filament\Actions\ReplicateAction;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TagsInput;
@@ -72,8 +76,8 @@ class LandingPageResource extends Resource
                             ->prefix('instacertify.com/')
                             ->placeholder('lp/bis-certification')
                             ->helperText('Start with lp/ to keep ad pages apart from the main site.')
-                            ->regex('/^[a-z0-9]+(?:[-\/][a-z0-9]+)*$/')
-                            ->validationMessages(['regex' => 'Use lowercase letters, numbers and hyphens only.'])
+                            ->regex('/^lp\/[a-z0-9]+(?:[-\/][a-z0-9]+)*$/')
+                            ->validationMessages(['regex' => 'Start with lp/, then use lowercase letters, numbers, hyphens and slashes only.'])
                             ->rule(fn (?LandingPage $record): Closure => function (string $attribute, $value, Closure $fail) use ($record) {
                                 if (LandingPage::pathTaken((string) $value, $record?->getKey())) {
                                     $fail('Another page already uses this URL.');
@@ -91,8 +95,53 @@ class LandingPageResource extends Resource
 
                 Group::make()->statePath('content')->schema([
                     Tabs::make()->vertical()->persistTabInQueryString()->tabs([
+                        Tab::make('Sections & header')->icon(Heroicon::OutlinedBars3)->schema([
+                            self::note('This page only. Drag to change the order, delete a section to take it off this page, or add one back. The text of each section stays under its own tab. A header name puts that section in the menu at the top; leave it empty to keep the section off the menu.'),
+                            Group::make()->statePath('header')->columns(2)->schema([
+                                TextInput::make('quote')->label('Header and phone-bar quote button')->maxLength(30)->placeholder('Free quote'),
+                                TextInput::make('menu_quote')->label('Button in the phone menu')->maxLength(40)->placeholder('Get my free quote'),
+                                TextInput::make('call')->label('Call button on the phone bar')->maxLength(20)->placeholder('Call'),
+                                TextInput::make('whatsapp')->label('WhatsApp button on the phone bar')->maxLength(30)->placeholder('WhatsApp'),
+                                Toggle::make('show_phone')->label('Show the phone number in the header')->default(true),
+                            ]),
+                            Section::make('Photos on this page')->compact()->columns(3)->statePath('images')
+                                ->description('These defaults apply to every photo on this landing page. Each photo can still set its own position, size and crop. The website shrinks photos on phones and tablets automatically.')
+                                ->schema(PhotoLayout::pageFields()),
+                            Repeater::make('layout')->label('Sections, top to bottom')
+                                ->reorderable()->collapsible()->cloneable(false)->defaultItems(0)
+                                ->addActionLabel('Add section')
+                                ->itemLabel(fn (array $state): string => LandingLayout::SECTIONS[$state['type'] ?? ''] ?? 'Section')
+                                ->schema([
+                                    Select::make('type')->label('Section')->options(LandingLayout::SECTIONS)->live()
+                                        ->disableOptionWhen(function (string $value, Get $get, ?string $state): bool {
+                                            if ($value === 'block' || $value === $state) {
+                                                return false;
+                                            }
+
+                                            return collect($get('../../layout') ?? [])->contains(fn ($row) => ($row['type'] ?? null) === $value);
+                                        }),
+                                    TextInput::make('menu')->label('Header name')->maxLength(24)
+                                        ->helperText('Shown in the header menu. Leave empty to keep this section out of the menu.'),
+                                    Hidden::make('id'),
+                                    TextInput::make('heading')->label('Heading')->maxLength(120)
+                                        ->visible(fn (Get $get) => $get('type') === 'block')->columnSpanFull(),
+                                    WordEditor::body('text', 900)->label('Text')
+                                        ->visible(fn (Get $get) => $get('type') === 'block')->columnSpanFull()
+                                        ->helperText('Leave an empty line between paragraphs.'),
+                                    Repeater::make('points')->label('Ticks')->simple(TextInput::make('text')->required()->maxLength(120))
+                                        ->maxItems(6)->defaultItems(0)->visible(fn (Get $get) => $get('type') === 'block'),
+                                    ImageUpload::make('image', 'landing/sections', maxWidth: 1400)->label('Photo')->imagePreviewHeight('140')
+                                        ->visible(fn (Get $get) => $get('type') === 'block'),
+                                    TextInput::make('image_alt')->label('Photo description (alt text)')->maxLength(140)
+                                        ->requiredWith('image')->visible(fn (Get $get) => $get('type') === 'block'),
+                                    TextInput::make('image_caption')->label('Caption under the photo')->maxLength(120)
+                                        ->visible(fn (Get $get) => $get('type') === 'block'),
+                                    ...collect(PhotoLayout::photoFields())->map(fn ($field) => $field->visible(fn (Get $get) => $get('type') === 'block'))->all(),
+                                ])->columns(2),
+                        ]),
+
                         Tab::make('1. Top of page')->icon(Heroicon::OutlinedSparkles)->statePath('hero')->columns(2)->schema([
-                            self::note('Headline, ticks and buttons on the left; the enquiry form on the right. On phones the form comes straight after the buttons.'),
+                            self::note('Headline and ticks on the left, the enquiry form on the right. On phones the form comes straight after the headline. WhatsApp stays on the phone bar, so it is not repeated here.'),
                             TextInput::make('headline')->label('Headline (H1)')->required()->maxLength(80)->columnSpanFull()->live(onBlur: true)
                                 ->helperText('Repeat the searched keyword in plain words, e.g. "BIS Certification for Your Product – ISI & CRS".'),
                             Textarea::make('subheadline')->rows(2)->maxLength(240)->columnSpanFull()->live(onBlur: true)
@@ -101,17 +150,48 @@ class LandingPageResource extends Resource
                                 ->simple(TextInput::make('text')->required()->maxLength(90))
                                 ->maxItems(4)->defaultItems(0)->reorderable()->columnSpanFull(),
                             TextInput::make('price_note')->label('Price line')->maxLength(120)
-                                ->placeholder('BIS fee from ₹7,000 for CRS')->helperText('Bold orange line under the ticks.'),
+                                ->placeholder('BIS fee from ₹7,000 for CRS')->helperText('Bold line under the ticks.'),
                             TextInput::make('reply_note')->label('Response promise')->maxLength(80)
                                 ->placeholder('We reply within 30 minutes in office hours')->helperText('Small line under the buttons.'),
+                            ImageUpload::make('image', 'landing/hero', maxWidth: 1400)->label('Hero photo')->columnSpanFull()
+                                ->imagePreviewHeight('160')
+                                ->helperText('Shown behind the headline. Leave empty to keep the default background.'),
+                            TextInput::make('image_alt')->label('Hero photo description (alt text)')->maxLength(140)
+                                ->requiredWith('image')->columnSpanFull(),
+                            ...PhotoLayout::photoFields(),
                             TextInput::make('cta')->label('Main button text')->maxLength(40)->placeholder('Get my free quote')
-                                ->helperText('Used on the top button, the form button and the closing button.'),
-                            Section::make('Enquiry form')->compact()->columns(2)->columnSpanFull()->schema([
-                                TextInput::make('form_title')->label('Form heading')->maxLength(80)->placeholder('Free Expert Assessment'),
-                                TextInput::make('form_note')->label('Line under the form')->maxLength(80)->helperText('Optional. Leave empty to show nothing under the form.'),
-                                TextInput::make('form_subtitle')->label('Text under the form heading')->maxLength(140)->columnSpanFull()
-                                    ->placeholder('Itemised quote with fees, testing and timeline. No obligation.'),
-                            ]),
+                                ->helperText('Used on the top button and the closing button. The form button can be set separately below.'),
+                            Section::make('Enquiry form')->compact()->columns(2)->columnSpanFull()
+                                ->description('Every label on this page’s quote box. Leave a label empty to use the site-wide wording.')
+                                ->schema([
+                                    TextInput::make('form_title')->label('Form heading')->maxLength(80)->placeholder('Get your BIS quote'),
+                                    TextInput::make('form_button')->label('Form button')->maxLength(40)->placeholder('Get my free quote')
+                                        ->helperText('Leave empty to use the main button text.'),
+                                    TextInput::make('form_subtitle')->label('Text under the form heading')->maxLength(140)->columnSpanFull()
+                                        ->placeholder('Itemised quote with fees, testing and timeline. No obligation.'),
+                                    TextInput::make('form_note')->label('Line under the form')->maxLength(120),
+                                    TextInput::make('form_success')->label('Message after sending')->maxLength(160)->columnSpanFull()
+                                        ->placeholder('A specialist will call or WhatsApp you shortly with the next steps.'),
+                                    TextInput::make('name_label')->label('Name field')->maxLength(40)->placeholder('Name'),
+                                    TextInput::make('phone_label')->label('Phone field')->maxLength(40)->placeholder('Phone / WhatsApp'),
+                                    TextInput::make('email_label')->label('Email field')->maxLength(40)->placeholder('Email'),
+                                    TextInput::make('product_label')->label('Product field')->maxLength(40)->placeholder('Product or requirement'),
+                                    TextInput::make('product_placeholder')->label('Product field hint')->maxLength(80)->columnSpanFull()
+                                        ->placeholder('e.g. Bluetooth speaker, BIS + WPC'),
+                                    TextInput::make('optional_label')->label('Word beside an optional field')->maxLength(20)->placeholder('(optional)'),
+                                    Toggle::make('email_required')->label('Email is required'),
+                                    Toggle::make('show_company')->label('Ask for the company name')->live(),
+                                    TextInput::make('company_label')->label('Company field')->maxLength(40)->placeholder('Company name')
+                                        ->visible(fn (Get $get) => $get('show_company')),
+                                    Toggle::make('company_required')->label('Company name is required')
+                                        ->visible(fn (Get $get) => $get('show_company')),
+                                    Toggle::make('show_certification')->label('Show the certification, already filled in')->live(),
+                                    TextInput::make('certification_label')->label('Certification field')->maxLength(40)->placeholder('Required certification')
+                                        ->visible(fn (Get $get) => $get('show_certification')),
+                                    TextInput::make('certification')->label('Certification shown on the form')->maxLength(80)
+                                        ->helperText('Leave empty to use the page keyword.')
+                                        ->visible(fn (Get $get) => $get('show_certification')),
+                                ]),
                         ]),
 
                         Tab::make('2. Trust strip')->icon(Heroicon::OutlinedCheckBadge)->schema([
@@ -132,6 +212,8 @@ class LandingPageResource extends Resource
                                 Toggle::make('hide_logos')->label('Hide the client logos on this page'),
                                 Toggle::make('hide_rating')->label('Hide the star rating under the buttons')
                                     ->helperText('The rating and its link come from Site settings → Social & rating; the faces from Website → Testimonials.'),
+                                TextInput::make('rating_caption')->label('Line under the stars')->maxLength(60)->placeholder('Rated by 28 clients')
+                                    ->helperText('Leave empty to use the review count.'),
                             ]),
                         ]),
 
@@ -142,6 +224,13 @@ class LandingPageResource extends Resource
                             TextInput::make('heading')->maxLength(90)->placeholder('Check the BIS fee for your product'),
                             TextInput::make('consulting_note')->label('Consulting fee line')->maxLength(60)->placeholder('Best-value quote – let’s talk'),
                             Textarea::make('intro')->rows(2)->maxLength(240)->columnSpanFull(),
+                            TextInput::make('search_by')->label('Search-by label')->maxLength(30)->placeholder('Search by'),
+                            TextInput::make('show_label')->label('Filter label')->maxLength(20)->placeholder('Show'),
+                            TextInput::make('mode_name')->label('Product-name tab')->maxLength(30)->placeholder('Product name'),
+                            TextInput::make('mode_is')->label('IS-number tab')->maxLength(30)->placeholder('IS number'),
+                            TextInput::make('mode_hsn')->label('HSN tab')->maxLength(30)->placeholder('HSN code'),
+                            TextInput::make('more_label')->label('Show-more button')->maxLength(40)->placeholder('Show more products'),
+                            TextInput::make('explore_label')->label('Product button')->maxLength(40)->placeholder('Explore this product'),
                             TagsInput::make('suggestions')->label('Popular searches')->placeholder('Add a product and press Enter')
                                 ->splitKeys(['Enter', ','])->columnSpanFull(),
                             Section::make('CRS fees')->description('The same for every CRS product.')->compact()->columns(4)->columnSpanFull()->schema([
@@ -163,8 +252,14 @@ class LandingPageResource extends Resource
                             self::note('A short explainer with a photo beside it, e.g. "What is BIS certification?". Answers the question behind the search before the options. Hidden when the text is empty.'),
                             TextInput::make('heading')->maxLength(120)->placeholder('What is BIS certification?')->columnSpanFull()
                                 ->helperText('Use the keyword. A question works well because it matches how people search.'),
-                            Textarea::make('text')->rows(4)->maxLength(700)->columnSpanFull()
-                                ->helperText('Two to four plain sentences. Leave an empty line between paragraphs.'),
+                            WordEditor::body('text', 700)->columnSpanFull()
+                                ->helperText('What the certification is. Two to four plain sentences. Leave an empty line between paragraphs.'),
+                            TextInput::make('why_label')->label('Heading for “why it is required”')->maxLength(60)->placeholder('Why it is required'),
+                            WordEditor::body('why', 400)->label('Why it is required')->columnSpanFull(),
+                            TextInput::make('products_label')->label('Heading for products covered')->maxLength(60)->placeholder('Which products are covered'),
+                            WordEditor::body('products', 400)->label('Which products are covered')->columnSpanFull(),
+                            TextInput::make('authority_label')->label('Heading for the regulator')->maxLength(60)->placeholder('Who regulates it'),
+                            WordEditor::body('authority', 300)->label('Who regulates it')->columnSpanFull(),
                             Repeater::make('points')->label('Key facts (ticks)')->simple(TextInput::make('text')->required()->maxLength(120))
                                 ->maxItems(5)->defaultItems(0)->reorderable()->columnSpanFull(),
                             ImageUpload::make('image', 'landing', maxWidth: 1400)->label('Photo')->columnSpanFull()
@@ -174,14 +269,28 @@ class LandingPageResource extends Resource
                                 ->requiredWith('image')
                                 ->helperText('What the photo shows, for Google Images and screen readers. Required with a photo.'),
                             TextInput::make('image_caption')->label('Caption under the photo')->maxLength(120),
+                            ...PhotoLayout::photoFields(),
+                        ]),
+
+                        Tab::make('Scope of services')->icon(Heroicon::OutlinedClipboardDocumentList)->statePath('scope')->schema([
+                            self::note('What the service covers: testing, documents, filing and follow-up. Hidden when there are no items.'),
+                            TextInput::make('heading')->maxLength(120)->placeholder('What we handle'),
+                            WordEditor::body('intro', 240),
+                            Repeater::make('items')->label('Services')->columns(2)->maxItems(8)->defaultItems(0)->reorderable()
+                                ->itemLabel(fn (array $state) => $state['title'] ?? null)->collapsible()
+                                ->schema([
+                                    TextInput::make('title')->required()->maxLength(60),
+                                    WordEditor::body('text', 200)->columnSpanFull(),
+                                ]),
                         ]),
 
                         Tab::make('5. Options')->icon(Heroicon::OutlinedSquares2x2)->statePath('options')->schema([
                             self::note('Up to 3 side-by-side boxes, each with its own quote button. Hidden when there are no options.'),
                             TextInput::make('heading')->maxLength(120)->placeholder('Which option do you need?'),
-                            Textarea::make('intro')->rows(2)->maxLength(240),
+                            WordEditor::body('intro', 240),
                             TextInput::make('price_label')->label('Price column heading')->maxLength(30)->placeholder('Consulting')
                                 ->helperText('E.g. "All inclusive" when the price covers government charges too.'),
+                            TextInput::make('timeline_label')->label('Timeline column heading')->maxLength(30)->placeholder('Timeline'),
                             IconAlign::make('icon_align'),
                             Repeater::make('items')->label('Option cards')->columns(2)->maxItems(3)->defaultItems(0)->reorderable()
                                 ->itemLabel(fn (array $state) => $state['title'] ?? null)->collapsible()
@@ -200,10 +309,18 @@ class LandingPageResource extends Resource
                                                 ->placeholder('ISI mark specimen'),
                                             TextInput::make('image_caption')->label('Line under the image')->maxLength(160)->columnSpanFull()
                                                 ->placeholder('IS number above the mark, licence number CM/L-… below'),
+                                            ...PhotoLayout::photoFields(),
                                         ]),
                                     TextInput::make('audience')->label('Who it is for')->maxLength(120)->placeholder('Steel, cement, appliances, toys…')->columnSpanFull(),
                                     TextInput::make('timeline')->maxLength(40)->placeholder('3–6 months'),
                                     TextInput::make('price')->label('Price')->maxLength(40)->placeholder('Best-value quote – let’s talk'),
+                                    TextInput::make('button')->label('Button text')->maxLength(50)->placeholder('Get my ISI Mark quote')
+                                        ->helperText('Leave empty to use “Get my” and the option name.'),
+                                    TextInput::make('link')->label('Link on this card')->maxLength(200)
+                                        ->placeholder('/certification/india/bis-isi-mark-domestic-manufacturers')
+                                        ->helperText('Optional. A page on this site, starting with /, or a full https:// address.')
+                                        ->rule(fn () => self::siteHrefRule()),
+                                    TextInput::make('link_label')->label('Link text')->maxLength(40)->placeholder('Read more'),
                                     Repeater::make('points')->simple(TextInput::make('text')->required()->maxLength(100))
                                         ->maxItems(4)->defaultItems(0)->columnSpanFull(),
                                 ]),
@@ -212,7 +329,7 @@ class LandingPageResource extends Resource
                         Tab::make('6. Us vs others')->icon(Heroicon::OutlinedScale)->statePath('compare')->schema([
                             self::note('Two columns: common problems with a cross, what we do with a tick. Hidden when the right column is empty.'),
                             TextInput::make('heading')->maxLength(120)->placeholder('What we do differently'),
-                            Textarea::make('intro')->rows(3)->maxLength(500),
+                            WordEditor::body('intro', 500),
                             TextInput::make('bad_title')->label('Left column heading')->maxLength(60)->placeholder('How it usually goes'),
                             Repeater::make('bad')->label('Left column: common problems (cross)')->simple(TextInput::make('text')->required()->maxLength(160))
                                 ->maxItems(5)->defaultItems(0)->reorderable(),
@@ -240,7 +357,7 @@ class LandingPageResource extends Resource
                             self::note('A row of real photos with captions after "How it works". Only audits tagged with this page’s certifications are shown, newest first; the section is hidden when none match and no photos are uploaded.'),
                             Toggle::make('hidden')->label('Hide this section on this page'),
                             TextInput::make('heading')->maxLength(120)->placeholder('Recent work by our team'),
-                            Textarea::make('intro')->rows(2)->maxLength(240)
+                            WordEditor::body('intro', 240)
                                 ->placeholder('Factory audits, inspections and certification projects we have handled, in India and abroad.'),
                             Select::make('schemes')->label('Show audits for these certifications')->multiple()
                                 ->options(fn () => Scheme::options())
@@ -259,6 +376,7 @@ class LandingPageResource extends Resource
                                     ImageUpload::make('image', 'landing/work', maxWidth: 1200)->required()->columnSpanFull()->imagePreviewHeight('120'),
                                     TextInput::make('alt')->label('Photo description (alt text)')->required()->maxLength(140),
                                     TextInput::make('caption')->maxLength(90),
+                                    ...PhotoLayout::photoFields(false),
                                 ]),
                         ]),
 
@@ -271,13 +389,14 @@ class LandingPageResource extends Resource
                             TextInput::make('heading')->maxLength(120)->placeholder('See how it works in 2 minutes'),
                             TextInput::make('title')->label('Video title')->maxLength(100)
                                 ->helperText('Read out by screen readers and used for Google’s video listing.'),
-                            Textarea::make('text')->rows(2)->maxLength(240)->columnSpanFull(),
+                            WordEditor::body('text', 240)->columnSpanFull(),
                         ]),
 
                         Tab::make('10. Why choose us')->icon(Heroicon::OutlinedStar)->statePath('benefits')->schema([
                             self::note('Up to 4 reasons, each with an icon, beside a photo. Hidden when empty.'),
                             TextInput::make('heading')->maxLength(120)->placeholder('Why choose Instacertify'),
                             ...self::sectionPhoto('A photo of your lab, office or work on site, about 1200 × 900 px. Leave empty to show the reasons full width.'),
+                            ...PhotoLayout::photoFields(),
                             IconAlign::make('icon_align'),
                             Repeater::make('items')->label('Reasons')->columns(2)->maxItems(4)->defaultItems(0)->reorderable()
                                 ->itemLabel(fn (array $state) => $state['title'] ?? null)->collapsible()
@@ -292,7 +411,7 @@ class LandingPageResource extends Resource
                         Tab::make('11. Documents')->icon(Heroicon::OutlinedDocumentText)->statePath('checklist')->schema([
                             self::note('Up to 2 plain lists, e.g. documents for importers and for manufacturers. Hidden when there are no lists.'),
                             TextInput::make('heading')->maxLength(120)->placeholder('What you’ll need to send us'),
-                            Textarea::make('intro')->rows(2)->maxLength(300),
+                            WordEditor::body('intro', 300),
                             Repeater::make('groups')->label('Lists')->columns(1)->maxItems(2)->defaultItems(0)->reorderable()
                                 ->itemLabel(fn (array $state) => $state['title'] ?? null)->collapsible()
                                 ->schema([
@@ -302,6 +421,7 @@ class LandingPageResource extends Resource
                                 ]),
                             TextInput::make('note')->label('Note under the lists')->maxLength(200),
                             ...self::sectionPhoto('A photo of the documents or samples, about 1200 × 900 px. Leave empty to show the lists full width.'),
+                            ...PhotoLayout::photoFields(),
                         ]),
 
                         Tab::make('12. Reviews')->icon(Heroicon::OutlinedChatBubbleLeftRight)->statePath('reviews')->schema([
@@ -310,26 +430,41 @@ class LandingPageResource extends Resource
                                 ->color('gray'),
                             Toggle::make('hidden')->label('Hide the reviews on this page'),
                             TextInput::make('heading')->maxLength(120)->placeholder('What clients say'),
+                            TextInput::make('link_label')->label('Link beside the rating')->maxLength(40)->placeholder('Read them all'),
+                            TextInput::make('rating_caption')->label('Rating line')->maxLength(80)->placeholder('4.9 out of 5 from 28 reviews')
+                                ->helperText('Leave empty to use the live rating and review count.'),
                         ]),
 
                         Tab::make('13. Keywords')->icon(Heroicon::OutlinedHashtag)->statePath('related')->schema([
-                            self::note('Products or phrases people search for alongside this service, shown as a short list with a "Product not listed?" link. Hidden when there are no keywords.'),
+                            self::note('Service tiles for the products or phrases people search for. Add a link on a tile when it should open another page. Hidden when there are no tiles.'),
                             TextInput::make('heading')->maxLength(120)->placeholder('Related products'),
-                            Textarea::make('intro')->rows(2)->maxLength(240)
+                            WordEditor::body('intro', 240)
                                 ->helperText('One plain sentence that can carry the other ways people search, e.g. "BIS registration", "ISI licence".'),
-                            TagsInput::make('keywords')->placeholder('Add a keyword and press Enter')->splitKeys(['Enter', ',']),
-                            TextInput::make('ask')->label('Link text after "Product not listed?"')->maxLength(60)->placeholder('Ask us – the check is free'),
+                            Repeater::make('keywords')->label('Service tiles')->columns(2)->defaultItems(0)->reorderable()
+                                ->itemLabel(fn (array $state) => $state['text'] ?? null)
+                                ->helperText('Each tile can stay plain text, or open a page when a link is added.')
+                                ->schema([
+                                    TextInput::make('text')->label('Tile')->required()->maxLength(80),
+                                    TextInput::make('href')->label('Link')->maxLength(200)
+                                        ->placeholder('/certification/…')
+                                        ->helperText('Optional. A page on this site, starting with /, or a full https:// address.')
+                                        ->rule(fn () => self::siteHrefRule()),
+                                ]),
+                            TextInput::make('ask_prefix')->label('Words before the ask link')->maxLength(40)->placeholder('Product not listed?'),
+                            TextInput::make('ask')->label('Ask link text')->maxLength(60)->placeholder('Ask us – the check is free'),
                         ]),
 
                         Tab::make('14. FAQ')->icon(Heroicon::OutlinedQuestionMarkCircle)->statePath('faqs')->schema([
-                            self::note('Heading and a "Still have a question?" call and WhatsApp box on the left, numbered questions on the right; the first one starts open. Up to 8, also sent to Google as FAQ structured data. Hidden when empty.'),
+                            self::note('Heading and a short help box with the phone number on the left, numbered questions on the right. The first question starts open. Up to 8, also sent to Google as FAQ structured data. Hidden when empty.'),
                             TextInput::make('heading')->maxLength(120)->placeholder('Common questions'),
-                            Textarea::make('intro')->rows(2)->maxLength(200)->placeholder('Straight answers to what buyers ask before they enquire.'),
+                            WordEditor::body('intro', 200)->placeholder('Straight answers to what buyers ask before they enquire.'),
+                            TextInput::make('help_title')->label('Help box heading')->maxLength(60)->placeholder('Still have a question?'),
+                            TextInput::make('help_text')->label('Help box text')->maxLength(120)->placeholder('Ask a specialist – the first check is free.'),
                             Repeater::make('items')->label('Questions')->maxItems(8)->defaultItems(0)->reorderable()
                                 ->itemLabel(fn (array $state) => $state['question'] ?? null)->collapsible()
                                 ->schema([
                                     TextInput::make('question')->required()->maxLength(160),
-                                    Textarea::make('answer')->required()->rows(3)->maxLength(600),
+                                    WordEditor::body('answer', 600)->required(),
                                 ]),
                         ]),
 
@@ -339,23 +474,31 @@ class LandingPageResource extends Resource
                                 ->color('gray'),
                             Toggle::make('hidden')->label('Hide the offices on this page'),
                             TextInput::make('heading')->maxLength(120)->placeholder('Our offices'),
-                            Textarea::make('intro')->rows(2)->maxLength(200)
+                            WordEditor::body('intro', 200)
                                 ->placeholder('Prefer to meet in person? Visit one of our offices, or call and we’ll come to you.'),
+                            TextInput::make('directions')->label('Directions link')->maxLength(30)->placeholder('Get directions'),
                         ]),
 
                         Tab::make('16. Closing & declaration')->icon(Heroicon::OutlinedMegaphone)->schema([
-                            self::note('Blue band with the main button, WhatsApp and phone, then the declaration at the very bottom. Always shown.'),
-                            Group::make()->statePath('closing')->schema([
-                                TextInput::make('heading')->maxLength(90)->placeholder('Start with a free check'),
-                                Textarea::make('text')->rows(2)->maxLength(200),
+                            self::note('Blue band with the quote button and the call button, then the declaration. WhatsApp stays on the phone bar. Always shown.'),
+                            Group::make()->statePath('closing')->columns(2)->schema([
+                                TextInput::make('heading')->maxLength(90)->placeholder('Start with a free check')->columnSpanFull(),
+                                WordEditor::body('text', 200)->columnSpanFull(),
+                                TextInput::make('call_label')->label('Call button')->maxLength(40)
+                                    ->placeholder('The phone number')
+                                    ->helperText('Leave empty to show the phone number.'),
+                                Toggle::make('show_call')->label('Show the call button')->default(true),
                             ]),
-                            Textarea::make('disclaimer')->label('Declaration')->rows(4)->maxLength(800)
+                            TextInput::make('disclaimer_heading')->label('Declaration heading')->maxLength(40)->placeholder('Declaration'),
+                            TextInput::make('footer_note')->label('Footer line')->maxLength(180)->columnSpanFull()
+                                ->placeholder('A private certification consultancy, not a government body. Government fees and lab testing are billed separately, against receipts.'),
+                            WordEditor::body('disclaimer', 800)->label('Declaration')
                                 ->helperText('Leave empty for the standard text: private consultancy, not a government body, testing by accredited partner labs, government and lab fees at actuals.'),
                         ]),
                     ]),
                 ]),
 
-                SeoSection::make(reviewer: false),
+                SeoSection::make(),
 
                 Section::make('Ad & SEO check')
                     ->icon(Heroicon::OutlinedClipboardDocumentCheck)
@@ -444,6 +587,19 @@ class LandingPageResource extends Resource
         $words = array_filter(explode(' ', trim($phrase)), fn (string $word) => mb_strlen($word) > 2);
 
         return $words && collect($words)->every(fn (string $word) => str_contains($haystack, ' '.$word)) ? 'words' : false;
+    }
+
+    /** Rejects protocol-relative and other off-site addresses that are not a full https:// URL. */
+    private static function siteHrefRule(): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail) {
+            if (trim((string) $value) === '') {
+                return;
+            }
+            if (! LandingLayout::safeHref($value)) {
+                $fail('Use a path starting with /, or a full https:// address.');
+            }
+        };
     }
 
     /** Where the section sits on the page and when it shows, so editors can match the admin to what they see. */

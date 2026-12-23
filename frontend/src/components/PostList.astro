@@ -5,7 +5,7 @@ import Icon from './Icon.astro';
 import PostCard from './PostCard.astro';
 import Pagination from './Pagination.astro';
 import CtaBand from './CtaBand.astro';
-import { POST_TYPES, getPosts, getSite, industriesOf, schemesOf } from '../lib/content';
+import { getPageCopy, getPosts, getSite, industriesOf, postTypes, schemesOf } from '../lib/content';
 import { breadcrumbSchema } from '../lib/breadcrumbs';
 import type { PostType } from '../lib/types';
 
@@ -18,8 +18,8 @@ interface Props {
 }
 
 const { type, page, perPage, category } = Astro.props;
-const meta = POST_TYPES[type];
-const [everything, site] = await Promise.all([getPosts(type), getSite()]);
+const [everything, site, copy] = await Promise.all([getPosts(type), getSite(), getPageCopy()]);
+const meta = postTypes(copy)[type];
 const industries = industriesOf(everything);
 const current = industries.find((c) => c.slug === category);
 const all = current ? everything.filter((p) => p.industry?.slug === current.slug) : everything;
@@ -52,11 +52,11 @@ const jsonLd = [
 ---
 
 <Layout title={title} description={page > 1 ? `Page ${page} of ${pages}: ${blurb}` : blurb} jsonLd={jsonLd}>
-  <section class="border-b border-slate-200 surface-tint">
+  <section class="border-b border-slate-200 page-hero">
     <div class="container-page py-8 sm:py-12">
       <Breadcrumbs items={trail} />
-      <h1 class="mt-5 text-[2rem] leading-tight font-bold sm:text-[2.5rem]">{heading}</h1>
-      <p class="mt-4 max-w-2xl text-lg text-slate-600">{meta.blurb}</p>
+      <h1 class="mt-5 page-title">{heading}</h1>
+      <p class="page-lead mt-4 max-w-2xl text-slate-600">{meta.blurb}</p>
 
       <div class="mt-7 flex max-w-3xl flex-col gap-2 sm:flex-row sm:gap-3">
         <div class="relative min-w-0 flex-1">
@@ -114,6 +114,7 @@ const jsonLd = [
     </div>
   </section>
 
+  <div class="surface-tint">
   <div class="container-page py-10 sm:py-14">
     <div id="post-search-results" hidden>
       <p id="post-search-status" class="text-slate-600" aria-live="polite"></p>
@@ -137,6 +138,7 @@ const jsonLd = [
       )}
       <Pagination base={base} page={page} pages={pages} />
     </div>
+  </div>
   </div>
 
   <CtaBand />

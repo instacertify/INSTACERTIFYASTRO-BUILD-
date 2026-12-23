@@ -127,7 +127,7 @@ class AuditTrailTest extends TestCase
         Queue::fake();
 
         Lead::create(['name' => 'Asha', 'email' => 'asha@example.com', 'status' => 'new', 'ip' => '203.0.113.9', 'user_agent' => 'Firefox']);
-        $this->postJson('/api/v1/subscribers', ['email' => 'reader@example.com'], ['REMOTE_ADDR' => '203.0.113.10']);
+        $this->postJson('/api/v1/subscribers', ['email' => 'reader@example.com', 'consent' => true], ['REMOTE_ADDR' => '203.0.113.10']);
 
         $this->assertStringNotContainsString('203.0.113', Activity::pluck('properties')->toJson());
         $this->assertFalse(Activity::where('subject_type', (new Subscriber)->getMorphClass())->exists());

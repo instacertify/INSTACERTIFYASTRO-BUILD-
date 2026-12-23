@@ -60,7 +60,7 @@ export function createAutolinker(site: Site, currentPath: string) {
       const phrase = normalise(m[0]);
       const target = c.lookup.get(phrase.toLowerCase());
       if (!target || used.has(target.url) || (target.exact && phrase !== target.exact)) continue;
-      out += `${text.slice(last, m.index)}<a href="${target.url}">${m[0]}</a>`;
+      out += `${text.slice(last, m.index)}<a href="${target.url.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}">${m[0]}</a>`;
       last = m.index + m[0].length;
       used.add(target.url);
       count++;

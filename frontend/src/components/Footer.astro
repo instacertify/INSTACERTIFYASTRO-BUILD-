@@ -7,6 +7,7 @@ import type { Site } from '../lib/types';
 import { getContactBoxes } from '../lib/content';
 import { socialLinks } from '../lib/social';
 import { shownEntities } from '../lib/entities';
+import { safeHref } from '../lib/safeHref';
 
 interface Props {
   site: Site;
@@ -89,7 +90,7 @@ const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURICompo
             <div>
               <p class="text-base font-semibold text-white">{col.title}</p>
               <ul class="mt-2 text-sm lg:mt-4 lg:space-y-2.5">
-                {col.links.map((l) => <li><a href={l.href} class="inline-flex min-h-10 items-center text-brand-200 hover:text-white hover:underline hover:underline-offset-4 lg:min-h-0">{l.label}</a></li>)}
+                {col.links.map((l) => <li><a href={safeHref(l.href) ?? '/'} class="inline-flex min-h-10 items-center text-brand-200 hover:text-white hover:underline hover:underline-offset-4 lg:min-h-0">{l.label}</a></li>)}
               </ul>
             </div>
           ))}
@@ -108,7 +109,7 @@ const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURICompo
           <ul class:list={['mt-10 grid gap-6 border-t border-white/15 pt-8 text-sm lg:mt-0 lg:pb-10', entities.length > 1 && 'sm:grid-cols-2']}>
             {entities.map((e) => (
               <li>
-                {entities.length > 1 && <p class="text-xs font-semibold tracking-wider text-accent-400 uppercase">{e.market}</p>}
+                {entities.length > 1 && <p class="text-xs font-semibold tracking-wider text-brand-200 uppercase">{e.market}</p>}
                 <p class="mt-1 font-semibold text-white">{e.name}</p>
                 {e.address && <p class="mt-2 flex gap-2.5"><Icon name="map-pin" class="mt-0.5 size-4 shrink-0 text-accent-400" />{e.address}</p>}
                 {e.phone && <a href={`tel:${e.phone.replace(/[^\d+]/g, '')}`} class="mt-2 flex items-center gap-2.5 hover:text-white"><Icon name="phone" class="size-4 text-accent-400" />{e.phone}</a>}
@@ -126,7 +127,7 @@ const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURICompo
                 {social.map((s) => (
                   <li>
                     <a
-                      href={s.href}
+                      href={safeHref(s.href) ?? '/'}
                       target="_blank"
                       rel="noopener me"
                       aria-label={`${site.name} on ${s.label} (opens in a new tab)`}
@@ -160,14 +161,14 @@ const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURICompo
       <ul class="flex flex-wrap items-center gap-x-5 gap-y-2">
         {(site.footer.portals ?? []).map((p) => (
           <li>
-            <a href={p.href} class="inline-flex items-center gap-1.5 hover:text-white" rel={p.href.startsWith('http') ? 'noopener' : undefined}>
+            <a href={safeHref(p.href) ?? '/'} class="inline-flex items-center gap-1.5 hover:text-white" rel={(safeHref(p.href) ?? '').startsWith('http') ? 'noopener' : undefined}>
               <Icon name="login" class="size-3.5" />{p.label}
             </a>
           </li>
         ))}
-        {bottomLinks.slice(0, 1).map((l) => <li><a href={l.href} class="tap hover:text-white">{l.label}</a></li>)}
+        {bottomLinks.slice(0, 1).map((l) => <li><a href={safeHref(l.href) ?? '/'} class="tap hover:text-white">{l.label}</a></li>)}
         <li><button type="button" data-cookie-settings class="tap cursor-pointer hover:text-white">Cookie settings</button></li>
-        {bottomLinks.slice(1).map((l) => <li><a href={l.href} class="tap hover:text-white">{l.label}</a></li>)}
+        {bottomLinks.slice(1).map((l) => <li><a href={safeHref(l.href) ?? '/'} class="tap hover:text-white">{l.label}</a></li>)}
       </ul>
     </div>
   </div>

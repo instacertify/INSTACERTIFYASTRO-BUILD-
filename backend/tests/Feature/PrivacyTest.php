@@ -128,6 +128,10 @@ class PrivacyTest extends TestCase
 
         $pending = Subscriber::create(['email' => 'old@example.com', 'status' => 'pending']);
         Subscriber::whereKey($pending->id)->update(['created_at' => now()->subDays(31)]);
+        $kept = Subscriber::create(['email' => 'kept@example.com', 'status' => 'active', 'ip' => '203.0.113.11', 'confirmed_at' => now()->subDays(200)]);
+        Subscriber::whereKey($kept->id)->update(['created_at' => now()->subDays(200)]);
+        $renewed = Subscriber::create(['email' => 'renewed@example.com', 'status' => 'active', 'ip' => '203.0.113.12', 'confirmed_at' => now()->subDays(200), 'consented_at' => now()]);
+        Subscriber::whereKey($renewed->id)->update(['created_at' => now()->subDays(200)]);
 
         $this->artisan('privacy:prune', ['--dry-run' => true])->assertSuccessful();
         $this->assertNull($closed->fresh()->anonymised_at);
@@ -150,6 +154,19 @@ class PrivacyTest extends TestCase
         $this->assertNull($open->ip);
 
         $this->assertModelMissing($pending);
+        $this->assertNull($kept->fresh()->ip);
+        $this->assertSame('kept@example.com', $kept->fresh()->email);
+        $this->assertSame('203.0.113.12', $renewed->fresh()->ip);
+    }
+
+    public function test_api_responses_send_security_headers(): void
+    {
+        $this->getJson('/api/v1/site')
+            ->assertOk()
+            ->assertHeader('X-Content-Type-Options', 'nosniff')
+            ->assertHeader('X-Frame-Options', 'SAMEORIGIN')
+            ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
+            ->assertHeader('Content-Security-Policy', "frame-ancestors 'self'; object-src 'none'; base-uri 'self'");
     }
 
     private function consentRow(): array

@@ -29,6 +29,21 @@ interface Props {
   hero?: boolean;
   /** Hero only: tighter padding and a lighter title. */
   compact?: boolean;
+  /** Landing pages: field labels and placeholders set on that page. Empty values keep the site-wide wording. */
+  fields?: {
+    name?: string | null;
+    phone?: string | null;
+    email?: string | null;
+    product?: string | null;
+    productPlaceholder?: string | null;
+    company?: string | null;
+    certification?: string | null;
+    optional?: string | null;
+  };
+  showCompany?: boolean;
+  companyRequired?: boolean;
+  /** Shown prefilled and sent with the enquiry. */
+  certification?: string | null;
 }
 
 const {
@@ -44,6 +59,10 @@ const {
   redirect,
   hero = false,
   compact = false,
+  fields = {},
+  showCompany = false,
+  companyRequired = false,
+  certification,
 } = Astro.props;
 
 const full = variant === 'full';
@@ -59,12 +78,15 @@ const successTitle = copy.successTitle || "Thank you — we've got it.";
 const successText = Astro.props.successText || copy.successText || 'A certification specialist will contact you within 1 business day, usually much sooner.';
 const privacyNote = copy.privacyNote;
 const labels = {
-  name: copy.nameLabel || (full ? 'Full name' : 'Name'),
-  phone: copy.phoneLabel || 'Phone / WhatsApp',
-  email: copy.emailLabel || (full ? 'Work email' : 'Email'),
-  product: copy.productLabel || (full ? 'Product' : 'Product or requirement'),
-  productPlaceholder: copy.productPlaceholder || (full ? 'e.g. 20W USB-C charger' : 'e.g. Bluetooth speaker, BIS + WPC'),
+  name: fields.name || copy.nameLabel || (full ? 'Full name' : 'Name'),
+  phone: fields.phone || copy.phoneLabel || 'Phone / WhatsApp',
+  email: fields.email || copy.emailLabel || (full ? 'Work email' : 'Email'),
+  product: fields.product || copy.productLabel || (full ? 'Product' : 'Product or requirement'),
+  productPlaceholder: fields.productPlaceholder || copy.productPlaceholder || (full ? 'e.g. 20W USB-C charger' : 'e.g. Bluetooth speaker, BIS + WPC'),
+  company: fields.company || 'Company name',
+  certification: fields.certification || 'Required certification',
 };
+const optionalLabel = fields.optional || '(optional)';
 const requirements = { testing: 'Testing', certification: 'Certification', inspection: 'Inspection', other: 'Other' };
 const requirementFor = (s: Service) => (s.kind === 'testing' ? 'testing' : /inspection/i.test(s.path) ? 'inspection' : 'certification');
 // Lets "/contact?service=…" links keep the service and pre-pick what the visitor needs.
@@ -76,7 +98,7 @@ const presetRequirement = services.find((s) => s.path === servicePath);
   class:list={[
     'relative',
     !bare && 'card',
-    !bare && (full ? 'p-6 sm:p-8' : hero ? ['rounded-[1.25rem] border-white shadow-[0_30px_60px_-24px_rgb(0_0_0/0.5)]', compact ? 'p-5 sm:p-6' : 'p-6 sm:p-7'] : 'rounded-[1.25rem] p-5 shadow-[0_8px_28px_rgb(0_0_0/0.06)] sm:p-6'),
+    !bare && (full ? 'p-6 sm:p-8' : hero ? ['rounded-[1.25rem] border-brand-100 shadow-[0_24px_50px_-24px_rgb(28_118_163/0.45)]', compact ? 'p-5 sm:p-6' : 'p-6 sm:p-7'] : 'rounded-[1.25rem] p-5 shadow-[0_8px_28px_rgb(0_0_0/0.06)] sm:p-6'),
   ]}
 >
   <form data-lead-form={id} data-service-requirements={serviceRequirements} data-redirect={redirect} novalidate={false} class:list={[hero && !compact ? 'space-y-5' : 'space-y-4']}>
@@ -197,16 +219,30 @@ const presetRequirement = services.find((s) => s.path === servicePath);
             <input id={`${id}-name`} name="name" class="field" autocomplete="name" required minlength="2" placeholder={form.namePlaceholder} />
             <p data-error-for="name" class="mt-1 text-sm text-red-600 empty:hidden" />
           </div>
+          {showCompany && (
+            <div>
+              <label class="label" for={`${id}-company`}>{labels.company}{!companyRequired && <span class="font-normal text-slate-500"> {optionalLabel}</span>}</label>
+              <input id={`${id}-company`} name="company" class="field" autocomplete="organization" required={companyRequired} maxlength="160" />
+              <p data-error-for="company" class="mt-1 text-sm text-red-600 empty:hidden" />
+            </div>
+          )}
           <div>
             <label class="label" for={`${id}-phone`}>{labels.phone}</label>
             <input id={`${id}-phone`} name="phone" type="tel" class="field" autocomplete="tel" inputmode="tel" required pattern="\+?[0-9 \-]{8,20}" title="Mobile number with country code, e.g. +91 98765 43210" placeholder={form.phonePlaceholder} />
             <p data-error-for="phone" class="mt-1 text-sm text-red-600 empty:hidden" />
           </div>
-          <div class:list={[hero && 'sm:col-span-2']}>
-            <label class="label" for={`${id}-email`}>{labels.email}{emailOptional && <span class="font-normal text-slate-500"> (optional)</span>}</label>
+          <div class:list={[hero && !showCompany && 'sm:col-span-2']}>
+            <label class="label" for={`${id}-email`}>{labels.email}{emailOptional && <span class="font-normal text-slate-500"> {optionalLabel}</span>}</label>
             <input id={`${id}-email`} name="email" type="email" class="field" autocomplete="email" required={!emailOptional} placeholder={form.emailPlaceholder} />
             <p data-error-for="email" class="mt-1 text-sm text-red-600 empty:hidden" />
           </div>
+          {certification && (
+            <div class:list={[hero && 'sm:col-span-2']}>
+              <label class="label" for={`${id}-certification`}>{labels.certification}</label>
+              <input id={`${id}-certification`} class="field bg-slate-50" value={certification} readonly />
+              <input type="hidden" name="message" value={`Required certification: ${certification}`} />
+            </div>
+          )}
           <div class:list={[hero && 'sm:col-span-2']}>
             <label class="label" for={`${id}-product`}>{labels.product}</label>
             <input id={`${id}-product`} name="product" class="field" maxlength="190" placeholder={labels.productPlaceholder} />

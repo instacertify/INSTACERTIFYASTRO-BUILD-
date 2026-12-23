@@ -3,8 +3,9 @@ import Layout from '../layouts/Layout.astro';
 import Breadcrumbs from './Breadcrumbs.astro';
 import Icon from './Icon.astro';
 import CtaBand from './CtaBand.astro';
-import { getSite, getStandardCategories } from '../lib/content';
+import { getPageCopy, getSite, getStandardCategories } from '../lib/content';
 import { fixHeadings } from '../lib/outline';
+import { sanitizeHtml } from '../lib/sanitize';
 import { breadcrumbSchema } from '../lib/breadcrumbs';
 import { GROUPS, GROUP_ORDER, ISI_OTHER_CHARGES, STATUS, isLabel, range, rupees, sinceLine, statusLine } from '../lib/standards';
 import type { RegulationStatus, Standard } from '../lib/types';
@@ -14,14 +15,14 @@ interface Props {
   category?: string;
 }
 
-const [categories, site] = await Promise.all([getStandardCategories(), getSite()]);
+const [categories, site, copy] = await Promise.all([getStandardCategories(), getSite(), getPageCopy()]);
 const current = Astro.props.category ? categories.find((c) => c.slug === Astro.props.category) ?? null : null;
 const trail = current
   ? [{ label: 'Resources', href: '/resources' }, { label: 'Standards library', href: '/resources/standards' }, { label: current.title }]
   : [{ label: 'Resources', href: '/resources' }, { label: 'Standards library' }];
 const path = current ? current.url.slice(1) : 'resources/standards';
-const title = current ? (current.seo?.title ?? `${current.title} | Instacertify`) : 'Indian standards library – BIS ISI, CRS & BEE product list | Instacertify';
-const intro = 'Check if your product needs BIS or BEE certification in India. See since when it is mandatory, the BIS fee and the testing cost.';
+const title = current ? (current.seo?.title ?? `${current.title} | Instacertify`) : copy.standards.seoTitle;
+const intro = copy.standards.intro;
 const description = current?.seo?.description ?? intro;
 const n = (x: number) => x.toLocaleString('en-IN');
 
@@ -76,21 +77,21 @@ const figures = [
 ---
 
 <Layout title={title} description={description} image={current?.seo?.image ?? current?.image ?? undefined} canonical={current?.seo?.canonical} seo={current?.seo} jsonLd={[breadcrumbSchema(site.url, trail, path)]}>
-  <section class="border-b border-slate-200 surface-tint">
+  <section class="border-b border-slate-200 page-hero">
     <div class="container-page grid gap-8 py-8 sm:py-12 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:gap-12">
       <div class="min-w-0">
         <Breadcrumbs items={trail} />
         {current && <p class="eyebrow mt-6">{current.groupLabel ?? GROUPS[current.group]?.title}</p>}
-        <h1 class={`${current ? 'mt-2' : 'mt-5'} max-w-3xl text-[2rem] leading-tight font-bold sm:text-[2.5rem]`}>{current?.title ?? 'Standards library'}</h1>
+        <h1 class={`${current ? 'mt-2' : 'mt-5'} max-w-3xl page-title`}>{current?.title ?? copy.standards.heading}</h1>
         {current?.description
-          ? <div class="prose-body mt-4 max-w-3xl text-lg text-slate-600" set:html={fixHeadings(current.description)} />
-          : <p class="mt-4 max-w-2xl text-lg text-slate-600">{intro}</p>}
+          ? <div class="prose-body mt-4 max-w-3xl text-lg text-slate-600" set:html={sanitizeHtml(fixHeadings(current.description))} />
+          : <p class="page-lead mt-4 max-w-2xl text-slate-600">{intro}</p>}
 
         {!current && (
           <div class="relative mt-6 max-w-2xl">
             <label for="std-global" class="sr-only">Search all standards</label>
             <Icon name="search" class="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-slate-400" />
-            <input id="std-global" type="search" autocomplete="off" placeholder="Search by product or IS number, e.g. “helmet” or “IS 13252”" class="field h-12 pl-11 text-base" data-std-global />
+            <input id="std-global" type="search" autocomplete="off" placeholder={copy.standards.searchPlaceholder} class="field h-12 pl-11 text-base" data-std-global />
             <ul class="absolute inset-x-0 top-full z-20 mt-2 max-h-[28rem] divide-y divide-slate-100 overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-lg empty:hidden" data-std-results aria-live="polite"></ul>
           </div>
         )}
@@ -215,9 +216,10 @@ const figures = [
       </div>
     </div>
   ) : (
+    <div class="surface-tint">
     <div class="container-page space-y-14 py-10 sm:py-14">
       <section aria-labelledby="groups-h">
-        <h2 id="groups-h" class="text-2xl section-title">Choose a type</h2>
+        <h2 id="groups-h" class="page-h2 section-title">Choose a type</h2>
         <div class="mt-6 grid gap-5 md:grid-cols-2">
           {groups.map((g) => (
             <article class="card flex flex-col p-5 sm:p-6">
@@ -251,7 +253,7 @@ const figures = [
 
       {timeline.length > 0 && (
         <section aria-labelledby="timeline-h">
-          <h2 id="timeline-h" class="text-2xl section-title">New and upcoming rules</h2>
+          <h2 id="timeline-h" class="page-h2 section-title">New and upcoming rules</h2>
           <p class="mt-1 text-slate-600">Products that became mandatory in the last six months, or will soon.</p>
           <ul class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {timeline.map((s) => (
@@ -271,6 +273,7 @@ const figures = [
           </ul>
         </section>
       )}
+    </div>
     </div>
   )}
 
@@ -339,7 +342,7 @@ const figures = [
     if (global.value !== query) return;
     const hits = list.filter((e) => words.every((w) => `${e.t} ${e.i}`.toLowerCase().includes(w)));
     results.innerHTML = hits.length
-      ? hits.slice(0, 20).map((e) => `<li><a href="${e.u}" class="flex items-start justify-between gap-3 px-4 py-3 hover:bg-brand-50/50"><span class="min-w-0"><span class="block font-medium text-slate-900">${esc(e.t)}</span><span class="block text-xs text-slate-500">${esc(e.c)}${e.i ? ` · ${esc(e.i)}` : ''}</span></span>${e.s ? `<span class="badge shrink-0 ${STATUS[e.s].badge}">${STATUS[e.s].label}</span>` : ''}</a></li>`).join('')
+      ? hits.slice(0, 20).map((e) => `<li><a href="${esc(e.u)}" class="flex items-start justify-between gap-3 px-4 py-3 hover:bg-brand-50/50"><span class="min-w-0"><span class="block font-medium text-slate-900">${esc(e.t)}</span><span class="block text-xs text-slate-500">${esc(e.c)}${e.i ? ` · ${esc(e.i)}` : ''}</span></span>${e.s ? `<span class="badge shrink-0 ${STATUS[e.s].badge}">${STATUS[e.s].label}</span>` : ''}</a></li>`).join('')
         + (hits.length > 20 ? `<li class="px-4 py-2 text-xs text-slate-500">${hits.length - 20} more. Type more words to narrow the list.</li>` : '')
       : '<li class="px-4 py-3 text-sm text-slate-500">No product found. <a href="/contact" class="font-semibold text-brand-700">Ask our team</a> and we will tell you which standard applies.</li>';
   });

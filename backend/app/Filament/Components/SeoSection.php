@@ -17,7 +17,7 @@ class SeoSection
     {
         return Section::make('SEO & sharing')
             ->icon('heroicon-o-magnifying-glass')
-            ->description('Leave blank to use the title, summary and rich snippets automatically.')
+            ->description('Leave blank to use the title, summary and rich snippets automatically. The reviewer line is shown on the page for search and AI answers.')
             ->columnSpanFull()
             ->collapsed()
             ->statePath('seo')

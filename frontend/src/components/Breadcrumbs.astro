@@ -10,7 +10,8 @@ const { items, dark = false } = Astro.props;
 const trail = [{ label: 'Home', href: '/' }, ...items];
 ---
 
-<nav aria-label="Breadcrumb" class:list={['text-sm', dark ? 'text-brand-200' : 'text-slate-500']}>
+{/* Phones and tablets keep the hero for the title; the trail stays in the page markup for search. */}
+<nav aria-label="Breadcrumb" class:list={['hidden text-sm lg:block', dark ? 'text-brand-200' : 'text-slate-500']}>
   <ol class="flex flex-wrap items-center gap-1">
     {trail.map((item, i) => (
       <li class="flex items-center gap-1">

@@ -3,7 +3,6 @@
 namespace App\Filament\Components;
 
 use Filament\Forms\Components\Repeater;
-use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 
 class FaqRepeater
@@ -15,7 +14,7 @@ class FaqRepeater
             ->helperText('Shown on the page and as FAQ rich results in Google.')
             ->schema([
                 TextInput::make('q')->label('Question')->required(),
-                Textarea::make('a')->label('Answer')->rows(3)->required(),
+                WordEditor::body('a')->label('Answer')->required(),
             ])
             ->itemLabel(fn (array $state) => $state['q'] ?? null)
             ->collapsed()

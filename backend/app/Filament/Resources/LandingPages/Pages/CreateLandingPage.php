@@ -4,6 +4,7 @@ namespace App\Filament\Resources\LandingPages\Pages;
 
 use App\Filament\Concerns\PreviewsOnWebsite;
 use App\Filament\Resources\LandingPages\LandingPageResource;
+use App\Support\LandingLayout;
 use Filament\Resources\Pages\CreateRecord;
 
 class CreateLandingPage extends CreateRecord
@@ -15,5 +16,12 @@ class CreateLandingPage extends CreateRecord
     protected function getHeaderActions(): array
     {
         return [$this->previewAction()];
+    }
+
+    protected function mutateFormDataBeforeCreate(array $data): array
+    {
+        $data['content'] = LandingLayout::normalize($data['content'] ?? []);
+
+        return $data;
     }
 }

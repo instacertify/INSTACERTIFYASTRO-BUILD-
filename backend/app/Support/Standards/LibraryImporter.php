@@ -237,19 +237,23 @@ class LibraryImporter
             }
             $sheet = collect($snos)->map(fn ($sno) => $this->crsRows[$sno] ?? null)->filter()->values();
             $sheetByKey = $sheet->keyBy(fn ($row) => IsNumber::key($row['is']));
-            $products = collect($page->products ?? [])->map(function ($row) use ($sheet, $sheetByKey) {
-                $source = $sheetByKey[IsNumber::key($row['is_number'] ?? null)] ?? $sheet->first();
+            $products = $page->compliance_locked
+                ? collect($page->products ?? [])
+                : collect($page->products ?? [])->map(function ($row) use ($sheet, $sheetByKey) {
+                    $source = $sheetByKey[IsNumber::key($row['is_number'] ?? null)] ?? $sheet->first();
 
-                return self::enrich($row, $this->crsFields($source));
-            });
-            $have = $products->map(fn ($row) => IsNumber::key($row['is_number'] ?? null))->filter()->all();
-            foreach ($sheetByKey as $key => $row) {
-                if ($key && ! in_array($key, $have, true)) {
-                    $products->push(['is_number' => $row['is'], 'name' => $row['product']] + $this->crsFields($row));
-                    $have[] = $key;
+                    return self::enrich($row, $this->crsFields($source));
+                });
+            if (! $page->compliance_locked) {
+                $have = $products->map(fn ($row) => IsNumber::key($row['is_number'] ?? null))->filter()->all();
+                foreach ($sheetByKey as $key => $row) {
+                    if ($key && ! in_array($key, $have, true)) {
+                        $products->push(['is_number' => $row['is'], 'name' => $row['product']] + $this->crsFields($row));
+                        $have[] = $key;
+                    }
                 }
+                $page->products = $products->all();
             }
-            $page->products = $products->all();
             $page->scheme = 'crs';
             $this->save($page, 'crs pages enriched');
         }
@@ -265,6 +269,11 @@ class LibraryImporter
                 continue;
             }
             $fields = $this->crsFields($row);
+            if ($page->exists && $page->compliance_locked) {
+                $this->count('crs pages kept from admin edits');
+
+                continue;
+            }
             $page->products = [['is_number' => $row['is'], 'name' => $name] + $fields];
             if (! $page->exists || $this->refreshContent) {
                 $page->fill(LibraryContent::crs($name, IsNumber::format($row['is']) ?? $row['is'], $fields));
@@ -280,12 +289,15 @@ class LibraryImporter
 
         foreach (Standard::where('standard_category_id', $mandatory->id)->where(fn ($q) => $q->whereNull('source')->orWhere('source', '!=', 'library'))->get() as $page) {
             $matched = false;
-            $page->products = collect($page->products ?? [])->map(function ($row) use (&$covered, &$matched) {
+            $page->products = collect($page->products ?? [])->map(function ($row) use (&$covered, &$matched, $page) {
                 $key = IsNumber::key($row['is_number'] ?? null);
                 if (! $key || ! $this->isi->has($key)) {
                     return $row;
                 }
                 $covered[$key] = $matched = true;
+                if ($page->compliance_locked) {
+                    return $row;
+                }
                 $fields = $this->isiFields($this->isi[$key]);
                 // The sheet marks anything it found no QCO for as voluntary; that is too weak to contradict a page we publish as mandatory.
                 if (in_array($fields['status'], ['voluntary', 'cdsco'], true)) {
@@ -335,12 +347,27 @@ class LibraryImporter
         $name = LibraryData::productName($row['title']);
         $is = IsNumber::format($row['is']) ?? $row['is'];
 
+        if ($page->exists && $page->compliance_locked) {
+            $this->count('isi pages kept from admin edits');
+
+            return;
+        }
+
+        $from = $page->exists ? '/'.$page->path : null;
         if (! $page->exists) {
             $voluntary = in_array($fields['status'], ['voluntary', 'cdsco', 'rescinded'], true);
             $page->standard_category_id = $this->categories[$voluntary ? 'voluntary-bis-standards' : 'mandatory-bis-standard']->id;
             $page->slug = $this->uniqueSlug($page->standard_category_id, LibraryContent::isiSlug($name, $key));
         } elseif ($this->categoryMismatch($page, $fields['status'])) {
-            $this->warnings[] = "{$page->path} is now {$fields['status']}; kept at its URL";
+            $voluntary = in_array($fields['status'], ['voluntary', 'cdsco', 'rescinded'], true);
+            $target = $this->categories[$voluntary ? 'voluntary-bis-standards' : 'mandatory-bis-standard'] ?? null;
+            if ($target) {
+                $page->standard_category_id = $target->id;
+                $page->slug = $this->uniqueSlug($page->standard_category_id, $page->slug, $page->id);
+                $this->warnings[] = "{$from} is now {$fields['status']} and moves with a redirect from the old URL";
+            } else {
+                $this->warnings[] = "{$page->path} is now {$fields['status']}; kept at its URL";
+            }
         }
 
         $page->products = [['is_number' => $is, 'name' => $name] + $fields];
@@ -348,6 +375,9 @@ class LibraryImporter
             $page->fill(LibraryContent::isi($name, $is, $fields + array_filter(['note' => $row['note'] ?? null])));
         }
         $this->saveLibrary($page, 'isi');
+        if ($from && $page->path !== ltrim($from, '/')) {
+            $page->redirectOldPath($from);
+        }
     }
 
     private function bee(): void
@@ -359,7 +389,18 @@ class LibraryImporter
             foreach ($this->bee[$list] as $p) {
                 $slug = 'bee-star-label-'.(collect(self::BEE_SLUGS)->first(fn ($s, $prefix) => str_starts_with($p['product'], $prefix))
                     ?? Str::slug(LibraryContent::shorten(preg_replace('/\s*[(,;].*$/', '', $p['product']), 50)));
-                $page = Standard::firstOrNew(['standard_category_id' => $category->id, 'slug' => $slug]);
+                $page = Standard::where('source', 'library')->where('scheme', 'bee')->where('slug', $slug)->first()
+                    ?? Standard::firstOrNew(['standard_category_id' => $category->id, 'slug' => $slug]);
+                if ($page->exists && $page->compliance_locked) {
+                    $this->count('bee pages kept from admin edits');
+
+                    continue;
+                }
+                $fromPath = $page->exists ? '/'.$page->path : null;
+                if ($page->exists && $page->standard_category_id !== $category->id) {
+                    $page->standard_category_id = $category->id;
+                    $page->slug = $this->uniqueSlug($category->id, $page->slug, $page->id);
+                }
 
                 [$from, $since] = LibraryData::since($p['regime']);
                 [$min, $max, $per] = LibraryData::priceRange($p['testingPrice']);
@@ -392,6 +433,9 @@ class LibraryImporter
                     $page->fill(LibraryContent::bee($p, $mandatory, $fees));
                 }
                 $this->saveLibrary($page, 'bee');
+                if ($fromPath && $page->path !== ltrim($fromPath, '/')) {
+                    $page->redirectOldPath($fromPath);
+                }
             }
         }
     }
@@ -415,14 +459,9 @@ class LibraryImporter
         return $page->standard_category_id !== ($this->categories[$voluntary ? 'voluntary-bis-standards' : 'mandatory-bis-standard'] ?? null)?->id;
     }
 
-    private function uniqueSlug(int $categoryId, string $slug): string
+    private function uniqueSlug(int $categoryId, string $slug, ?int $ignoreId = null): string
     {
-        $candidate = $slug;
-        for ($i = 2; Standard::where('standard_category_id', $categoryId)->where('slug', $candidate)->exists(); $i++) {
-            $candidate = "{$slug}-{$i}";
-        }
-
-        return $candidate;
+        return Standard::uniqueSlug($categoryId, $slug, $ignoreId);
     }
 
     private function saveLibrary(Standard $page, string $scheme): void

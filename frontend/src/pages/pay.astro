@@ -2,9 +2,9 @@
 import Layout from '../layouts/Layout.astro';
 import Icon from '../components/Icon.astro';
 import Breadcrumbs from '../components/Breadcrumbs.astro';
-import { getSite } from '../lib/content';
+import { fillCopy, getPageCopy, getSite } from '../lib/content';
 
-const site = await getSite();
+const [site, copy] = await Promise.all([getSite(), getPageCopy()]);
 const pay = site.payments ?? {
   enabled: false,
   gateway: null,
@@ -19,20 +19,20 @@ const symbol = new Intl.NumberFormat('en-IN', { style: 'currency', currency: pay
   .formatToParts(0)
   .find((part) => part.type === 'currency')?.value ?? pay.currency;
 const points = [
-  pay.gateway ? `Secure checkout by ${pay.gateway}. Your card and bank details go straight to ${pay.gateway}; we never see or store them.` : 'Secure checkout through our payment partner.',
-  'Pay by card or any other method shown at checkout.',
-  'You get a payment reference straight away, and our accounts team is told automatically.',
+  pay.gateway ? fillCopy(copy.pay.pointGateway, { gateway: pay.gateway }) : copy.pay.pointFallback,
+  copy.pay.pointMethods,
+  copy.pay.pointReference,
 ];
 ---
 
-<Layout title={`${pay.heading} | ${site.name}`} description={`Pay your ${site.name} invoice or quotation securely online with your invoice number.`} noindex autoPopup={false} ctaBar={false}>
-  <section class="surface-tint">
+<Layout title={`${pay.heading} | ${site.name}`} description={fillCopy(copy.pay.seoDescription, { name: site.name })} noindex autoPopup={false} ctaBar={false}>
+  <section class="page-hero border-b border-slate-200">
     <div class="container-page py-8 sm:py-12 lg:py-16">
       <div class="grid gap-10 lg:grid-cols-[1fr_1.15fr] lg:gap-14">
         <div>
           <Breadcrumbs items={[{ label: pay.heading }]} />
-          <h1 class="mt-5 text-[2rem] leading-tight font-bold sm:text-[2.5rem]">{pay.heading}</h1>
-          <p class="mt-4 text-lg text-slate-600">{pay.intro}</p>
+          <h1 class="mt-5 page-title">{pay.heading}</h1>
+          <p class="page-lead mt-4 text-slate-600">{pay.intro}</p>
 
           <ul class="mt-8 space-y-3">
             {points.map((t) => (
@@ -103,12 +103,14 @@ const points = [
                 <textarea id="pay-note" name="note" rows="2" class="field py-2.5" maxlength="500" placeholder="e.g. BIS registration for LED drivers, first instalment" />
               </div>
 
+              <label class="flex items-start gap-2.5 text-sm text-slate-600">
+                <input type="checkbox" name="consent" value="1" required class="mt-0.5 size-4 rounded border-slate-300 accent-brand-700" />
+                <span>I agree that Instacertify may use these details to process and record this payment. <a href="/privacy-policy" class="underline hover:text-slate-800">Privacy Policy</a></span>
+              </label>
+              <p data-error-for="consent" class="text-sm text-red-600 empty:hidden" />
               <button type="submit" class="btn-primary w-full">
                 <Icon name="shield" class="size-4" /><span data-pay-label>Pay now</span>
               </button>
-              <p class="text-center text-xs text-slate-500">
-                Your details are used to process and record this payment. See our <a href="/privacy-policy" class="underline hover:text-slate-700">Privacy Policy</a>.
-              </p>
               <p data-form-error role="alert" class="text-sm text-red-600 empty:hidden" />
             </form>
           ) : (

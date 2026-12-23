@@ -14,7 +14,7 @@ use Illuminate\Support\Str;
 /** A payment made on the website's /pay page. Amounts are stored in the currency's smallest unit (paise, cents). */
 #[Fillable([
     'gateway', 'status', 'amount', 'currency', 'name', 'email', 'phone', 'company', 'invoice_number', 'note',
-    'gateway_order_id', 'gateway_payment_id', 'failure_reason', 'paid_at',
+    'consent_version', 'consented_at', 'gateway_order_id', 'gateway_payment_id', 'failure_reason', 'paid_at',
 ])]
 class Payment extends Model
 {
@@ -36,6 +36,7 @@ class Payment extends Model
     {
         return [
             'amount' => 'integer',
+            'consented_at' => 'datetime',
             'paid_at' => 'datetime',
         ];
     }

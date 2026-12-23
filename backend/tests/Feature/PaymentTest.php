@@ -45,7 +45,7 @@ class PaymentTest extends TestCase
     {
         return [
             'name' => 'Asha Verma', 'email' => 'Asha@Example.com', 'phone' => '+91 98765 43210',
-            'company' => 'Volt Devices', 'invoice_number' => 'ic/2026/0142', 'amount' => '1,500.50', ...$overrides,
+            'company' => 'Volt Devices', 'invoice_number' => 'ic/2026/0142', 'amount' => '1,500.50', 'consent' => true, ...$overrides,
         ];
     }
 
@@ -118,6 +118,7 @@ class PaymentTest extends TestCase
         $this->postJson('/api/v1/payments', $this->payer(['amount' => '50']))->assertUnprocessable()->assertJsonValidationErrors('amount');
         $this->postJson('/api/v1/payments', $this->payer(['invoice_number' => '']))->assertUnprocessable()->assertJsonValidationErrors('invoice_number');
         $this->postJson('/api/v1/payments', $this->payer(['website' => 'spam']))->assertUnprocessable();
+        $this->postJson('/api/v1/payments', $this->payer(['consent' => false]))->assertUnprocessable()->assertJsonValidationErrors('consent');
     }
 
     public function test_razorpay_order_is_opened_for_the_amount_in_paise(): void
@@ -128,6 +129,8 @@ class PaymentTest extends TestCase
         $this->assertSame(150050, $payment->amount);
         $this->assertSame('IC/2026/0142', $payment->invoice_number);
         $this->assertSame('asha@example.com', $payment->email);
+        $this->assertNotNull($payment->consented_at);
+        $this->assertNotNull($payment->consent_version);
         $this->assertSame('order_Q1w2E3r4', $payment->gateway_order_id);
         $this->assertMatchesRegularExpression('/^IC[A-Z0-9]{14}$/', $payment->reference);
         Http::assertSent(fn (Request $request) => $request['amount'] === 150050 && $request['currency'] === 'INR'

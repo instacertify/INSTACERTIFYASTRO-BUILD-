@@ -82,6 +82,15 @@ export interface Site {
   favicon?: string | null;
   /** Uploaded header logo (absolute URL); the bundled logo is used when empty. */
   logo?: string | null;
+  /** Admin → Site settings → Branding. Tokens are CSS variables applied on every page. */
+  colors?: {
+    brand: string;
+    accent: string;
+    cta: string;
+    heading: string;
+    body: string;
+    tokens?: Record<string, string>;
+  };
   contact: {
     phone: string;
     phoneE164: string;
@@ -131,6 +140,8 @@ export interface Site {
   };
   /** Admin → Website → Contact boxes, merged over the defaults by the API; read it through getContactBoxes(). */
   contactBoxes?: Record<string, Record<string, unknown> | undefined>;
+  /** Admin → Website → Page wording, merged over the defaults by the API; read it through getPageCopy(). */
+  pageCopy?: Record<string, Record<string, unknown> | undefined>;
   autolinksEnabled?: boolean;
   autolinksMax?: number | string | null;
   autolinks?: AutolinkRule[];
@@ -161,6 +172,11 @@ export interface TestCategory {
 type IconName = string | null;
 /** Where a section's icons sit in each card: see lib/iconAlign. */
 type IconAlign = 'left' | 'center' | 'right';
+/** Landing-page photo layout from the admin: see lib/photoLayout. */
+type PhotoAlign = 'left' | 'center' | 'right';
+type PhotoSize = 'small' | 'medium' | 'large' | 'full';
+type PhotoFocus = 'center' | 'top' | 'bottom' | 'left' | 'right';
+type PhotoLayout = { image_align?: PhotoAlign | null; image_side?: PhotoAlign | null; image_size?: PhotoSize | null; image_focus?: PhotoFocus | null };
 /** An icon uploaded in the admin (absolute URL); replaces the named icon. */
 type IconImage = string | null;
 
@@ -549,6 +565,11 @@ export interface LandingPageRecord {
   updatedAt: string | null;
   servicePath?: string | null;
   content?: {
+    /** Section order for this page. Missing means the original order. */
+    layout?: ({ type: string; menu?: string; id?: string; heading?: string; text?: string; points?: string[]; image?: string; image_alt?: string; image_caption?: string } & PhotoLayout)[];
+    header?: { quote?: string; menu_quote?: string; whatsapp?: string; call?: string; show_phone?: boolean };
+    images?: { align?: PhotoAlign | null; size?: PhotoSize | null; focus?: PhotoFocus | null };
+    disclaimer_heading?: string;
     hero?: {
       headline?: string;
       subheadline?: string;
@@ -559,40 +580,68 @@ export interface LandingPageRecord {
       form_title?: string;
       form_subtitle?: string;
       form_note?: string;
+      form_button?: string;
+      form_success?: string;
+      name_label?: string;
+      phone_label?: string;
+      email_label?: string;
+      product_label?: string;
+      product_placeholder?: string;
+      company_label?: string;
+      certification_label?: string;
+      certification?: string;
+      email_required?: boolean;
+      show_company?: boolean;
+      company_required?: boolean;
+      show_certification?: boolean;
+      optional_label?: string;
       image?: string;
       image_alt?: string;
-    };
+    } & PhotoLayout;
     stats?: { value: string; label: string; icon?: string; iconImage?: string }[];
     stats_icon_align?: IconAlign;
-    trust?: { logos_title?: string; hide_logos?: boolean; hide_rating?: boolean };
-    intro?: { heading?: string; text?: string; points?: string[]; image?: string; image_alt?: string; image_caption?: string };
+    footer_note?: string;
+    trust?: { logos_title?: string; hide_logos?: boolean; hide_rating?: boolean; rating_caption?: string };
+    intro?: { heading?: string; text?: string; why?: string; products?: string; authority?: string; why_label?: string; products_label?: string; authority_label?: string; points?: string[]; image?: string; image_alt?: string; image_caption?: string } & PhotoLayout;
+    scope?: { heading?: string; intro?: string; items?: { title: string; text?: string }[] };
     /** `schemes` / `types`: show only audits with these certification tags and work types. */
-    work?: { hidden?: boolean; heading?: string; intro?: string; schemes?: string[]; types?: WorkType[]; posts?: string[]; photos?: { image: string; alt: string; caption?: string }[] };
+    work?: { hidden?: boolean; heading?: string; intro?: string; schemes?: string[]; types?: WorkType[]; posts?: string[]; photos?: ({ image: string; alt: string; caption?: string } & PhotoLayout)[] };
     video?: { url?: string; heading?: string; title?: string; text?: string };
     /** Beside the card title: `image` (a mark or logo, e.g. the ISI mark), else `iconImage`, else the named `icon`. */
     options?: {
       heading?: string;
       intro?: string;
       price_label?: string;
+      timeline_label?: string;
       icon_align?: IconAlign;
-      items?: { title: string; audience?: string; timeline?: string; price?: string; points?: string[]; icon?: string; iconImage?: string; image?: string; image_alt?: string; image_caption?: string }[];
+      items?: ({ title: string; audience?: string; timeline?: string; price?: string; button?: string; link?: string; link_label?: string; points?: string[]; icon?: string; iconImage?: string; image?: string; image_alt?: string; image_caption?: string } & PhotoLayout)[];
     };
     compare?: { heading?: string; intro?: string; bad_title?: string; bad?: string[]; good_title?: string; good?: string[] };
-    checklist?: { heading?: string; intro?: string; groups?: { title?: string; items?: string[] }[]; note?: string; image?: string; image_alt?: string };
+    checklist?: { heading?: string; intro?: string; groups?: { title?: string; items?: string[] }[]; note?: string; image?: string; image_alt?: string } & PhotoLayout;
     disclaimer?: string;
     steps?: { heading?: string; icon_align?: IconAlign; items?: { title: string; text?: string; icon?: string; iconImage?: string }[] };
-    benefits?: { heading?: string; image?: string; image_alt?: string; icon_align?: IconAlign; items?: { icon?: string; iconImage?: string; title: string; text?: string }[] };
-    related?: { heading?: string; intro?: string; keywords?: string[]; ask?: string };
+    benefits?: { heading?: string; image?: string; image_alt?: string; icon_align?: IconAlign; items?: { icon?: string; iconImage?: string; title: string; text?: string }[] } & PhotoLayout;
+    related?: { heading?: string; intro?: string; keywords?: (string | { text?: string; href?: string })[]; ask?: string; ask_prefix?: string };
     /** The reviews themselves are the website-wide testimonials. */
-    reviews?: { heading?: string; hidden?: boolean };
-    faqs?: { heading?: string; intro?: string; items?: { question: string; answer: string }[] };
+    reviews?: { heading?: string; hidden?: boolean; link_label?: string; rating_caption?: string };
+    faqs?: { heading?: string; intro?: string; help_title?: string; help_text?: string; items?: { question: string; answer: string }[] };
     /** The offices themselves come from Website → Offices. */
-    offices?: { hidden?: boolean; heading?: string; intro?: string };
-    closing?: { heading?: string; text?: string };
+    offices?: { hidden?: boolean; heading?: string; intro?: string; directions?: string };
+    closing?: { heading?: string; text?: string; call_label?: string; show_call?: boolean };
     finder?: {
       enabled?: boolean;
       heading?: string;
       intro?: string;
+      search_by?: string;
+      show_label?: string;
+      more_label?: string;
+      explore_label?: string;
+      mode_name?: string;
+      mode_is?: string;
+      mode_hsn?: string;
+      mode_name_hint?: string;
+      mode_is_hint?: string;
+      mode_hsn_hint?: string;
       suggestions?: string[];
       crs_fee_micro?: number | string;
       crs_fee_small?: number | string;

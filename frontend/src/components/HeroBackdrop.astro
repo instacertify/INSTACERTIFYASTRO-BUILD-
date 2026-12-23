@@ -1,5 +1,5 @@
 ---
-/* Vector backdrop for the dark blue hero of the ad landing pages: a fine blueprint grid, a certification seal
+/* Vector backdrop for the light landing hero: a fine brand grid, a certification seal
    behind the form and a dotted route with the steps on the left. The layers drift slightly with the pointer. */
 const scallops = 30;
 const at = (angle: number, r: number) => `${(200 + r * Math.cos(angle)).toFixed(1)} ${(200 + r * Math.sin(angle)).toFixed(1)}`;
@@ -14,7 +14,7 @@ const rosette =
   <svg class="hero-grid absolute inset-0 size-full">
     <defs>
       <pattern id="hero-grid" width="48" height="48" patternUnits="userSpaceOnUse">
-        <path d="M48 0H0v48" fill="none" stroke="#fff" stroke-opacity="0.07" />
+        <path d="M48 0H0v48" fill="none" stroke="var(--color-brand-500)" stroke-opacity="0.12" />
       </pattern>
     </defs>
     <rect width="100%" height="100%" fill="url(#hero-grid)" />
@@ -22,20 +22,20 @@ const rosette =
 
   <div class="hero-layer absolute -top-40 -right-48 hidden size-[42rem] md:block" style="--depth: 28px">
     <svg viewBox="0 0 400 400" class="size-full" fill="none">
-      <circle cx="200" cy="200" r="197" stroke="#fff" stroke-opacity="0.08" />
-      <circle class="hero-spin" cx="200" cy="200" r="182" stroke="#fff" stroke-opacity="0.22" stroke-width="2" stroke-dasharray="0.5 9" stroke-linecap="round" />
-      <path d={rosette} stroke="#fff" stroke-opacity="0.1" />
-      <circle cx="200" cy="200" r="122" stroke="#fff" stroke-opacity="0.08" />
-      <path d="M152 204l34 34 66-76" stroke="var(--color-accent-400)" stroke-opacity="0.45" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" />
+      <circle cx="200" cy="200" r="197" stroke="var(--color-brand-500)" stroke-opacity="0.16" />
+      <circle class="hero-spin" cx="200" cy="200" r="182" stroke="var(--color-brand-500)" stroke-opacity="0.35" stroke-width="2" stroke-dasharray="0.5 9" stroke-linecap="round" />
+      <path d={rosette} stroke="var(--color-brand-500)" stroke-opacity="0.18" />
+      <circle cx="200" cy="200" r="122" stroke="var(--color-brand-500)" stroke-opacity="0.14" />
+      <path d="M152 204l34 34 66-76" stroke="var(--color-accent-500)" stroke-opacity="0.7" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" />
     </svg>
   </div>
 
   <div class="hero-layer absolute -bottom-10 -left-24 hidden h-[52rem] w-[34rem] lg:block" style="--depth: 16px">
     <svg viewBox="0 0 460 800" class="size-full" fill="none">
-      <path class="hero-route" d="M-20 820C60 740 40 600 120 540S260 420 200 320 140 160 260 100 380 20 470-20" stroke="#fff" stroke-opacity="0.2" stroke-width="1.5" stroke-dasharray="3 9" stroke-linecap="round" />
-      <circle cx="120" cy="540" r="7" fill="var(--color-brand-700)" stroke="#fff" stroke-opacity="0.35" stroke-width="1.5" />
-      <circle cx="200" cy="320" r="7" fill="var(--color-brand-700)" stroke="#fff" stroke-opacity="0.35" stroke-width="1.5" />
-      <circle cx="260" cy="100" r="7" fill="var(--color-accent-400)" fill-opacity="0.7" />
+      <path class="hero-route" d="M-20 820C60 740 40 600 120 540S260 420 200 320 140 160 260 100 380 20 470-20" stroke="var(--color-brand-500)" stroke-opacity="0.28" stroke-width="1.5" stroke-dasharray="3 9" stroke-linecap="round" />
+      <circle cx="120" cy="540" r="7" fill="var(--color-brand-50)" stroke="var(--color-brand-500)" stroke-opacity="0.45" stroke-width="1.5" />
+      <circle cx="200" cy="320" r="7" fill="var(--color-brand-50)" stroke="var(--color-brand-500)" stroke-opacity="0.45" stroke-width="1.5" />
+      <circle cx="260" cy="100" r="7" fill="var(--color-accent-500)" fill-opacity="0.85" />
     </svg>
   </div>
 </div>

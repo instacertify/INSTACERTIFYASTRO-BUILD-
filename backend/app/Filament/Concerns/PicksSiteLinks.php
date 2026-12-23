@@ -36,7 +36,7 @@ trait PicksSiteLinks
                 ->columnSpanFull(),
             TextInput::make('label')->required()->maxLength($labelLength),
             TextInput::make('href')->label('Link')->required()->maxLength(255)->placeholder('/certification/india')
-                ->rule('regex:/^(\/|https?:\/\/)/')
+                ->rule('regex:/^(\/(?!\/)|https?:\/\/)[^\s"\'<>\\\\]*$/')
                 ->validationMessages(['regex' => 'Start with / for a page on this site, or https:// for another site.']),
         ];
     }

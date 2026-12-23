@@ -1,8 +1,11 @@
 ---
 import HtmlSitemap from '../components/HtmlSitemap.astro';
+import { fillCopy, getPageCopy } from '../lib/content';
+
+const copy = await getPageCopy();
 ---
 
 <HtmlSitemap
-  title="Site map: certifications, testing, standards & guides | Instacertify"
-  describe={(total) => `Instacertify site map, grouped by section: ${total} links to certification services, product testing, the standards library, guides and events.`}
+  title={copy.sitemap.seoTitle}
+  describe={(total) => fillCopy(copy.sitemap.seoDescription, { count: total })}
 />

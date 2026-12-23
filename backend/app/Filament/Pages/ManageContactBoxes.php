@@ -204,7 +204,8 @@ class ManageContactBoxes extends Page
                     Section::make('Newsletter sign-up')->compact()->columns(2)->statePath('contactBoxes.newsletter')->schema([
                         self::text('newsletter', 'placeholder', 'Example in the email field', 60),
                         self::text('newsletter', 'button', 'Button text', 30),
-                        self::text('newsletter', 'note', 'Note under the field', 160)->columnSpanFull()->helperText('Followed by a link to the Privacy Policy.'),
+                        self::consent('newsletter')->columnSpanFull(),
+                        self::text('newsletter', 'note', 'Note under the field', 160)->columnSpanFull()->helperText('Shown under the consent tick box.'),
                     ]),
                     Section::make('Office location')->compact()->columns(2)->statePath('contactBoxes.footerLocation')->schema([
                         self::text('footerLocation', 'text', 'Text', 160)->columnSpanFull(),
@@ -269,11 +270,17 @@ class ManageContactBoxes extends Page
 
         $setting = Setting::firstOrNew(['key' => 'site']);
         $site = $setting->value ?? [];
+        $saved = $site['contactBoxes'] ?? [];
+        foreach ($boxes as $box => $fields) {
+            if (is_array($fields)) {
+                $saved[$box] = [...($saved[$box] ?? []), ...$fields];
+            }
+        }
         $setting->value = [
             ...$site,
             'leadForm' => [...($site['leadForm'] ?? []), ...($state['leadForm'] ?? [])],
             'popup' => [...($site['popup'] ?? []), ...($state['popup'] ?? [])],
-            'contactBoxes' => $boxes,
+            'contactBoxes' => $saved,
         ];
         $setting->save();
 

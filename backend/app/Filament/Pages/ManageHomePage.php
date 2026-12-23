@@ -6,6 +6,7 @@ use App\Filament\Components\IconAlign;
 use App\Filament\Components\IconPicker;
 use App\Filament\Components\ImageUpload;
 use App\Filament\Components\RichSnippetFields;
+use App\Filament\Components\WordEditor;
 use App\Filament\Concerns\PreviewsOnWebsite;
 use App\Models\Event;
 use App\Models\Post;
@@ -91,8 +92,8 @@ class ManageHomePage extends Page
                             ->helperText('Part of the page’s main heading for Google, so name the services, e.g. “Making certification simple for BIS, WPC, TEC & CE”.'),
                         TextInput::make('title')->label('Headline')->required()->maxLength(90)->columnSpanFull()
                             ->helperText('Each sentence starts a new line, e.g. “Be tested. Be certified.”'),
-                        TextInput::make('highlight')->label('Coloured end of the headline')->maxLength(60)->helperText('Shown on its own line in the accent colour, underlined.'),
-                        Textarea::make('intro')->rows(3)->maxLength(300)->columnSpanFull(),
+                        TextInput::make('highlight')->label('Coloured end of the headline')->maxLength(60)->helperText('Shown on its own line, underlined.'),
+                        WordEditor::body('intro', 300)->columnSpanFull(),
                         Toggle::make('showSearch')->label('Show the site search bar under the headline')->live()->columnSpanFull()
                             ->helperText('Visitors search certifications, testing, standards, products, HSN codes and guides. It takes the place of the main button and phone number here.'),
                         TextInput::make('buttonLabel')->label('Main button text')->required()->maxLength(40)
@@ -287,7 +288,7 @@ class ManageHomePage extends Page
                     ]),
                     Repeater::make('items')->label('Questions')->schema([
                         TextInput::make('q')->label('Question')->required()->maxLength(160),
-                        Textarea::make('a')->label('Answer')->required()->rows(3)->maxLength(800),
+                        WordEditor::body('a', 800)->label('Answer')->required(),
                     ])->collapsed()->reorderableWithDragAndDrop()->addActionLabel('Add question')
                         ->itemLabel(fn (array $state) => $state['q'] ?? null)
                         ->helperText('Also published to Google as FAQ structured data.'),

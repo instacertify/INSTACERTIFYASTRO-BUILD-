@@ -14,7 +14,7 @@ class Redirect extends Model
     /** What the build can turn into a server rule (frontend/src/pages/redirects.caddy.ts). */
     public const PATH_PATTERN = '#^/[\w\-./]*$#';
 
-    public const TARGET_PATTERN = '#^(/(?!/)|https?://)\S*$#';
+    public const TARGET_PATTERN = '#^(/(?!/)[^\s"\'<>\\\\]*|https?://[^\s"\'<>\\\\]+)$#';
 
     /** "Type" for an old URL that shows the target page itself (no redirect), as the old site did; the page's canonical tag names the main URL. */
     public const SAME_PAGE = 200;

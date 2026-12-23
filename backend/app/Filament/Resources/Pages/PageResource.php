@@ -7,6 +7,7 @@ use App\Filament\Components\IconAlign;
 use App\Filament\Components\IconPicker;
 use App\Filament\Components\ImageUpload;
 use App\Filament\Components\SeoSection;
+use App\Filament\Components\WordEditor;
 use App\Filament\Resources\Pages\Pages\CreatePage;
 use App\Filament\Resources\Pages\Pages\EditPage;
 use App\Filament\Resources\Pages\Pages\ListPages;
@@ -51,10 +52,15 @@ class PageResource extends Resource
             ->components([
                 Section::make()->columnSpan(2)->schema([
                     TextInput::make('title')->required(),
-                    TextInput::make('path')->required()->unique(ignoreRecord: true)->prefix('instacertify.com/'),
+                    TextInput::make('path')->required()->unique(ignoreRecord: true)->prefix('instacertify.com/')
+                        ->rule(fn (?Page $record) => function (string $attribute, mixed $value, \Closure $fail) use ($record) {
+                            if (\App\Models\LandingPage::websitePathTaken((string) $value, $record?->path)) {
+                                $fail('This URL is already used by the website.');
+                            }
+                        }),
                     Textarea::make('excerpt')->rows(2)
                         ->helperText(fn (Get $get) => $get('template') === 'about' ? 'The introduction under the page title.' : null),
-                    ImageUpload::inEditor(RichEditor::make('content'), 'pages/inline')
+                    WordEditor::article(ImageUpload::inEditor(RichEditor::make('content'), 'pages/inline'), media: true)
                         ->label(fn (Get $get) => $get('template') === 'about' ? 'Our story' : 'Content'),
                 ]),
                 Section::make('Publishing')->columnSpan(1)->schema([
@@ -127,7 +133,7 @@ class PageResource extends Resource
                     TextInput::make('quality_standard')->label('Standard')->maxLength(40)->placeholder('ISO 9001:2015')
                         ->helperText('Also shown as a badge under the page title. Leave empty to hide this section.'),
                     TextInput::make('quality_heading')->label('Heading')->maxLength(100),
-                    Textarea::make('quality_text')->label('Text')->rows(3)->maxLength(500)->columnSpanFull(),
+                    WordEditor::body('quality_text', 500)->label('Text')->columnSpanFull(),
                     Repeater::make('quality_points')->label('Points')->simple(TextInput::make('text')->required()->maxLength(120))
                         ->maxItems(6)->reorderableWithDragAndDrop()->addActionLabel('Add point')->columnSpanFull(),
                     TextInput::make('quality_certificate_no')->label('Certificate number')->maxLength(60),
@@ -145,13 +151,13 @@ class PageResource extends Resource
                 ]),
                 Fieldset::make('Mission & values')->columns(1)->schema([
                     TextInput::make('values_heading')->label('Heading')->maxLength(80),
-                    Textarea::make('values_intro')->label('Introduction')->rows(2)->maxLength(240),
+                    WordEditor::body('values_intro', 240)->label('Introduction'),
                     IconAlign::make('values_icon_align'),
                     $points('values', 'value', 6),
                 ]),
                 Fieldset::make('Why choose us')->columns(1)->schema([
                     TextInput::make('reasons_heading')->label('Heading')->maxLength(80),
-                    Textarea::make('reasons_intro')->label('Introduction')->rows(2)->maxLength(240),
+                    WordEditor::body('reasons_intro', 240)->label('Introduction'),
                     IconAlign::make('reasons_icon_align'),
                     $points('reasons', 'reason', 8),
                 ]),

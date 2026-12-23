@@ -6,6 +6,7 @@ use App\Filament\Components\ClientLogosToggle;
 use App\Filament\Components\IconPicker;
 use App\Filament\Components\ImageUpload;
 use App\Filament\Components\SeoSection;
+use App\Filament\Components\WordEditor;
 use App\Models\Service;
 use App\Support\TestCategories;
 use Filament\Forms\Components\Select;
@@ -33,7 +34,7 @@ class IndustryForm
                         TextInput::make('name')->required(),
                         TextInput::make('slug')->required()->unique(ignoreRecord: true)->prefix('/industries/'),
                         Textarea::make('summary')->required()->maxLength(500)->rows(2)->columnSpanFull(),
-                        Textarea::make('intro')->rows(4)->columnSpanFull(),
+                        WordEditor::body('intro')->columnSpanFull(),
                         TagsInput::make('highlights')->columnSpanFull(),
                     ]),
                 Section::make()
@@ -77,7 +78,7 @@ class IndustryForm
                             ->multiple()->searchable()->reorderable()->optionsLimit(500)
                             ->options(fn () => Service::where('kind', 'testing')->orderBy('sort')->pluck('title', 'path')->all()),
                     ]),
-                SeoSection::make(reviewer: false),
+                SeoSection::make(),
             ]);
     }
 

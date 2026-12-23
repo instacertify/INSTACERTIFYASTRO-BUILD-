@@ -3,12 +3,12 @@ import Layout from '../layouts/Layout.astro';
 import Breadcrumbs from './Breadcrumbs.astro';
 import Icon from './Icon.astro';
 import CtaBand from './CtaBand.astro';
-import { eventPlace, formatDate, getEvents, getSite, industriesOf, schemesOf } from '../lib/content';
+import { eventPlace, formatDate, getEvents, getPageCopy, getSite, industriesOf, schemesOf } from '../lib/content';
 import { breadcrumbSchema } from '../lib/breadcrumbs';
 import { responsive } from '../lib/images';
 import type { EventItem } from '../lib/types';
 
-const [events, site] = await Promise.all([getEvents(), getSite()]);
+const [events, site, copy] = await Promise.all([getEvents(), getSite(), getPageCopy()]);
 const today = new Date().toISOString().slice(0, 10);
 const isUpcoming = (e: EventItem) => (e.endsAt ?? e.startsAt).slice(0, 10) >= today;
 const upcoming = events.filter(isUpcoming).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
@@ -34,7 +34,7 @@ const schemes = schemesOf(events);
 const certs = (e: EventItem) => (e.schemes ?? []).map((s) => s.slug).join(' ');
 
 const jumps = [
-  ...(upcoming.length ? [{ id: 'upcoming', label: 'Upcoming', count: upcoming.length }] : []),
+  ...(upcoming.length ? [{ id: 'upcoming', label: copy.events.upcoming, count: upcoming.length }] : []),
   ...pastByYear.map(([year, list]) => ({ id: `past-${year}`, label: `Past ${year}`, count: list.length })),
 ];
 
@@ -49,12 +49,12 @@ const jsonLd = [
 ];
 ---
 
-<Layout title="Industry Events & Trade Fairs | Instacertify" description="Upcoming trade fairs and industry events for electronics, machinery, food, beverages and more, with dates, venues and what each event covers." jsonLd={jsonLd}>
-  <section class="border-b border-slate-200 surface-tint">
+<Layout title={copy.events.seoTitle} description={copy.events.seoDescription} jsonLd={jsonLd}>
+  <section class="border-b border-slate-200 page-hero">
     <div class="container-page py-8 sm:py-12">
       <Breadcrumbs items={trail} />
-      <h1 class="mt-5 text-[2rem] leading-tight font-bold sm:text-[2.5rem]">Industry events & trade fairs</h1>
-      <p class="mt-4 max-w-2xl text-lg text-slate-600">Dates, venues and what each fair covers, for the trade shows that matter to manufacturers and importers. Exhibiting abroad or bringing products to India? Ask us which certifications they need first.</p>
+      <h1 class="mt-5 page-title">{copy.events.heading}</h1>
+      <p class="page-lead mt-4 max-w-2xl text-slate-600">{copy.events.intro}</p>
     </div>
   </section>
 
@@ -65,7 +65,7 @@ const jsonLd = [
           <label class="relative block min-w-0 flex-1 lg:w-72 lg:flex-none">
             <span class="sr-only">Search events</span>
             <Icon name="search" class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400" />
-            <input id="ev-search" type="search" placeholder="Search by event or country" autocomplete="off" class="field min-h-10 pl-9" />
+            <input id="ev-search" type="search" placeholder={copy.events.searchPlaceholder} autocomplete="off" class="field min-h-10 pl-9" />
           </label>
           {industries.length > 1 && (
             <div class="sm:w-60 sm:shrink-0">
@@ -97,12 +97,13 @@ const jsonLd = [
     </div>
   )}
 
+  <div class="surface-tint">
   <div id="ev-results" class="container-page space-y-14 py-10 sm:py-12">
     <p id="ev-empty" class="text-slate-600" hidden>No events match your search. <button type="button" id="ev-clear" class="font-semibold text-brand-700 hover:underline">Clear filters</button></p>
 
     {upcoming.length > 0 && (
       <section id="upcoming" data-ev-group aria-labelledby="upcoming-h" class="scroll-mt-14">
-        <h2 id="upcoming-h" class="text-2xl section-title">Upcoming events</h2>
+        <h2 id="upcoming-h" class="page-h2 section-title">Upcoming events</h2>
         {upcomingByMonth.map(([month, list]) => (
           <div data-ev-group class="mt-6">
             <h3 class="text-sm font-semibold text-slate-500">{month}</h3>
@@ -131,7 +132,7 @@ const jsonLd = [
 
     {pastByYear.map(([year, list]) => (
       <section id={`past-${year}`} data-ev-group aria-labelledby={`past-${year}-h`} class="scroll-mt-14">
-        <h2 id={`past-${year}-h`} class="text-2xl section-title">Past events, {year}</h2>
+        <h2 id={`past-${year}-h`} class="page-h2 section-title">Past events, {year}</h2>
         <ul class="mt-5 grid grid-cols-1 gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
           {list.map((e) => (
             <li data-ev={searchText(e)} data-industry={e.industry?.slug ?? ''} data-cert={certs(e)} class="border-b border-slate-200">
@@ -149,6 +150,7 @@ const jsonLd = [
     ))}
 
     {events.length === 0 && <p class="text-slate-600">No events are listed right now.</p>}
+  </div>
   </div>
 
   <CtaBand />

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\Subscriber;
 use App\Notifications\ConfirmSubscription;
+use App\Support\Privacy;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,6 +19,9 @@ class SubscriberController extends Controller
             'website' => ['prohibited'],
             'email' => ['required', 'email:rfc', 'max:190'],
             'source_page' => ['nullable', 'string', 'max:255'],
+            'consent' => ['accepted'],
+        ], [
+            'consent.accepted' => 'Please agree to receive the newsletter and to the Privacy Policy.',
         ]);
 
         $subscriber = Subscriber::firstOrNew(['email' => strtolower(trim($validated['email']))]);
@@ -27,6 +31,8 @@ class SubscriberController extends Controller
                 'status' => 'pending',
                 'source_page' => $validated['source_page'] ?? null,
                 'ip' => $request->ip(),
+                'consent_version' => Privacy::version(),
+                'consented_at' => now(),
                 'unsubscribed_at' => null,
             ])->save();
 
@@ -40,14 +46,14 @@ class SubscriberController extends Controller
 
     public function confirm(Subscriber $subscriber): RedirectResponse
     {
-        $subscriber->update(['status' => 'active', 'confirmed_at' => $subscriber->confirmed_at ?? now()]);
+        $subscriber->update(['status' => 'active', 'confirmed_at' => $subscriber->confirmed_at ?? now(), 'ip' => null]);
 
         return redirect()->away(rtrim(config('instacertify.frontend_url'), '/').'/?subscribed=1');
     }
 
     public function unsubscribe(Subscriber $subscriber): RedirectResponse
     {
-        $subscriber->update(['status' => 'unsubscribed', 'unsubscribed_at' => now()]);
+        $subscriber->update(['status' => 'unsubscribed', 'unsubscribed_at' => now(), 'ip' => null]);
 
         return redirect()->away(rtrim(config('instacertify.frontend_url'), '/').'/?unsubscribed=1');
     }

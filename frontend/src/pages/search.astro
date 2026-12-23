@@ -1,21 +1,24 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import SiteSearch from '../components/SiteSearch.astro';
+import { getPageCopy } from '../lib/content';
 import { SEARCH_SUGGESTIONS } from '../lib/siteSearch';
+
+const copy = await getPageCopy();
 ---
 
-<Layout title="Search | Instacertify" description="Search Instacertify's certifications, testing services, standards, products, HSN codes and guides." noindex>
-  <section class="border-b border-slate-200 bg-slate-50">
+<Layout title={copy.search.seoTitle} description={copy.search.seoDescription} noindex>
+  <section class="border-b border-slate-200 page-hero">
     <div class="container-page py-8 sm:py-12">
-      <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">Search</h1>
-      <p class="mt-2 max-w-2xl text-slate-600">Certifications, testing, standards, products with their HSN codes, and our guides and news.</p>
+      <h1 class="page-title">{copy.search.heading}</h1>
+      <p class="page-lead mt-2 max-w-2xl text-slate-600">{copy.search.intro}</p>
       <SiteSearch id="search-page" suggest={false} suggestions={SEARCH_SUGGESTIONS} class="mt-6 max-w-2xl" />
     </div>
   </section>
 
-  <section class="container-page py-8 sm:py-10" data-search-page>
-    <p class="text-slate-600" data-search-hint>Type a product (“power bank”), an HSN code (“8504”), an IS number (“IS 13252”) or a certification (“BIS CRS”).</p>
-    <p class="text-slate-600" data-search-loading hidden>Searching…</p>
+  <section class="container-page py-8 sm:py-10" data-search-page data-unavailable={copy.search.unavailable}>
+    <p class="text-slate-600" data-search-hint>{copy.search.hint}</p>
+    <p class="text-slate-600" data-search-loading hidden>{copy.search.loading}</p>
     <div hidden data-search-results>
       <h2 class="text-xl font-bold" aria-live="polite" data-search-heading></h2>
       <div class="-mx-4 mt-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
@@ -24,9 +27,9 @@ import { SEARCH_SUGGESTIONS } from '../lib/siteSearch';
       <div class="mt-2" data-search-list></div>
     </div>
     <div hidden class="mt-6 max-w-2xl rounded-2xl border border-slate-200 p-6" data-search-empty>
-      <p class="text-lg font-semibold text-slate-900">Nothing matched. Check the spelling, or try fewer or shorter words.</p>
-      <p class="mt-2 text-slate-600">Tell us the product and the markets you sell in. A specialist replies within 24 hours with the approvals, standards and timeline that apply.</p>
-      <a href="/contact" class="btn-primary mt-5 h-12 px-6" data-track="quote" data-open-lead>Ask which approvals you need</a>
+      <p class="text-lg font-semibold text-slate-900">{copy.search.emptyTitle}</p>
+      <p class="mt-2 text-slate-600">{copy.search.emptyText}</p>
+      <a href="/contact" class="btn-primary mt-5 h-12 px-6" data-track="quote" data-open-lead>{copy.search.emptyButton}</a>
     </div>
   </section>
 </Layout>
@@ -90,7 +93,7 @@ import { SEARCH_SUGGESTIONS } from '../lib/siteSearch';
     try {
       index = await loadSearchIndex();
     } catch {
-      loading.textContent = 'Search is not available right now. Please try again in a moment.';
+      loading.textContent = page.dataset.unavailable ?? '';
       return;
     }
     if (current !== run) return;

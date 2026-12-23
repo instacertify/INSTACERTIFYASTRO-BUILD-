@@ -4,7 +4,7 @@ import type { RegulationStatus, Standard, StandardCategory, StandardProduct } fr
 export const STATUS: Record<RegulationStatus, { label: string; badge: string; dot: string }> = {
   mandatory: { label: 'Mandatory', badge: 'bg-rose-50 text-rose-700 ring-rose-200', dot: 'bg-rose-500' },
   upcoming: { label: 'Mandatory soon', badge: 'bg-amber-50 text-amber-800 ring-amber-200', dot: 'bg-amber-500' },
-  deferred: { label: 'Date not set', badge: 'bg-orange-50 text-orange-800 ring-orange-200', dot: 'bg-orange-400' },
+  deferred: { label: 'Date not set', badge: 'bg-slate-100 text-slate-700 ring-slate-200', dot: 'bg-slate-400' },
   cdsco: { label: 'Medical device', badge: 'bg-sky-50 text-sky-800 ring-sky-200', dot: 'bg-sky-500' },
   voluntary: { label: 'Voluntary', badge: 'bg-slate-100 text-slate-700 ring-slate-200', dot: 'bg-slate-400' },
   rescinded: { label: 'No longer mandatory', badge: 'bg-slate-100 text-slate-500 ring-slate-200', dot: 'bg-slate-300' },

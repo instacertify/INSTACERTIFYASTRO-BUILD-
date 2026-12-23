@@ -8,6 +8,7 @@ import ReviewedBy from './ReviewedBy.astro';
 import Testimonials from './Testimonials.astro';
 import { getPage, getSite, getTestimonials, linkResolver } from '../lib/content';
 import { atHeight, responsive, type Responsive } from '../lib/images';
+import { safeHref } from '../lib/safeHref';
 import type { PageRecord } from '../lib/types';
 
 interface Props {
@@ -17,11 +18,12 @@ interface Props {
 type Block = { type: string; config: Record<string, any> };
 
 const [page, site, resolve, testimonials] = await Promise.all([getPage(Astro.props.path), getSite(), linkResolver(), getTestimonials()]) as [
-  PageRecord,
+  PageRecord | null,
   Awaited<ReturnType<typeof getSite>>,
   Awaited<ReturnType<typeof linkResolver>>,
   Awaited<ReturnType<typeof getTestimonials>>,
 ];
+if (!page) throw new Error(`Page not found: ${Astro.props.path}`);
 const seo = page.seo ?? {};
 
 /** Legacy page-builder text is not sanitised, so render it as plain text. */
@@ -58,23 +60,28 @@ const jsonLd = faqs.length
     switch (type) {
       case 'hero':
         return (
-          <section class="relative overflow-hidden panel-map bg-brand-700 text-white">
-            {c.background_image && <img src={pic(c.background_image).src} srcset={pic(c.background_image).srcset} width={pic(c.background_image).width} height={pic(c.background_image).height} sizes="100vw" alt="" class="absolute inset-0 size-full object-cover opacity-20" loading="eager" decoding="async" />}
+          <section class:list={['relative isolate overflow-hidden border-b border-slate-200', c.background_image ? 'bg-white' : 'page-hero']}>
+            {c.background_image && (
+              <>
+                <img src={pic(c.background_image).src} srcset={pic(c.background_image).srcset} width={pic(c.background_image).width} height={pic(c.background_image).height} sizes="100vw" alt="" class="absolute inset-0 -z-20 size-full object-cover" loading="eager" decoding="async" />
+                <div aria-hidden="true" class="absolute inset-0 -z-10 bg-white/85 lg:bg-gradient-to-r lg:from-white/95 lg:via-white/80 lg:to-white/20"></div>
+              </>
+            )}
             <div class="container-page relative grid gap-10 py-10 sm:py-16 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-center">
               <div>
-                {has(c.subtitle) && <p class="eyebrow text-accent-200">{txt(c.subtitle)}</p>}
-                <h1 class="mt-3 text-[2rem] leading-tight font-bold text-white sm:text-[2.5rem]">{txt(c.title) || page.title}</h1>
-                {has(c.description) && <p class="mt-5 max-w-2xl text-lg leading-relaxed text-brand-100">{txt(c.description)}</p>}
+                {has(c.subtitle) && <p class="eyebrow">{txt(c.subtitle)}</p>}
+                <h1 class="mt-3 page-title">{txt(c.title) || page.title}</h1>
+                {has(c.description) && <p class="page-lead mt-5 max-w-2xl text-slate-700">{txt(c.description)}</p>}
                 {list<string>(c.bullets).length > 0 && (
                   <ul class="mt-6 grid gap-2.5 sm:grid-cols-2">
-                    {list<string>(c.bullets).map((b) => <li class="flex gap-2 text-brand-50"><Icon name="check-circle" class="mt-0.5 size-5 shrink-0 text-emerald-400" />{txt(b)}</li>)}
+                    {list<string>(c.bullets).map((b) => <li class="flex gap-2 text-slate-700"><Icon name="check-circle" class="mt-0.5 size-5 shrink-0 text-emerald-600" />{txt(b)}</li>)}
                   </ul>
                 )}
                 <div class="mt-8 flex flex-col gap-3 sm:flex-row">
                   <a href={`tel:${site.contact.phoneE164}`} class="btn-primary" data-track="call"><Icon name="phone" class="size-4" />{txt(c.expert_cta) || `Call ${site.contact.phone}`}</a>
                   <a href={whatsapp} class="btn-whatsapp" target="_blank" rel="noopener" data-track="whatsapp"><Icon name="whatsapp" class="size-5" />WhatsApp an expert</a>
                 </div>
-                <ReviewedBy seo={seo} dark class="mt-5" />
+                <ReviewedBy seo={seo} class="mt-5" />
               </div>
               {c.show_form !== false && (
                 <div id="enquire" class="text-slate-700">
@@ -89,12 +96,12 @@ const jsonLd = faqs.length
         const items = list<any>(c.items, (i) => has(i.label, i.number));
         return items.length > 0 && (
           <section class="border-b border-slate-200 bg-white">
-            <dl class="container-page grid grid-cols-2 gap-6 py-8 lg:grid-cols-4">
+            <dl class="container-page grid grid-cols-2 gap-3 py-8 lg:grid-cols-4 lg:gap-4">
               {items.map((i) => (
-                <div>
-                  <dt class="text-sm text-slate-500">{txt(i.sub ?? i.description)}</dt>
-                  <dd class="order-first text-lg font-bold text-slate-900">{txt(i.number) || txt(i.label)}</dd>
-                  {i.number && <dd class="text-sm font-medium text-slate-700">{txt(i.label)}</dd>}
+                <div class="flex flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_12px_28px_-24px_rgb(34_81_117/0.45)] sm:p-5">
+                  <dt class="order-2 mt-1 text-sm leading-snug text-slate-600">{txt(i.sub ?? i.description)}</dt>
+                  <dd class="text-2xl font-bold tracking-tight text-brand-700 sm:text-3xl">{txt(i.number) || txt(i.label)}</dd>
+                  {i.number && <dd class="order-3 mt-1 text-sm font-medium text-slate-700">{txt(i.label)}</dd>}
                 </div>
               ))}
             </dl>
@@ -126,10 +133,10 @@ const jsonLd = faqs.length
             <div class:list={['container-page grid gap-10', (points.length || c.image) && 'lg:grid-cols-2 lg:items-center']}>
               <div>
                 {has(c.eyebrow) && <p class="eyebrow">{txt(c.eyebrow)}</p>}
-                {has(c.heading) && <h2 class="mt-1 text-2xl section-title sm:text-3xl">{txt(c.heading)}</h2>}
+                {has(c.heading) && <h2 class="mt-1 page-h2 section-title">{txt(c.heading)}</h2>}
                 {has(c.sub_heading) && <p class="mt-2 font-medium text-slate-800">{txt(c.sub_heading)}</p>}
                 <div class="prose-body mt-4 text-slate-600">{paragraphs.map((p) => <p>{p}</p>)}</div>
-                {has(c.cta_text) && <a href={resolve(c.cta_link) ?? '#enquire'} class="btn-primary mt-6">{txt(c.cta_text)}</a>}
+                {has(c.cta_text) && <a href={safeHref(resolve(c.cta_link)) ?? '#enquire'} class="btn-primary mt-6">{txt(c.cta_text)}</a>}
               </div>
               {c.image ? (
                 <img src={pic(c.image).src} srcset={pic(c.image).srcset} width={pic(c.image).width} height={pic(c.image).height} sizes="(min-width: 1024px) 600px, 100vw" alt={txt(c.heading)} loading="lazy" decoding="async" class:list={['w-full rounded-2xl object-cover', c.image_position === 'left' && 'lg:order-first']} />
@@ -154,8 +161,8 @@ const jsonLd = faqs.length
           <section class="section-tight surface-tint">
             <div class="container-page">
               {has(c.eyebrow) && <p class="eyebrow">{txt(c.eyebrow)}</p>}
-              {has(c.heading) && <h2 class="mt-1 text-2xl section-title sm:text-3xl">{txt(c.heading)}</h2>}
-              {has(c.subtitle, c.subtext, c.subheading) && <p class="mt-3 max-w-3xl text-slate-600">{txt(c.subtitle ?? c.subtext ?? c.subheading)}</p>}
+              {has(c.heading) && <h2 class="mt-1 page-h2 section-title">{txt(c.heading)}</h2>}
+              {has(c.subtitle, c.subtext, c.subheading) && <p class="page-lead mt-3 max-w-3xl text-slate-600">{txt(c.subtitle ?? c.subtext ?? c.subheading)}</p>}
               <ul class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {items.map((i) => {
                   const href = resolve(i.link || i.url);
@@ -184,8 +191,8 @@ const jsonLd = faqs.length
           <section class="section-tight">
             <div class="container-page">
               {has(c.eyebrow) && <p class="eyebrow">{txt(c.eyebrow)}</p>}
-              {has(c.heading) && <h2 class="mt-1 text-2xl section-title sm:text-3xl">{txt(c.heading)}</h2>}
-              {has(c.subtext) && <p class="mt-3 max-w-3xl text-slate-600">{txt(c.subtext)}</p>}
+              {has(c.heading) && <h2 class="mt-1 page-h2 section-title">{txt(c.heading)}</h2>}
+              {has(c.subtext) && <p class="page-lead mt-3 max-w-3xl text-slate-600">{txt(c.subtext)}</p>}
               <div class="mt-8 grid gap-4 md:grid-cols-2">
                 {panels.map((p) => (
                   <div class="card p-5">
@@ -204,8 +211,8 @@ const jsonLd = faqs.length
           <section class="section-tight surface-tint">
             <div class="container-page">
               {has(c.eyebrow) && <p class="eyebrow">{txt(c.eyebrow)}</p>}
-              {has(c.heading) && <h2 class="mt-1 text-2xl section-title sm:text-3xl">{txt(c.heading)}</h2>}
-              {has(c.subtext) && <p class="mt-3 max-w-3xl text-slate-600">{txt(c.subtext)}</p>}
+              {has(c.heading) && <h2 class="mt-1 page-h2 section-title">{txt(c.heading)}</h2>}
+              {has(c.subtext) && <p class="page-lead mt-3 max-w-3xl text-slate-600">{txt(c.subtext)}</p>}
               <ol class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {steps.map((s, n) => (
                   <li class="card p-5">
@@ -226,7 +233,7 @@ const jsonLd = faqs.length
         return offices.length > 0 && (
           <section class="section-tight">
             <div class="container-page">
-              <h2 class="text-2xl section-title sm:text-3xl">{txt(c.heading) || 'Our offices'}</h2>
+              <h2 class="page-h2 section-title">{txt(c.heading) || 'Our offices'}</h2>
               <ul class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 {offices.map((o) => <li class="card p-5"><p class="flex items-center gap-2 font-semibold"><Icon name="map-pin" class="size-4 text-brand-700" />{txt(o.name)}</p><p class="mt-2 text-sm text-slate-600">{txt(o.address)}</p></li>)}
               </ul>
@@ -238,7 +245,7 @@ const jsonLd = faqs.length
         return testimonials.length > 0 && (
           <section class="section-tight surface-tint">
             <div class="container-page">
-              <h2 class="text-2xl section-title sm:text-3xl">{txt(c.heading) || 'What our clients say'}</h2>
+              <h2 class="page-h2 section-title">{txt(c.heading) || 'What our clients say'}</h2>
               <div class="mt-6"><Testimonials items={testimonials} /></div>
             </div>
           </section>
@@ -248,8 +255,8 @@ const jsonLd = faqs.length
           <section class="panel-map bg-brand-700 py-12 text-white">
             <div class="container-page flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
               <div>
-                <h2 class="text-2xl font-semibold text-white">{txt(c.heading) || `Start your ${page.title} today`}</h2>
-                {has(c.subtext) && <p class="mt-2 max-w-2xl text-brand-100">{txt(c.subtext)}</p>}
+                <h2 class="page-h2 font-bold text-white">{txt(c.heading) || `Start your ${page.title} today`}</h2>
+                {has(c.subtext) && <p class="page-lead mt-2 max-w-2xl text-brand-100">{txt(c.subtext)}</p>}
               </div>
               <div class="flex shrink-0 flex-col gap-3 sm:flex-row">
                 <a href={`tel:${site.contact.phoneE164}`} class="btn-primary" data-track="call"><Icon name="phone" class="size-4" />{site.contact.phone}</a>
@@ -260,8 +267,10 @@ const jsonLd = faqs.length
         );
       case 'disclaimer':
         return has(c.text) && (
-          <section class="container-page py-8">
-            <p class="max-w-2xl rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs leading-relaxed text-slate-500"><strong class="text-slate-700">{txt(c.heading) || 'Disclaimer:'}</strong> {txt(c.text)}</p>
+          <section class="border-y border-slate-200 surface-tint">
+            <div class="container-page py-8 sm:py-10">
+              <p class="rounded-2xl border border-slate-200 bg-white px-5 py-6 text-sm leading-7 text-slate-600 hyphens-auto sm:px-8 sm:py-7 sm:text-justify sm:text-[0.9375rem]"><strong class="text-brand-800">{txt(c.heading) || 'Disclaimer:'}</strong> {txt(c.text)}</p>
+            </div>
           </section>
         );
       default:
@@ -271,9 +280,11 @@ const jsonLd = faqs.length
 
   {faqs.length > 0 && (
     <section class="section-tight">
-      <div class="container-page max-w-3xl">
-        <h2 class="text-2xl section-title sm:text-3xl">{txt(blocks.find((b) => b.type === 'faq')?.config.heading) || 'Frequently asked questions'}</h2>
-        <div class="mt-6"><Faq items={faqs} /></div>
+      <div class="container-page">
+        <div class="max-w-3xl">
+          <h2 class="page-h2 section-title">{txt(blocks.find((b) => b.type === 'faq')?.config.heading) || 'Frequently asked questions'}</h2>
+          <div class="mt-6"><Faq items={faqs} /></div>
+        </div>
       </div>
     </section>
   )}

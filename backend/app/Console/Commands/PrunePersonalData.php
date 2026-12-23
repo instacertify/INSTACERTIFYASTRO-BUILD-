@@ -26,6 +26,7 @@ class PrunePersonalData extends Command
         $closed = Lead::whereNull('anonymised_at')->whereNotIn('status', Lead::OPEN_STATUSES)
             ->where('updated_at', '<', now()->subMonths((int) $settings['leadMonths']));
         $unconfirmed = Subscriber::whereNull('confirmed_at')->whereNull('unsubscribed_at')->where('created_at', '<', now()->subDays(30));
+        $subscriberIps = Subscriber::whereNotNull('ip')->whereRaw('COALESCE(consented_at, created_at) < ?', [now()->subDays((int) $settings['ipDays'])]);
         $applications = JobApplication::whereNull('anonymised_at')
             ->where('updated_at', '<', now()->subMonths((int) $settings['applicationMonths']));
 
@@ -34,6 +35,7 @@ class PrunePersonalData extends Command
             ['Lead IP address & browser', "older than {$settings['ipDays']} days → removed", $ips->count()],
             ['Closed leads (won/lost)', "untouched for {$settings['leadMonths']} months → anonymised", $closed->count()],
             ['Unconfirmed newsletter sign-ups', 'older than 30 days → deleted', $unconfirmed->count()],
+            ['Newsletter IP addresses', "older than {$settings['ipDays']} days → removed", $subscriberIps->count()],
             ['Job applications & CVs', "untouched for {$settings['applicationMonths']} months → CV deleted, anonymised", $applications->count()],
         ]);
 
@@ -45,6 +47,7 @@ class PrunePersonalData extends Command
         // Bypass Eloquent timestamps: bumping updated_at would postpone the anonymisation rule below.
         $ips->toBase()->update(['ip' => null, 'user_agent' => null]);
         $unconfirmed->delete();
+        $subscriberIps->toBase()->update(['ip' => null]);
 
         $closed->chunkById(200, function ($leads) {
             Activity::where('subject_type', (new Lead)->getMorphClass())->whereIn('subject_id', $leads->modelKeys())->delete();

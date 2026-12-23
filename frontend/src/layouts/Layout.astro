@@ -10,6 +10,7 @@ import LeadDialog from '../components/LeadDialog.astro';
 import CookieConsent from '../components/CookieConsent.astro';
 import { socialLinks } from '../lib/social';
 import { getSite, linkResolver } from '../lib/content';
+import { themeColor, themeStyle } from '../lib/theme';
 import { DEFAULT_SHARE_IMAGE, atHeight } from '../lib/images';
 import type { Link, Seo } from '../lib/types';
 
@@ -40,6 +41,9 @@ interface Props {
   minimal?: boolean;
   /** Ad landing pages: the header menu's links to the page's own sections. */
   sections?: Link[];
+  /** Ad landing pages: header button text and whether the phone number shows. */
+  landingHeader?: { quote?: string; menuQuote?: string; showPhone?: boolean; call?: string; whatsapp?: string };
+  landingFooterNote?: string | null;
   /** Prefilled WhatsApp message for the mobile call bar. */
   whatsappText?: string;
   /** False hides the mobile call/WhatsApp/quote bar. */
@@ -68,6 +72,8 @@ const {
   autoPopup = true,
   minimal = false,
   sections,
+  landingHeader,
+  landingFooterNote,
   whatsappText,
   ctaBar = true,
   seo,
@@ -135,9 +141,45 @@ const organization = {
   ...(headOffice?.mapLink && { hasMap: headOffice.mapLink }),
   areaServed: ['IN', 'Worldwide'],
   sameAs: socialLinks(site).map((s) => s.href),
+  contactPoint: {
+    '@type': 'ContactPoint',
+    telephone: site.contact.phoneE164,
+    email: site.contact.email,
+    contactType: 'customer service',
+    areaServed: 'IN',
+    availableLanguage: ['English', 'Hindi'],
+  },
+  knowsAbout: ['BIS certification', 'CRS registration', 'ISI mark', 'WPC ETA', 'TEC approval', 'product testing', 'BEE star labelling'],
 };
+const website = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  '@id': `${site.url}/#website`,
+  name: site.name,
+  url: site.url,
+  inLanguage: 'en-IN',
+  publisher: { '@id': `${site.url}/#organization` },
+  potentialAction: {
+    '@type': 'SearchAction',
+    target: `${site.url}/search?q={search_term_string}`,
+    'query-input': 'required name=search_term_string',
+  },
+};
+const webpage = {
+  '@context': 'https://schema.org',
+  '@type': 'WebPage',
+  '@id': `${canonical.href}#webpage`,
+  url: canonical.href,
+  name: title,
+  description,
+  inLanguage: 'en-IN',
+  isPartOf: { '@id': `${site.url}/#website` },
+  about: { '@id': `${site.url}/#organization` },
+  ...(modified ? { dateModified: modified } : {}),
+};
+const themeCss = themeStyle(site);
 const customSchema = seo?.schema ?? [];
-const schemas = [organization, ...(seo?.schemaMode === 'replace' && customSchema.length ? [] : jsonLd), ...customSchema];
+const schemas = [organization, website, webpage, ...(seo?.schemaMode === 'replace' && customSchema.length ? [] : jsonLd), ...customSchema];
 // Admin text may contain "</script>", which would end the tag early.
 const ldJson = (schema: Record<string, unknown>) => JSON.stringify(schema).replace(/</g, '\\u003c');
 ---
@@ -152,7 +194,8 @@ const ldJson = (schema: Record<string, unknown>) => JSON.stringify(schema).repla
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
     <meta name="robots" content={robots} />
-    <meta name="theme-color" content="#225175" />
+    <meta name="theme-color" content={themeColor(site)} />
+    {themeCss && <style is:inline set:html={themeCss} />}
     <link rel="icon" href={favicon} type={faviconType} />
     {faviconType === 'image/png' && <link rel="apple-touch-icon" href={touchIcon} />}
 
@@ -206,12 +249,26 @@ const ldJson = (schema: Record<string, unknown>) => JSON.stringify(schema).repla
     </a>
     {/* Fixed to the bottom of the screen; first in the markup so it paints with the page instead of after it. */}
     <CookieConsent site={site} />
-    {minimal ? <LandingHeader site={site} quote={ctaBar} sections={sections} /> : <Header site={site} />}
+    {minimal ? <LandingHeader site={site} quote={ctaBar} sections={sections} quoteLabel={landingHeader?.quote} menuQuote={landingHeader?.menuQuote} showPhone={landingHeader?.showPhone} /> : <Header site={site} />}
     <main id="main" tabindex="-1" class:list={['flex-1 outline-none', minimal && 'text-base sm:text-[1.0625rem]']}>
       <slot />
     </main>
-    {minimal ? <LandingFooter site={site} /> : <Footer site={site} />}
-    {ctaBar && <MobileCtaBar site={site} quoteHref={minimal ? '#quote' : undefined} whatsappText={whatsappText} />}
+    {minimal ? <LandingFooter site={site} note={landingFooterNote} /> : <Footer site={site} />}
+    {ctaBar && <MobileCtaBar site={site} quoteHref={minimal ? '#quote' : undefined} whatsappText={whatsappText} callLabel={minimal ? landingHeader?.call : undefined} whatsappLabel={minimal ? landingHeader?.whatsapp : undefined} quoteLabel={minimal ? landingHeader?.quote : undefined} />}
     {!minimal && pathname !== '/contact' && <LeadDialog site={site} auto={autoPopup} />}
+    <script>
+      document.querySelectorAll<HTMLElement>('.lite-yt').forEach((box) =>
+        box.querySelector('button')?.addEventListener('click', () => {
+          const frame = document.createElement('iframe');
+          frame.src = `https://www.youtube-nocookie.com/embed/${box.dataset.id}?autoplay=1&rel=0`;
+          frame.title = box.dataset.title ?? 'Video';
+          frame.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
+          frame.allowFullscreen = true;
+          frame.referrerPolicy = 'strict-origin-when-cross-origin';
+          frame.className = 'absolute inset-0 size-full';
+          box.replaceChildren(frame);
+        }),
+      );
+    </script>
   </body>
 </html>

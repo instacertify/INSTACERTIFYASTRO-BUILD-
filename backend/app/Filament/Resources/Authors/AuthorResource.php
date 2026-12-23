@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Authors;
 
 use App\Filament\Components\ImageUpload;
 use App\Filament\Components\SeoSection;
+use App\Filament\Components\WordEditor;
 use App\Filament\Resources\Authors\Pages\ManageAuthors;
 use App\Models\Author;
 use BackedEnum;
@@ -46,7 +47,7 @@ class AuthorResource extends Resource
             TextInput::make('experience_years')->numeric()->suffix('years'),
             TextInput::make('email')->email(),
             Textarea::make('short_bio')->rows(2)->columnSpanFull(),
-            Textarea::make('bio')->label('Full bio')->rows(4)->columnSpanFull(),
+            WordEditor::body('bio')->label('Full bio')->columnSpanFull(),
             Textarea::make('credentials')->rows(2)->helperText('Qualifications shown in the author box — helps Google trust (E-E-A-T).'),
             TagsInput::make('expertise')->placeholder('Add area'),
             Fieldset::make('Profiles')->statePath('links')->columns(3)->schema([

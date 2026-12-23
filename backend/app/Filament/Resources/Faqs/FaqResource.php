@@ -7,8 +7,8 @@ use App\Models\Faq;
 use BackedEnum;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
+use App\Filament\Components\WordEditor;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
@@ -36,7 +36,7 @@ class FaqResource extends Resource
     {
         return $schema->columns(1)->components([
             TextInput::make('question')->required(),
-            Textarea::make('answer')->required()->rows(4),
+            WordEditor::body('answer')->required(),
             Select::make('category')->options(Faq::CATEGORIES)->required()->default('general'),
             Toggle::make('is_published')->label('Live')->default(true),
         ]);

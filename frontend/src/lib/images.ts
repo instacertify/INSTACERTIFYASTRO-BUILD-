@@ -1,5 +1,6 @@
 import { getImage, inferRemoteSize } from 'astro:assets';
 import { linkResolver } from './content';
+import { sanitizeHtml } from './sanitize';
 
 export interface Responsive {
   src: string;
@@ -93,14 +94,17 @@ async function resolveLinks(html: string): Promise<string> {
   const resolve = await linkResolver();
   return html.replace(/(\shref=")((?:https?:\/\/(?:www\.)?instacertify\.com)?\/[^"]*)"/gi, (all, open: string, href: string) => {
     const to = resolve(href);
-    return to === href ? all : `${open}${to}"`;
+    if (!to || to === href) return all;
+    const safe = to.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+    if (!safe.startsWith('/') && !/^https:\/\//i.test(safe)) return all;
+    return `${open}${safe}"`;
   });
 }
 
 /** Adds srcset/sizes to the uploaded images inside rich-text HTML and resolves redirected links; everything else is kept. */
 export async function responsiveHtml(input: string | null | undefined, sizes: string): Promise<string> {
   if (!input) return '';
-  const html = await resolveLinks(input);
+  const html = await resolveLinks(sanitizeHtml(input));
   if (!html.includes('<img')) return html;
   const tags = [...new Set(html.match(/<img\b[^>]*>/gi) ?? [])];
   const rewritten = await Promise.all(

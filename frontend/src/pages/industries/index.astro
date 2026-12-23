@@ -5,29 +5,30 @@ import Icon from '../../components/Icon.astro';
 import MaterialIcon from '../../components/MaterialIcon.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import CtaBand from '../../components/CtaBand.astro';
-import { getIndustries, getSite } from '../../lib/content';
+import { getIndustries, getPageCopy, getSite } from '../../lib/content';
 import { breadcrumbSchema } from '../../lib/breadcrumbs';
 import { responsive } from '../../lib/images';
 
 const industryImages = import.meta.glob<{ default: ImageMetadata }>('../../assets/industries/*.webp', { eager: true });
-const [industries, site] = await Promise.all([getIndustries(), getSite()]);
+const [industries, site, copy] = await Promise.all([getIndustries(), getSite(), getPageCopy()]);
 const trail = [{ label: 'Industries' }];
 const photos = await Promise.all(industries.map((ind) => responsive(ind.image, [320, 480, 640])));
 ---
 
 <Layout
-  title="Industries We Certify – Electronics, Toys, Food & More | Instacertify"
-  description="Which certifications electronics, toys, polymers, cosmetics, food and connected-device makers need in India and abroad, and the order to get them in."
+  title={copy.industries.seoTitle}
+  description={copy.industries.seoDescription}
   jsonLd={[breadcrumbSchema(site.url, trail, 'industries')]}
 >
-  <section class="border-b border-slate-200 surface-tint">
+  <section class="border-b border-slate-200 page-hero">
     <div class="container-page py-8 sm:py-12">
       <Breadcrumbs items={trail} />
-      <h1 class="mt-5 max-w-3xl text-[2rem] leading-tight font-bold sm:text-[2.5rem]">Conformity Solutions by Industry</h1>
-      <p class="mt-4 max-w-2xl text-lg text-slate-600">Each sector has its own mandatory marks, lab tests and registrations. Pick yours to see which ones apply and in what order.</p>
+      <h1 class="mt-5 max-w-3xl page-title">{copy.industries.heading}</h1>
+      <p class="page-lead mt-4 max-w-2xl text-slate-600">{copy.industries.intro}</p>
     </div>
   </section>
 
+  <div class="surface-tint">
   <div class="container-page grid gap-6 py-10 sm:py-14 md:grid-cols-2">
     {industries.map((ind, i) => {
       const img = industryImages[`../../assets/industries/${ind.slug}.webp`]?.default;
@@ -51,10 +52,10 @@ const photos = await Promise.all(industries.map((ind) => responsive(ind.image, [
             </ul>
             <div class="mt-auto grid gap-2 pt-5 sm:grid-cols-2">
               <a href={`${ind.url}#certification`} class="btn-primary px-3" aria-label={`Certification for ${ind.name}`}>
-                <MaterialIcon name="verified" class="size-5" />Certification
+                <MaterialIcon name="verified" class="size-5" />{copy.industries.certification}
               </a>
               <a href={`${ind.url}#testing`} class="btn-ghost px-3" aria-label={`Testing for ${ind.name}`}>
-                <MaterialIcon name="science" class="size-5" />Testing
+                <MaterialIcon name="science" class="size-5" />{copy.industries.testing}
               </a>
             </div>
           </div>
@@ -62,6 +63,7 @@ const photos = await Promise.all(industries.map((ind) => responsive(ind.image, [
       );
     })}
   </div>
+  </div>
 
-  <CtaBand title="Your industry not listed?" text="Tell us your product and where you sell it. We reply with the list of approvals, the lab tests and the expected timeline." />
+  <CtaBand title={copy.industries.ctaTitle} text={copy.industries.ctaText} />
 </Layout>

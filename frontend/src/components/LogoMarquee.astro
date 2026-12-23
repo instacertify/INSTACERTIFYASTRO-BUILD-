@@ -1,6 +1,7 @@
 ---
 import { atArea } from '../lib/images';
 import type { Home } from '../lib/types';
+import { safeHref } from '../lib/safeHref';
 
 interface Props {
   logos: Home['clientLogos'];
@@ -20,10 +21,11 @@ const duration = `${Math.max(20, logos.length * 3.5)}s`;
       {[0, 1].map((copy) => (
         <ul class="marquee-list" aria-hidden={copy === 1 ? 'true' : undefined}>
           {logos.map((l) => {
-            const Tag = l.url ? 'a' : 'span';
+            const href = safeHref(l.url);
+            const Tag = href ? 'a' : 'span';
             return (
               <li>
-                <Tag href={l.url ?? undefined} target={l.url ? '_blank' : undefined} rel={l.url ? 'noopener' : undefined} tabindex={copy === 1 ? -1 : undefined} class="logo">
+                <Tag href={href ?? undefined} target={href ? '_blank' : undefined} rel={href ? 'noopener' : undefined} tabindex={copy === 1 ? -1 : undefined} class="logo">
                   <img src={l.img.src} alt={copy === 1 ? '' : l.name} title={l.name} width={l.img.width} height={l.img.height} style={`height: ${l.img.height}px`} loading="lazy" decoding="async" />
                 </Tag>
               </li>

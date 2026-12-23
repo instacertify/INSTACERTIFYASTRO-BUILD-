@@ -7,7 +7,7 @@ import Faq from './Faq.astro';
 import PostCard from './PostCard.astro';
 import LeadForm from './LeadForm.astro';
 import CtaBand from './CtaBand.astro';
-import { POST_TYPES, formatDate, getPosts, getSite } from '../lib/content';
+import { formatDate, getPageCopy, getPosts, getSite, postTypes } from '../lib/content';
 import { breadcrumbSchema } from '../lib/breadcrumbs';
 import { createAutolinker } from '../lib/autolink';
 import { fixHeadings } from '../lib/outline';
@@ -19,8 +19,8 @@ interface Props {
 }
 
 const { post } = Astro.props;
-const meta = POST_TYPES[post.type];
-const [all, site] = await Promise.all([getPosts(post.type), getSite()]);
+const [all, site, copy] = await Promise.all([getPosts(post.type), getSite(), getPageCopy()]);
+const meta = postTypes(copy)[post.type];
 const seo = post.seo ?? {};
 const path = post.url.replace(/^\//, '');
 const trail = [{ label: 'Resources', href: '/resources' }, { label: meta.plural, href: `/${meta.listPath}` }, { label: post.title }];
@@ -99,11 +99,11 @@ if (post.faqs?.length) {
   autoPopup={false}
 >
   <article>
-    <header class="border-b border-slate-200 surface-tint">
+    <header class="border-b border-slate-200 page-hero">
       <div class="container-page py-8 sm:py-12"><div class="max-w-4xl">
         <Breadcrumbs items={trail} />
         {post.category && <p class="eyebrow mt-6">{post.category.name}</p>}
-        <h1 class="mt-2 text-[2rem] leading-tight font-bold sm:text-[2.5rem]">{post.title}</h1>
+        <h1 class="mt-2 page-title">{post.title}</h1>
         <div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-slate-600">
           <a href={post.author?.url ?? editorial.url} rel="author" class="flex items-center gap-2 font-medium text-slate-800 hover:text-brand-700">
             {authorPhoto
@@ -135,7 +135,7 @@ if (post.faqs?.length) {
 
         {!!post.faqs?.length && (
           <section aria-labelledby="faq-h" class="mt-12 max-w-3xl">
-            <h2 id="faq-h" class="text-2xl section-title">Frequently asked questions</h2>
+            <h2 id="faq-h" class="page-h2 section-title">Frequently asked questions</h2>
             <div class="mt-5"><Faq items={post.faqs} /></div>
           </section>
         )}
@@ -164,7 +164,7 @@ if (post.faqs?.length) {
   {related.length > 0 && (
     <section class="section-tight border-t border-slate-200 surface-tint">
       <div class="container-page">
-        <h2 class="text-2xl section-title">Keep reading</h2>
+        <h2 class="page-h2 section-title">Keep reading</h2>
         <div class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {related.map((p) => <PostCard post={p} />)}
         </div>

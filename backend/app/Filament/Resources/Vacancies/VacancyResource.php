@@ -15,6 +15,7 @@ use Filament\Actions\EditAction;
 use Filament\Actions\ReplicateAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\DateTimePicker;
+use App\Filament\Components\WordEditor;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TagsInput;
@@ -72,9 +73,8 @@ class VacancyResource extends Resource
                     Section::make('Job description')->schema([
                         Textarea::make('summary')->label('Short summary')->rows(2)->maxLength(300)->required()
                             ->helperText('One or two sentences shown on the careers page list and in search results.'),
-                        RichEditor::make('description')->required()
-                            ->placeholder('Use headings such as "What you will do", "What we are looking for" and "What we offer".')
-                            ->toolbarButtons([['bold', 'italic', 'link'], ['h2', 'h3'], ['bulletList', 'orderedList'], ['undo', 'redo']]),
+                        WordEditor::article(RichEditor::make('description')->required()
+                            ->placeholder('Use headings such as "What you will do", "What we are looking for" and "What we offer".')),
                         TagsInput::make('skills')->label('Key skills')->placeholder('Add a skill and press Enter')
                             ->suggestions(['BIS CRS', 'ISI', 'WPC', 'TEC', 'CE marking', 'Documentation', 'Client handling', 'MS Excel', 'Lab coordination']),
                     ]),

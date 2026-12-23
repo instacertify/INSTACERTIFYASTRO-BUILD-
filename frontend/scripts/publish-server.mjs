@@ -76,6 +76,38 @@ async function liveRelease() {
 
 const livePages = async () => (await liveRelease()).pages ?? 0;
 
+const pathOf = (url) => {
+  try {
+    return new URL(url).pathname.replace(/\/$/, '') || '/';
+  } catch {
+    return url;
+  }
+};
+
+async function liveSitemapPaths() {
+  try {
+    const xml = await readFile(join(SITE_DIR, 'current', 'sitemap.xml'), 'utf8');
+    return [...xml.matchAll(/<loc>\s*([^<]+)\s*<\/loc>/gi)].map((m) => pathOf(m[1].trim()));
+  } catch {
+    return [];
+  }
+}
+
+function builtPathExists(path) {
+  if (path === '/') return existsSync('dist/index.html');
+  return existsSync(`dist${path}.html`) || existsSync(`dist${path}/index.html`);
+}
+
+async function missingLiveUrls() {
+  const live = await liveSitemapPaths();
+  if (!live.length) return [];
+  const redirects = existsSync('dist/redirects.caddy') ? await readFile('dist/redirects.caddy', 'utf8') : '';
+  const redirected = new Set(
+    [...redirects.matchAll(/^(?:redir|rewrite)\s+(\S+)/gm)].map((m) => m[1].replace(/\/$/, '') || '/'),
+  );
+  return live.filter((path) => !builtPathExists(path) && !redirected.has(path));
+}
+
 async function publish() {
   await waitForApi();
   await rm('dist', { recursive: true, force: true });
@@ -86,6 +118,10 @@ async function publish() {
   const livePageCount = await livePages();
   if (pages < livePageCount * MIN_SHARE_OF_LIVE_PAGES) {
     throw new Error(`The build has ${pages} pages but the live site has ${livePageCount}; not published in case content failed to load. Publish again, or check the API.`);
+  }
+  const missing = await missingLiveUrls();
+  if (missing.length) {
+    throw new Error(`The build dropped ${missing.length} live URL(s), starting with ${missing.slice(0, 8).join(', ')}; not published so existing pages and redirects stay in place.`);
   }
 
   // Only the live release is kept while the new one is copied; it stays as the previous version afterwards.

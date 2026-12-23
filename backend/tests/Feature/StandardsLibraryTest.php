@@ -2,13 +2,16 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Pages\ManageStandardsLibrary;
 use App\Filament\Resources\Standards\Pages\EditStandard;
+use App\Models\Redirect;
 use App\Models\Standard;
 use App\Models\StandardCategory;
 use App\Models\User;
 use App\Support\Standards\LibraryImporter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -199,5 +202,87 @@ class StandardsLibraryTest extends TestCase
             ->assertJsonPath('data.regulationStatus', 'mandatory')
             ->assertJsonPath('data.products.0.test_min', 175000)
             ->assertJsonPath('data.facts.0.label', 'Status');
+    }
+
+    public function test_admin_can_make_a_voluntary_standard_mandatory_and_change_its_fees(): void
+    {
+        $this->import();
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+        $flag = Standard::where('is_keys', ' 1 ')->sole();
+        $oldPath = $flag->path;
+        $products = $flag->products;
+        $products[0]['status'] = 'mandatory';
+        $products[0]['since'] = '1 Jan 2026';
+        $products[0]['mandatory_from'] = '2026-01-01';
+        $products[0]['fee_micro'] = 1500;
+        $products[0]['fee_large'] = 18000;
+
+        Livewire::test(EditStandard::class, ['record' => $flag->getRouteKey()])
+            ->fillForm([
+                'products' => $products,
+                'regulation_status' => 'mandatory',
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $flag->refresh();
+        $this->assertSame('mandatory', $flag->regulation_status);
+        $this->assertSame('mandatory-bis-standard', $flag->category->slug);
+        $this->assertSame('resources/standards/mandatory-bis-standard/'.$flag->slug, $flag->path);
+        $this->assertTrue($flag->compliance_locked);
+        $this->assertSame(1500, $flag->products[0]['fee_micro']);
+        $this->assertSame(18000, $flag->products[0]['fee_large']);
+        $this->assertSame(
+            ['from_path' => '/'.$oldPath, 'to_path' => '/'.$flag->path, 'status_code' => 301],
+            Redirect::firstWhere('from_path', '/'.$oldPath)?->only(['from_path', 'to_path', 'status_code']),
+        );
+        $this->getJson("/api/v1/standards/{$flag->path}")
+            ->assertOk()
+            ->assertJsonPath('data.regulationStatus', 'mandatory')
+            ->assertJsonPath('data.products.0.fee_micro', 1500);
+
+        $this->import();
+
+        $flag->refresh();
+        $this->assertSame('mandatory', $flag->regulation_status);
+        $this->assertSame(1500, $flag->products[0]['fee_micro']);
+        $this->assertSame('mandatory-bis-standard', $flag->category->slug);
+    }
+
+    public function test_library_update_moves_a_page_that_becomes_mandatory(): void
+    {
+        $this->import();
+        $flag = Standard::where('is_keys', ' 1 ')->sole();
+        $oldPath = $flag->path;
+        $dir = storage_path('framework/testing/standards-'.uniqid());
+        File::copyDirectory(base_path('tests/Fixtures/standards'), $dir);
+        $isi = json_decode(File::get("{$dir}/isi.json"), true);
+        foreach ($isi as &$row) {
+            if (($row['is'] ?? '') === 'IS 1') {
+                $row['status'] = 'Mandatory';
+                $row['order'] = 'Textiles (Quality Control) Order; since 01-01-2026';
+                $row['fees']['micro'] = 2500;
+            }
+        }
+        File::put("{$dir}/isi.json", json_encode($isi));
+
+        LibraryImporter::inTransaction($dir, false, false);
+
+        $flag->refresh();
+        $this->assertSame('mandatory', $flag->regulation_status);
+        $this->assertSame('mandatory-bis-standard', $flag->category->slug);
+        $this->assertSame(2500, $flag->products[0]['fee_micro']);
+        $this->assertSame('/'.$flag->path, Redirect::firstWhere('from_path', '/'.$oldPath)?->to_path);
+        File::deleteDirectory($dir);
+    }
+
+    public function test_admin_can_preview_the_library_update_page(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+
+        Livewire::test(ManageStandardsLibrary::class)
+            ->assertOk()
+            ->callAction('preview')
+            ->assertHasNoActionErrors();
     }
 }

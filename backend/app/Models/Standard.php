@@ -16,7 +16,7 @@ use Illuminate\Support\Carbon;
 #[Fillable([
     'legacy_id', 'source', 'standard_category_id', 'title', 'slug', 'path', 'scheme', 'regulation_status', 'mandatory_from',
     'mandatory_since', 'sector', 'industry_category_id', 'description', 'products_title', 'products', 'facts', 'faqs', 'image', 'image_alt', 'status',
-    'published_at', 'sort', 'seo', 'show_client_logos',
+    'published_at', 'sort', 'seo', 'show_client_logos', 'compliance_locked',
 ])]
 class Standard extends Model
 {
@@ -46,14 +46,19 @@ class Standard extends Model
 
     protected function casts(): array
     {
-        return ['products' => 'array', 'facts' => 'array', 'faqs' => 'array', 'mandatory_from' => 'date', 'show_client_logos' => 'boolean'];
+        return ['products' => 'array', 'facts' => 'array', 'faqs' => 'array', 'mandatory_from' => 'date', 'show_client_logos' => 'boolean', 'compliance_locked' => 'boolean'];
     }
 
     protected static function booted(): void
     {
         static::saving(function (Standard $standard) {
-            if ($standard->isDirty(['slug', 'standard_category_id']) && $standard->category) {
-                $standard->path = trim($standard->category->url(), '/').'/'.$standard->slug;
+            if ($standard->isDirty(['slug', 'standard_category_id'])) {
+                $category = $standard->isDirty('standard_category_id')
+                    ? StandardCategory::find($standard->standard_category_id)
+                    : $standard->category;
+                if ($category) {
+                    $standard->path = trim($category->url(), '/').'/'.$standard->slug;
+                }
             }
             if ($standard->isDirty('products')) {
                 $standard->deriveFromProducts();
@@ -127,5 +132,111 @@ class Standard extends Model
         $this->mandatory_from = filled($lead['mandatory_from'] ?? null) ? $lead['mandatory_from'] : null;
         $this->mandatory_since = $lead['since'] ?? ($this->mandatory_from ? Carbon::parse($this->mandatory_from)->format('j M Y') : null);
         $this->sector = $rated->pluck('sector')->filter()->countBy()->sortDesc()->keys()->first() ?? $this->sector;
+    }
+
+    /** ISI and BEE pages sit in the section that matches their current regulation. */
+    public function libraryCategorySlug(): ?string
+    {
+        $status = $this->currentStatus() ?? $this->regulation_status;
+        $current = $this->category?->slug ?? StandardCategory::find($this->standard_category_id)?->slug;
+        $isi = $this->scheme === 'isi' || in_array($current, ['mandatory-bis-standard', 'voluntary-bis-standards'], true);
+        $bee = $this->scheme === 'bee' || in_array($current, ['bee-mandatory-star-labelling', 'bee-voluntary-star-labelling'], true);
+
+        if ($isi && in_array($status, ['voluntary', 'cdsco', 'rescinded'], true)) {
+            return 'voluntary-bis-standards';
+        }
+        if ($isi && in_array($status, ['mandatory', 'upcoming', 'deferred'], true)) {
+            return 'mandatory-bis-standard';
+        }
+        if ($bee && $status === 'voluntary') {
+            return 'bee-voluntary-star-labelling';
+        }
+        if ($bee && in_array($status, ['mandatory', 'upcoming', 'deferred'], true)) {
+            return 'bee-mandatory-star-labelling';
+        }
+
+        return null;
+    }
+
+    /**
+     * Moves the page into the matching library section and keeps the old URL working.
+     * Historical corrections that must keep a Google URL do not call this.
+     */
+    public function syncLibraryPlacement(): void
+    {
+        $targetSlug = $this->libraryCategorySlug();
+        $currentSlug = $this->category?->slug ?? StandardCategory::find($this->standard_category_id)?->slug;
+        if (! $targetSlug || ! $currentSlug || $targetSlug === $currentSlug) {
+            return;
+        }
+        if (! in_array($currentSlug, $this->pairedCategorySlugs($targetSlug), true)) {
+            return;
+        }
+
+        $category = StandardCategory::where('slug', $targetSlug)->first();
+        if (! $category) {
+            return;
+        }
+
+        $from = '/'.$this->path;
+        $this->standard_category_id = $category->id;
+        $this->unsetRelation('category');
+        $this->slug = self::uniqueSlug($category->id, $this->slug, $this->id);
+        $this->save();
+        $this->redirectOldPath($from);
+    }
+
+    public function redirectOldPath(string $from): void
+    {
+        $from = Redirect::normalizeFrom($from);
+        $to = $this->url();
+        if ($from === $to) {
+            return;
+        }
+
+        Redirect::updateOrCreate(
+            ['from_path' => $from],
+            ['to_path' => $to, 'status_code' => 301, 'is_active' => true],
+        );
+        Redirect::where('from_path', $to)->where('is_active', true)->update(['is_active' => false]);
+        Redirect::where('to_path', $from)->where('is_active', true)->where('from_path', '!=', $from)
+            ->update(['to_path' => $to]);
+    }
+
+    public static function uniqueSlug(int $categoryId, string $slug, ?int $ignoreId = null): string
+    {
+        $candidate = $slug;
+        for ($i = 2; self::where('standard_category_id', $categoryId)->where('slug', $candidate)
+            ->when($ignoreId, fn ($query) => $query->whereKeyNot($ignoreId))->exists(); $i++) {
+            $candidate = "{$slug}-{$i}";
+        }
+
+        return $candidate;
+    }
+
+    /** True when status, dates, fees or the library section changed, ignoring product photos. */
+    public function complianceChangedFrom(?array $originalProducts, mixed $originalStatus, mixed $originalFrom, mixed $originalSince, mixed $originalCategory, mixed $originalScheme): bool
+    {
+        if ($this->regulation_status !== $originalStatus
+            || (string) $this->mandatory_from?->toDateString() !== (string) ($originalFrom instanceof Carbon ? $originalFrom->toDateString() : $originalFrom)
+            || $this->mandatory_since !== $originalSince
+            || (int) $this->standard_category_id !== (int) $originalCategory
+            || $this->scheme !== $originalScheme) {
+            return true;
+        }
+
+        $strip = fn (?array $rows) => collect($rows ?? [])->map(fn ($row) => collect($row)->except('image')->all())->values()->all();
+
+        return $strip($originalProducts) != $strip($this->products);
+    }
+
+    /** @return list<string> */
+    private function pairedCategorySlugs(string $targetSlug): array
+    {
+        return match ($targetSlug) {
+            'mandatory-bis-standard', 'voluntary-bis-standards' => ['mandatory-bis-standard', 'voluntary-bis-standards'],
+            'bee-mandatory-star-labelling', 'bee-voluntary-star-labelling' => ['bee-mandatory-star-labelling', 'bee-voluntary-star-labelling'],
+            default => [$targetSlug],
+        };
     }
 }

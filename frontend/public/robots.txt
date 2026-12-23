@@ -4,6 +4,8 @@
 User-agent: *
 Allow: /
 
+# Search and answer engines use the same public pages. Training-only crawlers follow the same rules.
+
 # Lead-form confirmation, admin and draft previews (the admin and API host blocks all crawling itself)
 Disallow: /thank-you
 Disallow: /admin

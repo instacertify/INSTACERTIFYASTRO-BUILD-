@@ -11,6 +11,7 @@ use App\Models\Testimonial;
 use App\Models\User;
 use Database\Seeders\ContentSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -93,6 +94,10 @@ class LandingPageTest extends TestCase
                 ->assertHasNoFormErrors();
 
             $this->assertSame($page->content['hero']['headline'], $page->fresh()->content['hero']['headline']);
+            $this->assertSame($page->content['hero']['image'] ?? null, $page->fresh()->content['hero']['image'] ?? null);
+            $this->assertSame($page->content['hero']['image_alt'] ?? null, $page->fresh()->content['hero']['image_alt'] ?? null);
+            $this->assertSame($page->content['intro']['text'] ?? null, $page->fresh()->content['intro']['text'] ?? null);
+            $this->assertSame($page->content['faqs']['items'][0]['answer'] ?? null, $page->fresh()->content['faqs']['items'][0]['answer'] ?? null);
         }
     }
 
@@ -154,6 +159,47 @@ class LandingPageTest extends TestCase
         $this->assertTrue($content['trust']['hide_logos']);
     }
 
+    public function test_photo_align_and_size_are_saved_and_served(): void
+    {
+        $disk = Storage::disk(config('instacertify.media_disk'));
+        $disk->put('landing/hero/phones.webp', 'hero');
+        $disk->put('landing/lab.webp', 'lab');
+        $page = LandingPage::create([
+            'title' => 'Layout', 'path' => 'lp/photo-layout', 'status' => 'published',
+            'content' => [
+                'hero' => ['headline' => 'Layout', 'image' => 'landing/hero/phones.webp', 'image_alt' => 'Phones'],
+                'intro' => ['heading' => 'About', 'text' => 'Text', 'image' => 'landing/lab.webp', 'image_alt' => 'Lab', 'image_side' => 'right'],
+            ],
+        ]);
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+
+        Livewire::test(EditLandingPage::class, ['record' => $page->getKey()])
+            ->set('data.content.images.align', 'center')
+            ->set('data.content.images.size', 'small')
+            ->set('data.content.images.focus', 'top')
+            ->set('data.content.hero.image_align', 'left')
+            ->set('data.content.hero.image_size', 'medium')
+            ->set('data.content.hero.image_focus', 'right')
+            ->set('data.content.intro.image_align', 'center')
+            ->set('data.content.intro.image_size', 'full')
+            ->set('data.content.intro.image_focus', 'bottom')
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $content = $this->getJson('/api/v1/landing-pages/lp/photo-layout')->assertOk()->json('data.content');
+
+        $this->assertSame('center', $content['images']['align']);
+        $this->assertSame('small', $content['images']['size']);
+        $this->assertSame('top', $content['images']['focus']);
+        $this->assertSame('left', $content['hero']['image_align']);
+        $this->assertSame('medium', $content['hero']['image_size']);
+        $this->assertSame('right', $content['hero']['image_focus']);
+        $this->assertSame('center', $content['intro']['image_align']);
+        $this->assertSame('full', $content['intro']['image_size']);
+        $this->assertSame('bottom', $content['intro']['image_focus']);
+        $this->assertStringEndsWith('/landing/hero/phones.webp', $content['hero']['image']);
+    }
+
     public function test_the_shared_testimonials_list_serves_only_live_reviews(): void
     {
         Testimonial::create(['name' => 'Asha Rao', 'context' => 'BIS CRS', 'rating' => 5, 'quote' => 'Quick and clear.', 'is_published' => true]);
@@ -188,6 +234,27 @@ class LandingPageTest extends TestCase
             ->assertSee('Preview in Google search');
     }
 
+    public function test_a_page_can_reorder_sections_and_add_its_own_block(): void
+    {
+        $page = LandingPage::where('path', 'lp/bis-certification')->firstOrFail();
+        $page->update(['content' => [
+            ...$page->content,
+            'header' => ['quote' => 'Ask for a quote', 'whatsapp' => 'Chat now'],
+            'layout' => [
+                ['type' => 'reviews', 'menu' => 'Clients'],
+                ['type' => 'block', 'id' => 'extra1', 'heading' => 'Who this is for', 'text' => 'Importers and factories.', 'image' => 'landing/sections/desk.webp', 'image_alt' => 'Desk', 'image_side' => 'left'],
+                ['type' => 'intro'],
+            ],
+        ]]);
+
+        $content = $this->getJson('/api/v1/landing-pages/lp/bis-certification')->assertOk()->json('data.content');
+
+        $this->assertSame(['reviews', 'block', 'intro'], array_column($content['layout'], 'type'));
+        $this->assertSame('Clients', $content['layout'][0]['menu']);
+        $this->assertSame('Ask for a quote', $content['header']['quote']);
+        $this->assertStringEndsWith('/landing/sections/desk.webp', $content['layout'][1]['image']);
+    }
+
     public function test_a_landing_page_cannot_take_an_existing_url(): void
     {
         $this->seed(ContentSeeder::class);
@@ -200,11 +267,53 @@ class LandingPageTest extends TestCase
             ->assertHasFormErrors(['path']);
 
         Livewire::test(CreateLandingPage::class)
+            ->fillForm(['title' => 'Pay clash', 'path' => 'pay', 'status' => 'draft', 'content' => ['hero' => ['headline' => 'Pay clash']]])
+            ->call('create')
+            ->assertHasFormErrors(['path']);
+
+        Livewire::test(CreateLandingPage::class)
+            ->fillForm(['title' => 'Search clash', 'path' => 'search', 'status' => 'draft', 'content' => ['hero' => ['headline' => 'Search clash']]])
+            ->call('create')
+            ->assertHasFormErrors(['path']);
+
+        Livewire::test(CreateLandingPage::class)
+            ->fillForm(['title' => 'Certification clash', 'path' => 'certification', 'status' => 'draft', 'content' => ['hero' => ['headline' => 'Certification clash']]])
+            ->call('create')
+            ->assertHasFormErrors(['path']);
+
+        Livewire::test(CreateLandingPage::class)
             ->fillForm(['title' => 'New', 'path' => 'lp/new-campaign', 'status' => 'published', 'content' => ['hero' => ['headline' => 'New']]])
             ->call('create')
             ->assertHasNoFormErrors();
 
         $this->assertTrue(LandingPage::where('path', 'lp/new-campaign')->exists());
+    }
+
+    public function test_protocol_relative_card_and_tile_links_are_rejected(): void
+    {
+        $page = LandingPage::create([
+            'title' => 'Links', 'path' => 'lp/links', 'status' => 'draft',
+            'content' => [
+                'hero' => ['headline' => 'Links'],
+                'options' => ['items' => [['title' => 'ISI Mark']]],
+                'related' => ['keywords' => [['text' => 'BIS', 'href' => '/certification']]],
+            ],
+        ]);
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+
+        Livewire::test(EditLandingPage::class, ['record' => $page->getKey()])
+            ->fillForm([
+                'content' => [
+                    'hero' => ['headline' => 'Links'],
+                    'options' => ['items' => [['title' => 'ISI Mark', 'link' => '//evil.example']]],
+                    'related' => ['keywords' => [['text' => 'BIS', 'href' => '//evil.example']]],
+                ],
+            ])
+            ->call('save')
+            ->assertHasFormErrors();
+
+        $this->assertNull($page->fresh()->content['options']['items'][0]['link'] ?? null);
+        $this->assertSame('/certification', $page->fresh()->content['related']['keywords'][0]['href'] ?? null);
     }
 
     public function test_leads_keep_the_ad_keyword_and_click_id(): void

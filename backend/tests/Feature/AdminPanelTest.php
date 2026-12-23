@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Filament\Pages\ManageSite;
 use App\Models\Author;
 use App\Models\Event;
+use App\Models\LandingPage;
 use App\Models\Lead;
 use App\Models\Page;
 use App\Models\Post;
@@ -37,7 +38,7 @@ class AdminPanelTest extends TestCase
             $this->get($url)->assertNotFound();
         }
 
-        $this->get('/storage/legacy-urls-backup-2026-10.json')->assertForbidden();
+        $this->get('/storage/legacy-urls-backup-2026-10.json')->assertNotFound();
     }
 
     public function test_admin_pages_render(): void
@@ -51,6 +52,7 @@ class AdminPanelTest extends TestCase
         $category = StandardCategory::create(['title' => 'Mandatory CRS Standards', 'slug' => 'mandatory-crs-standards']);
         $standard = Standard::create(['standard_category_id' => $category->id, 'title' => 'CRS for monitors', 'slug' => 'crs-monitors', 'path' => 'x', 'products' => [['is_number' => '13252', 'name' => 'Monitors']]]);
         $page = Page::create(['path' => 'privacy-policy', 'title' => 'Privacy policy', 'template' => 'policy', 'content' => '<p>Policy</p>']);
+        $landing = LandingPage::create(['title' => 'BIS CRS quote', 'path' => 'bis-crs-quote', 'status' => 'published', 'content' => []]);
 
         $this->actingAs(User::factory()->create(['role' => 'admin']));
 
@@ -74,6 +76,7 @@ class AdminPanelTest extends TestCase
             '/admin/standards',
             "/admin/standards/{$standard->id}/edit",
             '/admin/standard-categories',
+            '/admin/update-standards-library',
             '/admin/pages',
             "/admin/pages/{$page->id}/edit",
             '/admin/faqs',
@@ -81,6 +84,18 @@ class AdminPanelTest extends TestCase
             '/admin/users',
             '/admin/activities',
             '/admin/manage-site',
+            '/admin/home-page',
+            '/admin/header-menu',
+            '/admin/footer',
+            '/admin/contact-boxes',
+            '/admin/page-wording',
+            '/admin/publish-website',
+            '/admin/manage-payments',
+            '/admin/manage-email',
+            '/admin/manage-conversion-apis',
+            '/admin/landing-pages',
+            '/admin/landing-pages/create',
+            "/admin/landing-pages/{$landing->id}/edit",
             '/admin/vacancies',
             '/admin/vacancies/create',
             '/admin/job-applications',

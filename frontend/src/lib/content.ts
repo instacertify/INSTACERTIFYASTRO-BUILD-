@@ -1,6 +1,7 @@
 import siteJson from '../../../content/site.json';
 import homeJson from '../../../content/home.json';
 import contactBoxesJson from '../../../content/contact-boxes.json';
+import pageCopyJson from '../../../content/page-copy.json';
 import catalogJson from '../../../content/catalog.json';
 import industriesJson from '../../../content/industries.json';
 import testimonialsJson from '../../../content/testimonials.json';
@@ -30,8 +31,9 @@ const detailFiles = import.meta.glob<{ default: ServiceDetail & { path: string }
 );
 
 const cache = new Map<string, { at: number; data: Promise<unknown> }>();
-// Memoised for the whole build; in dev and on the preview server, expire so admin edits show on reload.
-const CACHE_MS = import.meta.env.DEV ? 30_000 : import.meta.env.PREVIEW_SERVER ? 60_000 : Infinity;
+// Memoised for the whole build. In dev and preview, keep a short cache so one page render
+// does not stampede the local API, while a reload still picks up admin edits.
+const CACHE_MS = import.meta.env.DEV || import.meta.env.PREVIEW_SERVER ? 5000 : Infinity;
 
 /** Endpoint → change applied to its response; set by the preview server while it renders one admin draft. */
 let overrides: Map<string, (data: unknown) => unknown> | null = null;
@@ -53,7 +55,12 @@ function fetchApi<T>(endpoint: string): Promise<T | null> {
   if (hit && Date.now() - hit.at < CACHE_MS) return hit.data as Promise<T | null>;
 
   const data = fetchWithRetry<T>(endpoint);
-  cache.set(endpoint, { at: Date.now(), data });
+  const entry = { at: Date.now(), data };
+  cache.set(endpoint, entry);
+  // Start the TTL when the response arrives, so a slow local API is not re-fetched mid-render.
+  void data.finally(() => {
+    entry.at = Date.now();
+  });
   return data;
 }
 
@@ -114,6 +121,64 @@ export async function getContactBoxes(): Promise<ContactBoxes> {
     }
   }
   return boxes as unknown as ContactBoxes;
+}
+
+export type PageCopy = typeof pageCopyJson;
+
+/** Headings and listing titles (Admin → Website → Page wording) over content/page-copy.json. */
+export async function getPageCopy(): Promise<PageCopy> {
+  const saved = ((await getSite()).pageCopy ?? {}) as Record<string, Record<string, unknown> | undefined>;
+  const copy = structuredClone(pageCopyJson) as unknown as Record<string, Record<string, unknown>>;
+  for (const [box, fields] of Object.entries(copy)) {
+    for (const [key, value] of Object.entries(saved[box] ?? {})) {
+      if (key in fields && typeof value === 'string' && value.trim() !== '') fields[key] = value.trim();
+    }
+  }
+  return copy as unknown as PageCopy;
+}
+
+/** Replaces {placeholders} such as {count} or {name} in admin wording. */
+export function fillCopy(template: string, vars: Record<string, string | number>): string {
+  return template.replace(/\{(\w+)\}/g, (_, key: string) => (key in vars ? String(vars[key]) : `{${key}}`));
+}
+
+export function postTypes(copy: PageCopy): typeof POST_TYPES {
+  return {
+    blog: { ...POST_TYPES.blog, label: copy.posts.blogLabel, plural: copy.posts.blogPlural, blurb: copy.posts.blogBlurb, seoTitle: copy.posts.blogSeoTitle },
+    news: { ...POST_TYPES.news, label: copy.posts.newsLabel, plural: copy.posts.newsPlural, blurb: copy.posts.newsBlurb, seoTitle: copy.posts.newsSeoTitle },
+    audit: { ...POST_TYPES.audit, label: copy.posts.auditLabel, plural: copy.posts.auditPlural, blurb: copy.posts.auditBlurb, seoTitle: copy.posts.auditSeoTitle },
+    update: { ...POST_TYPES.update, label: copy.posts.updateLabel, plural: copy.posts.updatePlural, blurb: copy.posts.updateBlurb, seoTitle: copy.posts.updateSeoTitle },
+  };
+}
+
+export function kinds(copy: PageCopy): typeof KINDS {
+  return {
+    certification: { ...KINDS.certification, label: copy.kinds.certificationLabel, short: copy.kinds.certificationShort },
+    testing: { ...KINDS.testing, label: copy.kinds.testingLabel, short: copy.kinds.testingShort },
+    registration: { ...KINDS.registration, label: copy.kinds.registrationLabel, short: copy.kinds.registrationShort },
+    quality: { ...KINDS.quality, label: copy.kinds.qualityLabel, short: copy.kinds.qualityShort },
+  };
+}
+
+export function regions(copy: PageCopy): typeof REGIONS {
+  return {
+    india: { ...REGIONS.india, label: copy.listings.indiaLabel, blurb: copy.listings.indiaBlurb },
+    emea: { ...REGIONS.emea, label: copy.listings.emeaLabel, blurb: copy.listings.emeaBlurb },
+    asia: { ...REGIONS.asia, label: copy.listings.asiaLabel, blurb: copy.listings.asiaBlurb },
+    americas: { ...REGIONS.americas, label: copy.listings.americasLabel, blurb: copy.listings.americasBlurb },
+    global: { ...REGIONS.global, label: copy.listings.globalLabel, blurb: copy.listings.globalBlurb },
+  };
+}
+
+export function groups(copy: PageCopy): typeof GROUPS {
+  return {
+    'environment-compliance': { label: copy.listings.environmentLabel, blurb: copy.listings.environmentBlurb },
+    'import-export': { label: copy.listings.importExportLabel, blurb: copy.listings.importExportBlurb },
+    'business-licenses': { label: copy.listings.businessLicensesLabel, blurb: copy.listings.businessLicensesBlurb },
+    'man-power': { label: copy.listings.manpowerLabel, blurb: copy.listings.manpowerBlurb },
+    'factories-and-building': { label: copy.listings.factoriesLabel, blurb: copy.listings.factoriesBlurb },
+    others: { label: copy.listings.othersLabel, blurb: copy.listings.othersBlurb },
+  };
 }
 
 /** Home page content: saved admin settings layered over content/home.json, section by section. */
@@ -365,35 +430,44 @@ export interface Listing {
   groupBy?: 'region' | 'group';
 }
 
-export function listings(): Listing[] {
+export function listings(copy: PageCopy = pageCopyJson): Listing[] {
+  const regionCopy = regions(copy);
+  const groupCopy = groups(copy);
+  const titles: Record<string, string> = {
+    india: copy.listings.indiaTitle,
+    emea: copy.listings.emeaTitle,
+    asia: copy.listings.asiaTitle,
+    americas: copy.listings.americasTitle,
+    global: copy.listings.globalTitle,
+  };
   return [
     {
       path: 'certification',
-      title: 'Product certifications for India and 40+ markets',
-      description: 'Mandatory and voluntary product approvals — mapped to the right standard, tested at recognised labs and filed for you.',
+      title: copy.listings.certificationTitle,
+      description: copy.listings.certificationDescription,
       filter: (s) => s.kind === 'certification',
       groupBy: 'region',
     },
-    ...Object.entries(REGIONS).map(([key, r]) => ({
+    ...Object.entries(regionCopy).map(([key, r]) => ({
       path: r.path,
-      title: `${r.label} certifications`,
+      title: titles[key] ?? `${r.label} certifications`,
       description: r.blurb,
       filter: (s: Service) => s.kind === 'certification' && s.region === key,
     })),
     {
       path: 'services/testing',
-      title: 'Product testing at accredited labs',
-      description: 'Safety, EMC, RF, chemical and performance testing through NABL and BIS-recognised partner laboratories.',
+      title: copy.listings.testingTitle,
+      description: copy.listings.testingDescription,
       filter: (s) => s.kind === 'testing',
     },
     {
       path: 'services/indian-registration-compliances',
-      title: 'Indian registrations & business licences',
-      description: 'Every licence an importer, manufacturer or brand owner needs to operate in India.',
+      title: copy.listings.registrationTitle,
+      description: copy.listings.registrationDescription,
       filter: (s) => s.kind === 'registration',
       groupBy: 'group',
     },
-    ...Object.entries(GROUPS).map(([key, g]) => ({
+    ...Object.entries(groupCopy).map(([key, g]) => ({
       path: `services/indian-registration-compliances/${key}`,
       title: g.label,
       description: g.blurb,
@@ -401,8 +475,8 @@ export function listings(): Listing[] {
     })),
     {
       path: 'services/qualitiy',
-      title: 'Quality assurance & inspection',
-      description: 'Pre-shipment inspection, factory audits and post-certification market surveillance.',
+      title: copy.listings.qualityTitle,
+      description: copy.listings.qualityDescription,
       filter: (s) => s.kind === 'quality',
     },
   ];

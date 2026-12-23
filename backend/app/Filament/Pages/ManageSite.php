@@ -5,15 +5,18 @@ namespace App\Filament\Pages;
 use App\Filament\Components\IconAlign;
 use App\Filament\Components\IconPicker;
 use App\Filament\Components\ImageUpload;
+use App\Filament\Components\WordEditor;
 use App\Filament\Resources\Offices\OfficeResource;
 use App\Models\Setting;
 use App\Support\Careers;
 use App\Support\Images;
 use App\Support\Privacy;
 use App\Support\TestCategories;
+use App\Support\ThemeColors;
 use App\Support\TrackingParams;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Textarea;
@@ -76,7 +79,7 @@ class ManageSite extends Page
 
     public function mount(): void
     {
-        $this->form->fill([...Setting::get('site', []), 'privacy' => Privacy::settings(), 'careers' => Careers::settings()]);
+        $this->form->fill([...Setting::get('site', []), 'privacy' => Privacy::settings(), 'careers' => Careers::settings(), 'colors' => ThemeColors::settings()]);
     }
 
     public function form(Schema $schema): Schema
@@ -103,6 +106,15 @@ class ManageSite extends Page
                         ->saveUploadedFileUsing(fn (TemporaryUploadedFile $file) => Images::storeFavicon($file->get())
                             ?? throw ValidationException::withMessages(['data.favicon' => 'This file is not a readable PNG, JPG, WebP or ICO image.']))
                         ->helperText('The small icon in browser tabs, bookmarks, Google search results and the admin panel. Upload a square PNG of at least 512 × 512 pixels (ICO also works). Empty transparent edges are trimmed and it is fitted into a square automatically, without cropping. Leave empty to use the default Instacertify icon.'),
+                    Section::make('Website colours')->statePath('colors')->compact()->columns(2)
+                        ->description('These colours are used across the website. Heading, body, brand, accent and button colours must stay dark enough for white or light pages (WCAG AA). Leave a field empty to keep the professional default.')
+                        ->schema([
+                            self::colorField('brand', 'Brand colour', ThemeColors::DEFAULTS['brand'], 'Navy used for headings, links, icons and dark sections.', onWhite: false),
+                            self::colorField('accent', 'Accent colour', ThemeColors::DEFAULTS['accent'], 'Used for highlights and landing-page buttons. White text sits on this colour.', onWhite: false),
+                            self::colorField('cta', 'Quote button colour', ThemeColors::DEFAULTS['cta'], 'The orange “Get a free quote” buttons. White text sits on this colour.', onWhite: false),
+                            self::colorField('heading', 'Heading colour', ThemeColors::DEFAULTS['heading'], 'Page titles and section headings.', onWhite: true),
+                            self::colorField('body', 'Body text colour', ThemeColors::DEFAULTS['body'], 'Paragraphs and general copy. Secondary captions are derived from this and kept readable.', onWhite: true),
+                        ]),
                 ]),
                 Tab::make('Contact')->icon('heroicon-o-phone')->columns(2)->statePath('contact')->schema([
                     TextInput::make('phone')->label('Phone (display)')->required(),
@@ -183,7 +195,7 @@ class ManageSite extends Page
                             TextInput::make('keywords')->required()->placeholder('BIS CRS, CRS registration')->columnSpan(2),
                             TextInput::make('url')->label('Links to')->required()->placeholder('/certification/india/bis-crs-mark-certification')
                                 ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail) {
-                                    if (! preg_match('#^(/(?!/)|https?://(www\.)?instacertify\.com(/|$))\S*$#i', trim((string) $value))) {
+                                    if (! preg_match('#^(/(?!/)|https?://(www\.)?instacertify\.com(/|$))[^\s"\'<>\\\\]*$#i', trim((string) $value))) {
                                         $fail('Internal links only: a path on this site such as /certification/india/bis-crs-mark-certification.');
                                     }
                                 }),
@@ -194,7 +206,7 @@ class ManageSite extends Page
                 ]),
                 Tab::make('Careers page')->icon('heroicon-o-briefcase')->statePath('careers')->schema([
                     TextInput::make('headline')->required()->maxLength(90)->default(Careers::DEFAULTS['headline']),
-                    Textarea::make('intro')->rows(3)->required()->maxLength(400)->default(Careers::DEFAULTS['intro']),
+                    WordEditor::body('intro', 400)->required()->default(Careers::DEFAULTS['intro']),
                     Repeater::make('perks')->label('Why work with us')
                         ->schema([
                             TextInput::make('title')->required()->maxLength(60),
@@ -315,6 +327,7 @@ class ManageSite extends Page
         $previous = collect($uploads)->mapWithKeys(fn (string $key) => [$key => Arr::get($setting->value ?? [], $key)]);
         $state = $this->form->getState();
         $state['popup'] = [...($setting->value['popup'] ?? []), ...($state['popup'] ?? [])];
+        $state['colors'] = ThemeColors::normalize($state['colors'] ?? []);
         $state['integrations']['verificationFiles'] = array_values($state['integrations']['verificationFiles'] ?? []);
         $setting->value = array_replace($setting->value ?? [], $state);
         $setting->save();
@@ -326,6 +339,31 @@ class ManageSite extends Page
         }
 
         Notification::make()->success()->title('Settings saved')->body('The website picks this up on its next build.')->send();
+    }
+
+    private static function colorField(string $name, string $label, string $default, string $help, bool $onWhite): ColorPicker
+    {
+        return ColorPicker::make($name)->label($label)->hex()->placeholder($default)->default($default)
+            ->helperText($help)
+            ->dehydrateStateUsing(fn (?string $state) => ThemeColors::hex($state) ?? $default)
+            ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail) use ($default, $onWhite) {
+                if (! filled($value)) {
+                    return;
+                }
+                $hex = ThemeColors::hex($value);
+                if (! $hex) {
+                    $fail("Use a colour like {$default}.");
+
+                    return;
+                }
+                $against = $onWhite ? '#ffffff' : $hex;
+                $ink = $onWhite ? $hex : '#ffffff';
+                if (ThemeColors::contrast($ink, $against) < 4.5) {
+                    $fail($onWhite
+                        ? 'This colour is too light to read on a white page. Pick a darker shade.'
+                        : 'White text would be hard to read on this colour. Pick a darker shade.');
+                }
+            });
     }
 
     /** @param  string|null  $find  picks the ID out of a pasted code snippet; the first capture group, else the whole match */

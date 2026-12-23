@@ -70,6 +70,7 @@
   "newsletter": {
     "placeholder": "you@company.com",
     "button": "Subscribe",
+    "consent": "I agree to receive this newsletter. I can unsubscribe at any time. Privacy Policy",
     "note": "We'll email to confirm. Unsubscribe anytime."
   },
   "footerLocation": {

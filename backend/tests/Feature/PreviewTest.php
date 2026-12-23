@@ -73,6 +73,24 @@ class PreviewTest extends TestCase
         $this->assertFalse(Page::where('path', 'quality-policy')->exists());
     }
 
+    public function test_a_page_cannot_take_a_url_the_website_already_serves(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+
+        Livewire::test(CreatePage::class)
+            ->fillForm(['title' => 'Pay', 'path' => 'pay', 'template' => 'default', 'status' => 'draft', 'content' => '<p>Pay</p>'])
+            ->call('create')
+            ->assertHasFormErrors(['path']);
+
+        Livewire::test(CreatePage::class)
+            ->fillForm(['title' => 'Certification', 'path' => 'certification', 'template' => 'default', 'status' => 'draft', 'content' => '<p>Certification</p>'])
+            ->call('create')
+            ->assertHasFormErrors(['path']);
+
+        $this->assertFalse(Page::where('path', 'pay')->exists());
+        $this->assertFalse(Page::where('path', 'certification')->exists());
+    }
+
     public function test_post_preview_includes_its_author_and_full_content(): void
     {
         $author = Author::create(['name' => 'Asha Verma', 'slug' => 'asha-verma', 'status' => 'published']);

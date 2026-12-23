@@ -10,14 +10,17 @@ interface Props {
   quote?: boolean;
   /** In-page links (#section) only, so visitors from an ad stay on the page. */
   sections?: Link[];
+  quoteLabel?: string;
+  menuQuote?: string;
+  showPhone?: boolean;
 }
 
-const { site, quote = true, sections = [] } = Astro.props;
+const { site, quote = true, sections = [], quoteLabel = 'Free quote', menuQuote = 'Get my free quote', showPhone = true } = Astro.props;
 const linkClass =
   'group relative inline-flex h-16 items-center px-2.5 text-base font-medium whitespace-nowrap text-slate-700 transition-colors hover:text-brand-700 aria-[current=location]:text-brand-700 xl:px-3';
 ---
 
-<header class="sticky top-0 z-40 border-b border-slate-200 bg-white" data-landing-header>
+<header class="sticky top-0 z-40 border-b border-brand-100 bg-white" data-landing-header>
   <div class="container-page flex h-16 items-center justify-between gap-4">
     <a href="/" class="shrink-0" aria-label="Instacertify home">
       {site.logo ? (
@@ -43,15 +46,17 @@ const linkClass =
     )}
 
     <div class="flex items-center gap-1 sm:gap-2">
-      <a
-        href={`tel:${site.contact.phoneE164}`}
-        class="inline-flex min-h-11 items-center gap-2 rounded-lg px-2.5 font-semibold text-brand-700 hover:text-brand-800 xl:px-3"
-        aria-label={`Call ${site.contact.phone}`}
-        data-track="call"
-      >
-        <Icon name="phone" class="size-5" /><span class:list={['hidden', sections.length ? 'xl:inline' : 'sm:inline']}>{site.contact.phone}</span>
-      </a>
-      {quote && <a href="#quote" class="btn-primary hidden whitespace-nowrap sm:inline-flex" data-track="quote" data-focus-quote>Free quote</a>}
+      {showPhone && (
+        <a
+          href={`tel:${site.contact.phoneE164}`}
+          class="inline-flex min-h-11 items-center gap-2 rounded-lg px-2.5 font-semibold text-brand-700 hover:text-brand-800 xl:px-3"
+          aria-label={`Call ${site.contact.phone}`}
+          data-track="call"
+        >
+          <Icon name="phone" class="size-5" /><span class:list={['hidden', sections.length ? 'xl:inline' : 'sm:inline']}>{site.contact.phone}</span>
+        </a>
+      )}
+      {quote && <a href="#quote" class="btn hidden whitespace-nowrap bg-accent-600 text-white hover:bg-accent-700 sm:inline-flex" data-track="quote" data-focus-quote>{quoteLabel}</a>}
       {sections.length > 0 && (
         <button
           type="button"
@@ -81,8 +86,8 @@ const linkClass =
           ))}
         </ul>
         {quote && (
-          <a href="#quote" class="btn mt-2 mb-3 min-h-12 w-full bg-cta text-base font-semibold text-white hover:bg-cta-hover" data-track="quote" data-focus-quote>
-            Get my free quote<Icon name="arrow-right" class="size-5" />
+          <a href="#quote" class="btn mt-2 mb-3 min-h-12 w-full bg-accent-600 text-base font-semibold text-white hover:bg-accent-700" data-track="quote" data-focus-quote>
+            {menuQuote}<Icon name="arrow-right" class="size-5" />
           </a>
         )}
       </nav>

@@ -6,6 +6,7 @@ use App\Filament\Components\ClientLogosToggle;
 use App\Filament\Components\DiscoverFields;
 use App\Filament\Components\ImageUpload;
 use App\Filament\Components\SeoSection;
+use App\Filament\Components\WordEditor;
 use App\Filament\Resources\Events\Pages\CreateEvent;
 use App\Filament\Resources\Events\Pages\EditEvent;
 use App\Filament\Resources\Events\Pages\ListEvents;
@@ -78,7 +79,7 @@ class EventResource extends Resource
                     TextInput::make('url')->label('Registration / event website')->url(),
                     TextInput::make('price')->placeholder('Free'),
                     DiscoverFields::summary()->columnSpanFull(),
-                    ImageUpload::inEditor(RichEditor::make('content'), 'events/inline')->columnSpanFull(),
+                    WordEditor::article(ImageUpload::inEditor(RichEditor::make('content'), 'events/inline'), media: true)->columnSpanFull(),
                 ]),
                 Group::make()->columnSpan(1)->schema([
                     Section::make('Publishing')->schema([

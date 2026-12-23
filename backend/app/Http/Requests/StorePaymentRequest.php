@@ -38,6 +38,7 @@ class StorePaymentRequest extends FormRequest
             'invoice_number' => ['required', 'string', 'max:60', 'regex:/^[A-Z0-9\/\-_. ]+$/'],
             'amount' => ['required', 'numeric', 'decimal:0,2', 'min:'.$settings['minAmount'], 'max:'.$settings['maxAmount']],
             'note' => ['nullable', 'string', 'max:500'],
+            'consent' => ['accepted'],
         ];
     }
 
@@ -54,6 +55,7 @@ class StorePaymentRequest extends FormRequest
             'amount.min' => "The minimum online payment is {$currency} ".number_format($settings['minAmount']).'.',
             'amount.max' => "Online payments are limited to {$currency} ".number_format($settings['maxAmount']).'. Please contact us for bank transfer details.',
             'website.prohibited' => 'Unable to submit the form.',
+            'consent.accepted' => 'Please confirm that we may use these details to process this payment.',
         ];
     }
 }

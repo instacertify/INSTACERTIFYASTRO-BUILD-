@@ -38,9 +38,9 @@ const config = {
 };
 const suggestions = finder.suggestions?.length ? finder.suggestions : ['LED lamp', 'Power bank', 'Pressure cooker', 'Helmet', 'Toys', 'Steel'];
 const modes = [
-  { id: 'name', label: 'Product name', placeholder: 'e.g. LED lamp, pressure cooker, helmet', inputmode: 'search' },
-  { id: 'is', label: 'IS number', placeholder: 'e.g. IS 302 or 16046', inputmode: 'search' },
-  { id: 'hsn', label: 'HSN code', placeholder: 'e.g. 8516 or 85044030', inputmode: 'numeric' },
+  { id: 'name', label: finder.mode_name || 'Product name', placeholder: finder.mode_name_hint || 'e.g. LED lamp, pressure cooker, helmet', inputmode: 'search' },
+  { id: 'is', label: finder.mode_is || 'IS number', placeholder: finder.mode_is_hint || 'e.g. IS 302 or 16046', inputmode: 'search' },
+  { id: 'hsn', label: finder.mode_hsn || 'HSN code', placeholder: finder.mode_hsn_hint || 'e.g. 8516 or 85044030', inputmode: 'numeric' },
 ];
 const scales = [
   { id: 'micro', label: 'Micro', hint: 'Up to ₹10 cr' },
@@ -48,21 +48,21 @@ const scales = [
   { id: 'medium', label: 'Medium', hint: 'Up to ₹500 cr' },
   { id: 'large', label: 'Large', hint: 'Above ₹500 cr' },
 ];
-const segment = 'flex min-h-11 items-center justify-center rounded-lg px-2 text-center text-sm font-semibold text-slate-600 peer-checked:bg-white peer-checked:text-brand-700 peer-checked:shadow-sm peer-focus-visible:outline-2 peer-focus-visible:outline-brand-700';
+const segment = 'flex min-h-11 items-center justify-center rounded-lg px-1 text-center text-xs font-semibold text-slate-600 min-[380px]:px-2 min-[380px]:text-sm peer-checked:bg-white peer-checked:text-brand-700 peer-checked:shadow-sm peer-focus-visible:outline-2 peer-focus-visible:outline-brand-700';
 const tile = 'flex cursor-pointer flex-col rounded-xl border border-slate-300 px-3 py-2.5 has-checked:border-brand-700 has-checked:bg-brand-50 has-checked:ring-1 has-checked:ring-brand-700 has-focus-visible:outline-2 has-focus-visible:outline-brand-700';
 ---
 
-<section id="bis-fees" class="border-b border-slate-200 py-8 surface-tint sm:py-10 lg:py-12" data-finder data-config={JSON.stringify(config)}>
+<section id="bis-fees" class="border-y border-slate-200 surface-tint py-8 sm:py-10 lg:py-12" data-finder data-config={JSON.stringify(config)}>
   <div class="container-page">
     <div class="max-w-2xl">
-      <h2 class="text-2xl leading-tight font-semibold tracking-[-0.015em] text-balance text-slate-950 sm:text-[1.75rem] lg:text-[1.875rem]">{finder.heading || 'Check the BIS fee for your product'}</h2>
-      <p class="mt-2.5 text-base leading-relaxed text-slate-600 sm:text-lg sm:leading-relaxed">{finder.intro || 'Search by product name, IS number or HSN code to see the BIS fee and when it became mandatory.'}</p>
+      <h2 class="page-h2 section-title">{finder.heading || 'Check the BIS fee for your product'}</h2>
+      <p class="page-lead mt-2.5 text-slate-600">{finder.intro || 'Search by product name, IS number or HSN code to see the BIS fee and when it became mandatory.'}</p>
     </div>
 
-    <div class="mt-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_8px_24px_rgb(0_0_0/0.04)] sm:p-5">
+    <div class="mt-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_10px_30px_-20px_rgb(34_81_117/0.35)] sm:p-5">
       <form role="search" data-finder-form class="space-y-4">
         <fieldset>
-          <legend class="text-sm font-semibold text-slate-700">Search by</legend>
+          <legend class="text-sm font-semibold text-slate-700">{finder.search_by || 'Search by'}</legend>
           <div class="mt-2 grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1 sm:max-w-lg">
             {modes.map((m, i) => (
               <label class="cursor-pointer">
@@ -92,7 +92,7 @@ const tile = 'flex cursor-pointer flex-col rounded-xl border border-slate-300 px
           </p>
           <fieldset class="flex items-center gap-2 text-sm">
             <legend class="sr-only">Certification</legend>
-            <span aria-hidden="true" class="font-semibold text-slate-700">Show</span>
+            <span aria-hidden="true" class="font-semibold text-slate-700">{finder.show_label || 'Show'}</span>
             <div class="grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1">
               {[['all', 'All'], ['isi', 'ISI mark'], ['crs', 'CRS']].map(([value, label], i) => (
                 <label class="cursor-pointer">
@@ -107,12 +107,12 @@ const tile = 'flex cursor-pointer flex-col rounded-xl border border-slate-300 px
 
       <p data-count aria-live="polite" class="mt-5 text-sm font-medium text-slate-600 empty:hidden"></p>
       <ul data-results class="mt-2 divide-y divide-slate-200 border-t border-slate-200" hidden></ul>
-      <button type="button" data-more hidden class="btn-ghost mt-4 w-full">Show more products</button>
+      <button type="button" data-more hidden class="btn-ghost mt-4 w-full">{finder.more_label || 'Show more products'}</button>
       <div data-empty hidden class="mt-4 border-t border-slate-200 pt-5 text-slate-700">
         <p>No product matches <strong data-empty-q></strong> in this list.</p>
         <p class="mt-1">
           {words.noMatch}{' '}
-          <a href="#quote" data-ask data-focus-quote class="font-semibold text-accent-600 underline underline-offset-4 hover:text-accent-700">{words.ask}</a>
+          <a href="#quote" data-ask data-focus-quote class="font-semibold text-brand-700 underline underline-offset-4 hover:text-brand-800">{words.ask}</a>
         </p>
       </div>
     </div>
@@ -131,7 +131,7 @@ const tile = 'flex cursor-pointer flex-col rounded-xl border border-slate-300 px
       </div>
       <div class="flex items-center justify-between gap-4 sm:justify-end">
         <p class="text-sm leading-tight text-slate-600 sm:text-right"><span data-fee-label>BIS fee</span><span class="block text-lg font-semibold whitespace-nowrap text-slate-950" data-fee></span></p>
-        <button type="button" class="btn-primary min-h-11 shrink-0" data-explore>Explore this product<Icon name="arrow-right" class="size-4" /></button>
+        <button type="button" class="btn-primary min-h-11 shrink-0" data-explore>{finder.explore_label || 'Explore this product'}<Icon name="arrow-right" class="size-4" /></button>
       </div>
     </li>
   </template>

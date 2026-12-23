@@ -42,7 +42,7 @@ export const getStaticPaths = (async () => {
   ]);
 
   // Paths served by dedicated files in src/pages.
-  const reserved = new Set(['contact', 'services', 'industries', 'faq', 'html-sitemap', 'sitemap', 'careers', 'thank-you']);
+  const reserved = new Set(['contact', 'services', 'industries', 'faq', 'html-sitemap', 'sitemap', 'careers', 'thank-you', 'pay', 'search']);
   const routes = new Map<string, Route>();
   const add = (path: string, route: Route) => {
     if (path && !reserved.has(path) && !/^(industries|careers)\//.test(path) && !routes.has(path)) routes.set(path, route);

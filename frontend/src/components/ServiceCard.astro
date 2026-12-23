@@ -1,7 +1,7 @@
 ---
 import Icon from './Icon.astro';
 import MaterialIcon from './MaterialIcon.astro';
-import { KINDS, REGIONS } from '../lib/content';
+import { getPageCopy, kinds, regions, type PageCopy } from '../lib/content';
 import type { Service } from '../lib/types';
 
 interface Props {
@@ -11,11 +11,12 @@ interface Props {
   icon?: string | null;
   /** 2 when the cards sit directly under the page H1. */
   level?: 2 | 3;
+  copy?: PageCopy;
 }
 
-const { service, compact = false, icon, level = 3 } = Astro.props;
+const { service, compact = false, icon, level = 3, copy = await getPageCopy() } = Astro.props;
 const Heading = `h${level}` as const;
-const tag = service.region ? REGIONS[service.region]?.label : KINDS[service.kind]?.short;
+const tag = service.region ? regions(copy)[service.region]?.label : kinds(copy)[service.kind]?.short;
 ---
 
 <a href={service.url} class="card-hover group flex h-full flex-col p-5">

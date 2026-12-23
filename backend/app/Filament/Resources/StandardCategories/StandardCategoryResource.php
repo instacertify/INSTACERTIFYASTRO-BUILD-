@@ -4,13 +4,13 @@ namespace App\Filament\Resources\StandardCategories;
 
 use App\Filament\Components\ImageUpload;
 use App\Filament\Components\SeoSection;
+use App\Filament\Components\WordEditor;
 use App\Filament\Resources\StandardCategories\Pages\ManageStandardCategories;
 use App\Models\StandardCategory;
 use BackedEnum;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
@@ -41,7 +41,7 @@ class StandardCategoryResource extends Resource
             TextInput::make('title')->required(),
             TextInput::make('slug')->required()->unique(ignoreRecord: true)->prefix('/resources/standards/'),
             Select::make('group')->label('Tile on the standards library page')->options(StandardCategory::GROUPS)->required()->default('mandatory'),
-            Textarea::make('description')->rows(3)->columnSpanFull(),
+            WordEditor::body('description')->columnSpanFull(),
             ImageUpload::make('image', 'standards'),
             Toggle::make('is_published')->label('Live')->default(true),
             SeoSection::make(reviewer: false),

@@ -122,6 +122,7 @@ class SeoTest extends TestCase
         $create('/newest-page', '/old-page')->assertHasActionErrors(['to_path']);
         $create('/no-slash', 'new-page')->assertHasActionErrors(['to_path']);
         $create('/no-slash', '//evil.example')->assertHasActionErrors(['to_path']);
+        $create('/quoted', '/"><img src=x onerror=alert(1)>')->assertHasActionErrors(['to_path']);
 
         $create('instacertify.com/retired/', 'https://instacertify.com/old-page/')->assertHasNoActionErrors();
         $this->assertSame('/old-page', Redirect::where('from_path', '/retired')->value('to_path'));

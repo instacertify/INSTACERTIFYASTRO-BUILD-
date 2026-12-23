@@ -7,6 +7,7 @@ use App\Filament\Components\FaqRepeater;
 use App\Filament\Components\IconPicker;
 use App\Filament\Components\ImageUpload;
 use App\Filament\Components\SeoSection;
+use App\Filament\Components\WordEditor;
 use App\Models\Service;
 use App\Support\TestCategories;
 use Filament\Forms\Components\CheckboxList;
@@ -40,6 +41,11 @@ class ServiceForm
                             ->required()
                             ->unique(ignoreRecord: true)
                             ->prefix('instacertify.com/')
+                            ->rule(fn (?Service $record) => function (string $attribute, mixed $value, \Closure $fail) use ($record) {
+                                if (\App\Models\LandingPage::websitePathTaken((string) $value, ignoreServiceId: $record?->getKey())) {
+                                    $fail('This URL is already used by the website.');
+                                }
+                            })
                             ->helperText('Changing a live URL? Add a redirect so Google rankings carry over.')
                             ->live(onBlur: true)
                             ->afterStateUpdated(fn (Set $set, ?string $state) => $set('slug', basename((string) $state))),
@@ -70,7 +76,7 @@ class ServiceForm
                         Tab::make('Hero')->icon('heroicon-o-sparkles')->columns(2)->schema([
                             TextInput::make('eyebrow')->placeholder('e.g. BIS CRS Certification'),
                             TextInput::make('headline')->placeholder('Defaults to the title'),
-                            Textarea::make('lead')->rows(3)->columnSpanFull(),
+                            WordEditor::body('lead')->columnSpanFull(),
                             Repeater::make('keyFacts')->label('Key facts')
                                 ->schema([TextInput::make('label')->required(), TextInput::make('value')->required()])
                                 ->columns(2)->maxItems(4)->defaultItems(0)->columnSpanFull(),
@@ -79,14 +85,12 @@ class ServiceForm
                                 ->defaultItems(0)->columnSpanFull(),
                         ]),
                         Tab::make('Overview')->icon('heroicon-o-document-text')->schema([
-                            ImageUpload::inEditor(RichEditor::make('body')->label('Introduction'), 'services/inline')
-                                ->toolbarButtons([['bold', 'italic', 'link'], ['h2', 'h3'], ['bulletList', 'orderedList'], ['table', 'attachFiles', 'customBlocks'], ['undo', 'redo']]),
+                            WordEditor::article(ImageUpload::inEditor(RichEditor::make('body')->label('Introduction'), 'services/inline'), media: true),
                             Repeater::make('sections')->label('Additional sections')
                                 ->schema([
                                     TextInput::make('label')->placeholder('Small label, e.g. "Products covered"'),
                                     TextInput::make('heading')->required(),
-                                    ImageUpload::inEditor(RichEditor::make('html')->label('Content')->required(), 'services/inline')
-                                        ->toolbarButtons([['bold', 'italic', 'link'], ['h3'], ['bulletList', 'orderedList'], ['table', 'attachFiles', 'customBlocks'], ['undo', 'redo']]),
+                                    WordEditor::article(ImageUpload::inEditor(RichEditor::make('html')->label('Content')->required(), 'services/inline'), media: true),
                                 ])
                                 ->itemLabel(fn (array $state) => $state['heading'] ?? null)
                                 ->collapsed()->defaultItems(0),
@@ -94,8 +98,8 @@ class ServiceForm
                         Tab::make('Requirements')->icon('heroicon-o-clipboard-document-list')->schema([
                             Section::make('Why it is mandatory')->statePath('consequences')->compact()->schema([
                                 TextInput::make('title'),
-                                Textarea::make('text')->rows(2),
-                                Repeater::make('items')->schema([TextInput::make('title')->required(), Textarea::make('text')->rows(2)])
+                                WordEditor::body('text'),
+                                Repeater::make('items')->schema([TextInput::make('title')->required(), WordEditor::body('text')])
                                     ->columns(2)->defaultItems(0),
                             ]),
                             Repeater::make('documents')->label('Documents required')
@@ -117,7 +121,7 @@ class ServiceForm
                                 ->schema([
                                     TextInput::make('title')->required(),
                                     TextInput::make('duration')->placeholder('e.g. 3–5 days'),
-                                    Textarea::make('text')->rows(2)->columnSpanFull(),
+                                    WordEditor::body('text')->columnSpanFull(),
                                     IconPicker::make()->placeholder('Picked from the title')
                                         ->helperText('Optional. Left empty, the icon is picked from the title.'),
                                     ImageUpload::icon('iconImage', 'icons/services'),
@@ -133,7 +137,7 @@ class ServiceForm
                                 ->simple(TextInput::make('value')->required())->defaultItems(0),
                             Section::make('Expert tip')->statePath('tip')->compact()->collapsed()->schema([
                                 TextInput::make('title'),
-                                Textarea::make('text')->rows(2),
+                                WordEditor::body('text'),
                             ]),
                         ]),
                         Tab::make('Section titles')->icon('heroicon-o-bars-3-bottom-left')->schema([
@@ -150,11 +154,11 @@ class ServiceForm
                                 ]),
                             Section::make('Section intros')->description('A short paragraph shown under the section heading.')
                                 ->statePath('intros')->compact()->schema([
-                                    Textarea::make('documents')->rows(2),
-                                    Textarea::make('steps')->label('Process')->rows(2),
-                                    Textarea::make('timeline')->rows(2),
-                                    Textarea::make('costs')->rows(3),
-                                    Textarea::make('validity')->rows(2),
+                                    WordEditor::body('documents'),
+                                    WordEditor::body('steps')->label('Process'),
+                                    WordEditor::body('timeline'),
+                                    WordEditor::body('costs'),
+                                    WordEditor::body('validity'),
                                 ]),
                         ]),
                         Tab::make('FAQs & related')->icon('heroicon-o-question-mark-circle')->schema([

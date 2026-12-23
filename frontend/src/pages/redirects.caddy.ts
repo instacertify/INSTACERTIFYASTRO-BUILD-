@@ -7,7 +7,7 @@ import { getRedirects } from '../lib/content';
  */
 export const GET: APIRoute = async () => {
   const lines = (await getRedirects())
-    .filter((r) => r.from !== r.to && /^\/[\w\-./]*$/.test(r.from) && /^(\/|https?:\/\/)\S*$/.test(r.to))
+    .filter((r) => r.from !== r.to && /^\/[\w\-./]*$/.test(r.from) && /^(?:\/(?!\/)[^\s"'<>\\]*|https?:\/\/[^\s"'<>\\]+)$/.test(r.to))
     .filter((r) => r.status !== 200 || r.to.startsWith('/'))
     .map((r) =>
       r.status === 200

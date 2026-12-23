@@ -7,6 +7,7 @@ use App\Filament\Components\DiscoverFields;
 use App\Filament\Components\FaqRepeater;
 use App\Filament\Components\ImageUpload;
 use App\Filament\Components\SeoSection;
+use App\Filament\Components\WordEditor;
 use App\Filament\Resources\Categories\CategoryResource;
 use App\Filament\Resources\Posts\Pages\CreatePost;
 use App\Filament\Resources\Posts\Pages\EditPost;
@@ -117,7 +118,7 @@ class PostResource extends Resource
                             ->prefix(fn (Get $get) => 'instacertify.com/'.(Post::TYPES[$get('type') ?? 'blog'][1] ?? '').'/')
                             ->unique(ignoreRecord: true, modifyRuleUsing: fn ($rule, Get $get) => $rule->where('type', $get('type'))),
                         DiscoverFields::summary(),
-                        ImageUpload::inEditor(RichEditor::make('content')->required(), 'posts/inline')
+                        WordEditor::article(ImageUpload::inEditor(RichEditor::make('content')->required(), 'posts/inline'), media: true)
                             ->extraInputAttributes(['style' => 'min-height: 24rem']),
                         FaqRepeater::make(),
                     ]),

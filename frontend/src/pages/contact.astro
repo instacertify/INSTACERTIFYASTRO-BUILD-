@@ -43,13 +43,13 @@ const branchSchema = offices.filter((o) => o.type !== 'head').map((o) => ({
   description={page.seoDescription}
   jsonLd={[breadcrumbSchema(site.url, [{ label: 'Contact' }], 'contact'), ...branchSchema]}
 >
-  <section class="surface-tint">
+  <section class="page-hero border-b border-slate-200">
     <div class="container-page py-8 sm:py-12 lg:py-16">
       <div class="grid gap-10 lg:grid-cols-[1fr_1.25fr] lg:gap-14">
         <div>
           <Breadcrumbs items={[{ label: 'Contact' }]} />
-          <h1 class="mt-5 text-[2rem] leading-tight font-bold sm:text-[2.5rem]">{page.heading}</h1>
-          <p class="mt-4 text-lg text-slate-600">{page.intro}</p>
+          <h1 class="mt-5 page-title">{page.heading}</h1>
+          <p class="page-lead mt-4 text-slate-600">{page.intro}</p>
 
           <ul class="mt-8 space-y-3">
             {page.points.map((t) => (
@@ -93,7 +93,7 @@ const branchSchema = offices.filter((o) => o.type !== 'head').map((o) => ({
   {offices.length > 0 && (
     <section class="section-tight border-t border-slate-200" aria-labelledby="offices-h">
       <div class="container-page">
-        <h2 id="offices-h" class="text-2xl section-title sm:text-3xl">{page.officesHeading}</h2>
+        <h2 id="offices-h" class="page-h2 section-title">{page.officesHeading}</h2>
         <p class="mt-2 max-w-2xl text-slate-600">{page.officesIntro.replaceAll('{offices}', officeNames)}</p>
 
         <div class="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]" data-offices>
@@ -105,7 +105,7 @@ const branchSchema = offices.filter((o) => o.type !== 'head').map((o) => ({
                     <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700 group-data-[active=true]:bg-brand-700 group-data-[active=true]:text-white"><Icon name={o.type === 'lab' ? 'flask' : 'map-pin'} class="size-4" /></span>
                     {o.name}
                     {o.typeLabel && (
-                      <span class:list={['rounded-full px-2 py-0.5 text-xs font-semibold', o.type === 'head' ? 'bg-accent-50 text-accent-700' : 'bg-slate-100 text-slate-600']}>{o.typeLabel}</span>
+                      <span class:list={['rounded-full px-2 py-0.5 text-xs font-semibold', o.type === 'head' ? 'bg-brand-50 text-brand-700' : 'bg-slate-100 text-slate-600']}>{o.typeLabel}</span>
                     )}
                   </span>
                   <span class="mt-3 block text-sm leading-relaxed text-slate-700">{o.address}</span>
@@ -130,7 +130,6 @@ const branchSchema = offices.filter((o) => o.type !== 'head').map((o) => ({
             {offices.map((o, i) => (
               <iframe
                 title={`Map of the Instacertify ${o.name} office`}
-                src={i === 0 ? o.mapEmbed : undefined}
                 data-src={o.mapEmbed}
                 data-map={i}
                 class:list={['absolute inset-0 size-full border-0 transition-opacity duration-300', i === 0 ? 'opacity-100' : 'pointer-events-none opacity-0']}
@@ -140,7 +139,11 @@ const branchSchema = offices.filter((o) => o.type !== 'head').map((o) => ({
                 allowfullscreen
               ></iframe>
             ))}
-            <p data-map-label class="pointer-events-none absolute top-3 right-3 rounded-full bg-white/95 px-3 py-1 text-sm font-semibold text-slate-800 shadow">{offices[0].name}</p>
+            <button type="button" data-show-map class="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-slate-100 px-6 text-center">
+              <span class="text-base font-semibold text-slate-900">Show map</span>
+              <span class="max-w-xs text-sm text-slate-600">The map is loaded from Google only after you choose to show it.</span>
+            </button>
+            <p data-map-label class="pointer-events-none absolute top-3 right-3 z-20 rounded-full bg-white/95 px-3 py-1 text-sm font-semibold text-slate-800 shadow">{offices[0].name}</p>
           </div>
         </div>
       </div>
@@ -154,6 +157,8 @@ const branchSchema = offices.filter((o) => o.type !== 'head').map((o) => ({
     const cards = [...root.querySelectorAll<HTMLElement>('[data-office]')];
     const maps = [...root.querySelectorAll<HTMLIFrameElement>('[data-map]')];
     const label = root.querySelector<HTMLElement>('[data-map-label]');
+    const showMap = root.querySelector<HTMLButtonElement>('[data-show-map]');
+    let mapsOn = false;
 
     const show = (index: number) => {
       cards.forEach((card, i) => {
@@ -162,7 +167,7 @@ const branchSchema = offices.filter((o) => o.type !== 'head').map((o) => ({
       });
       maps.forEach((map, i) => {
         const active = i === index;
-        if (active && !map.getAttribute('src')) map.src = map.dataset.src!;
+        if (mapsOn && active && !map.getAttribute('src')) map.src = map.dataset.src!;
         map.classList.toggle('opacity-0', !active);
         map.classList.toggle('pointer-events-none', !active);
         map.classList.toggle('opacity-100', active);
@@ -170,6 +175,13 @@ const branchSchema = offices.filter((o) => o.type !== 'head').map((o) => ({
       });
       if (label) label.textContent = cards[index].dataset.city ?? '';
     };
+
+    showMap?.addEventListener('click', () => {
+      mapsOn = true;
+      showMap.hidden = true;
+      const current = cards.findIndex((card) => card.dataset.active === 'true');
+      show(current < 0 ? 0 : current);
+    });
 
     cards.forEach((card, i) => {
       card.addEventListener('mouseenter', () => show(i));

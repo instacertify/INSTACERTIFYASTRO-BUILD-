@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Model;
 
-#[Fillable(['email', 'status', 'source_page', 'ip', 'confirmed_at', 'unsubscribed_at'])]
+#[Fillable(['email', 'status', 'source_page', 'ip', 'consent_version', 'consented_at', 'confirmed_at', 'unsubscribed_at'])]
 #[Hidden(['ip'])]
 class Subscriber extends Model
 {
@@ -21,7 +21,7 @@ class Subscriber extends Model
 
     protected function casts(): array
     {
-        return ['confirmed_at' => 'datetime', 'unsubscribed_at' => 'datetime'];
+        return ['consented_at' => 'datetime', 'confirmed_at' => 'datetime', 'unsubscribed_at' => 'datetime'];
     }
 
     /** Only staff changes are audited: public sign-ups would leave emails in the log after the subscriber is deleted. */

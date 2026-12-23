@@ -86,7 +86,10 @@ export function startGlobe(root: HTMLElement) {
   const dark = root.dataset.tone === 'dark';
   const css = getComputedStyle(document.documentElement);
   const accent = css.getPropertyValue('--color-accent-400').trim() || '#f68a4e';
-  const deep = '34,81,117';
+  const brand = css.getPropertyValue('--color-brand-700').trim() || '#225175';
+  const deep = brand.startsWith('#') && brand.length === 7
+    ? `${parseInt(brand.slice(1, 3), 16)},${parseInt(brand.slice(3, 5), 16)},${parseInt(brand.slice(5, 7), 16)}`
+    : '34,81,117';
   const glint = dark ? LIGHT : deep;
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const projection = geoOrthographic().clipAngle(90).precision(0.4);

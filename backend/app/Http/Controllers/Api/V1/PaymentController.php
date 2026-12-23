@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StorePaymentRequest;
 use App\Models\Payment;
 use App\Support\PaymentSettings;
+use App\Support\Privacy;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -21,10 +22,12 @@ class PaymentController extends Controller
         }
         $settings = PaymentSettings::settings();
         $payment = Payment::create([
-            ...Arr::except($request->validated(), ['website', 'amount']),
+            ...Arr::except($request->validated(), ['website', 'amount', 'consent']),
             'gateway' => $settings['gateway'],
             'currency' => $settings['currency'],
             'amount' => (int) round((float) $request->validated('amount') * 100),
+            'consent_version' => Privacy::version(),
+            'consented_at' => now(),
         ]);
 
         try {

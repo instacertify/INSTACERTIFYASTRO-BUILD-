@@ -42,7 +42,7 @@ class SubscriberResource extends Resource
             ->recordActions([
                 Action::make('unsubscribe')->icon('heroicon-o-no-symbol')->color('gray')->requiresConfirmation()
                     ->visible(fn (Subscriber $record) => $record->status !== 'unsubscribed')
-                    ->action(fn (Subscriber $record) => $record->update(['status' => 'unsubscribed', 'unsubscribed_at' => now()])),
+                    ->action(fn (Subscriber $record) => $record->update(['status' => 'unsubscribed', 'unsubscribed_at' => now(), 'ip' => null])),
                 DeleteAction::make(),
             ])
             ->toolbarActions([BulkActionGroup::make([DeleteBulkAction::make()])]);

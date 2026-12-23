@@ -59,8 +59,16 @@
   --color-cta: #bf5519;
   --color-cta-hover: #a3470f;
 
-  /* Light blue section background (see surface-tint). */
-  --color-tint: #eaf1f6;
+  /* Professional text scheme: navy headings, slate body, captions dark enough for WCAG AA. */
+  --color-heading: #225175;
+  --color-body: #334155;
+  --color-muted: #475569;
+  --color-slate-400: #64748b;
+  --color-slate-500: #475569;
+  --color-slate-600: #475569;
+
+  /* Warm paper section background, matching the homepage bands. */
+  --color-tint: #f6f4ef;
 
   --container-page: 76rem;
 }
@@ -71,10 +79,15 @@
     scrollbar-gutter: stable;
     scroll-behavior: smooth;
     scroll-padding-top: 5rem;
+    scroll-padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
+    @media (width >= 64rem) {
+      scroll-padding-bottom: 0;
+    }
   }
 
   body {
-    @apply bg-white text-slate-700 antialiased;
+    @apply bg-white antialiased;
+    color: var(--color-body);
     font-feature-settings: "cv11", "ss01";
     overflow-wrap: break-word;
   }
@@ -93,7 +106,8 @@
     @apply text-slate-900 text-balance;
   }
   h1, h2 {
-    @apply text-brand-700 tracking-[-0.02em];
+    color: var(--color-heading);
+    @apply tracking-[-0.02em];
   }
   h3, h4 {
     @apply tracking-tight;
@@ -152,12 +166,61 @@
 
 /* Context line above a page title (category, department, group). Plain text, not a badge. */
 @utility eyebrow {
-  @apply text-sm font-semibold text-brand-700;
+  @apply text-sm font-semibold;
+  color: var(--color-heading);
 }
 
 /* Section heading (H2): the largest text after the page title; size and weight set it apart, not decoration. */
 @utility section-title {
   @apply font-bold;
+}
+
+/* Homepage display scale, shared by every page title. */
+@utility page-title {
+  font-size: 2.125rem;
+  line-height: 1.12;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+  @media (width >= 40rem) {
+    font-size: 2.625rem;
+  }
+  @media (width >= 64rem) {
+    font-size: 3rem;
+  }
+}
+
+@utility page-h2 {
+  font-size: 1.375rem;
+  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  @media (width >= 40rem) {
+    font-size: 1.75rem;
+    line-height: 1.22;
+  }
+  @media (width >= 64rem) {
+    font-size: 1.875rem;
+    line-height: 1.2;
+  }
+}
+
+@utility page-lead {
+  font-size: 1rem;
+  line-height: 1.65;
+  text-wrap: pretty;
+  @media (width >= 40rem) {
+    font-size: 1.125rem;
+  }
+}
+
+/* Soft wash used on the homepage hero and other light page heroes. */
+@utility page-hero {
+  background:
+    radial-gradient(ellipse 58% 70% at 86% 18%, color-mix(in srgb, var(--color-brand-500) 10%, transparent), transparent 58%),
+    radial-gradient(ellipse 42% 50% at 6% 88%, color-mix(in srgb, var(--color-accent-500) 8%, transparent), transparent 52%),
+    linear-gradient(180deg, #f6fafc 0%, #ffffff 58%, #fff8f3 100%);
 }
 
 @utility section {
@@ -174,10 +237,10 @@
   contain-intrinsic-size: auto 40rem;
 }
 
-/* Light blue section background that deepens towards the right edge. */
+/* Warm paper band used between homepage sections and on other pages. */
 @utility surface-tint {
   background-color: var(--color-tint);
-  background-image: linear-gradient(90deg, transparent 40%, rgb(34 81 117 / 0.08));
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.7), transparent 34%);
 }
 
 /* Home sections can be switched off in the admin, so two tinted ones can end up next to each other. */
@@ -217,6 +280,7 @@
 
 @utility card {
   @apply rounded-2xl border border-slate-200 bg-white;
+  box-shadow: 0 12px 28px -24px color-mix(in srgb, var(--color-brand-700) 40%, transparent);
 }
 @utility card-hover {
   @apply card transition-colors hover:border-brand-300;
@@ -231,7 +295,7 @@
 }
 
 @utility field {
-  @apply block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3.5 text-base text-slate-900 placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none aria-invalid:border-red-500;
+  @apply block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3.5 text-base text-slate-900 placeholder:text-slate-500 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none aria-invalid:border-red-500;
 }
 @utility label {
   @apply mb-1.5 block text-sm font-medium text-slate-800;
@@ -240,6 +304,7 @@
 /* One section of a long page (service pages): a plain panel, never nested inside another card. */
 @utility content-card {
   @apply scroll-mt-36 rounded-2xl border border-slate-200 bg-white p-5 sm:p-7;
+  box-shadow: 0 12px 28px -24px color-mix(in srgb, var(--color-brand-700) 40%, transparent);
 }
 /* Heading at the top of a content card. */
 @utility card-title {
@@ -264,7 +329,8 @@
     @apply mt-7 mb-2.5 scroll-mt-36 text-lg leading-snug font-bold text-slate-900 lg:text-xl first:mt-0;
   }
   & :where(h4) {
-    @apply mt-7 mb-2 text-[1.0625rem] leading-snug font-bold text-brand-700 lg:text-lg;
+    @apply mt-7 mb-2 text-[1.0625rem] leading-snug font-bold lg:text-lg;
+    color: var(--color-heading);
   }
   & :where(h5) {
     @apply mt-6 mb-2 text-base leading-snug font-bold text-slate-800;
@@ -301,7 +367,8 @@
     @apply mb-1;
   }
   & :where(a) {
-    @apply font-medium text-brand-700 underline decoration-brand-300 underline-offset-2 hover:decoration-brand-700;
+    @apply font-medium underline decoration-brand-300 underline-offset-2 hover:decoration-brand-700;
+    color: var(--color-heading);
   }
   & :where(strong) {
     @apply font-semibold text-slate-900;
@@ -313,7 +380,7 @@
     @apply my-6 h-auto max-w-full rounded-xl;
   }
   & :where(figcaption) {
-    @apply -mt-3 mb-6 text-center text-sm text-slate-500;
+    @apply -mt-3 mb-6 text-center text-sm text-slate-600;
   }
   & :where(table) {
     @apply my-6 block w-full overflow-x-auto rounded-xl border border-slate-200 text-left text-sm md:table;
@@ -366,5 +433,31 @@
     display: block;
     clear: both;
   }
+}
+
+/* Word-editor copy inside an existing paragraph slot. */
+.rich-copy :where(p) {
+  margin: 0;
+}
+.rich-copy :where(p + p) {
+  margin-top: 0.75em;
+}
+.rich-copy :where(ul, ol) {
+  margin-top: 0.5em;
+  padding-left: 1.25rem;
+}
+.rich-copy :where(ul) {
+  list-style: disc;
+}
+.rich-copy :where(ol) {
+  list-style: decimal;
+}
+.rich-copy :where(a) {
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.rich-copy :where(strong) {
+  font-weight: 600;
 }
 
