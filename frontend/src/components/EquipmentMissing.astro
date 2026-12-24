@@ -1,0 +1,21 @@
+---
+interface Props {
+  hidden?: boolean;
+  title?: string;
+  copy?: string;
+  button?: string;
+}
+
+const {
+  hidden = false,
+  title = 'Seems like we missed what you require.',
+  copy = 'Tell us about your equipment requirement. Our team will ensure the availability.',
+  button = 'Tell us your requirement',
+} = Astro.props;
+---
+
+<div class="eq-missing" data-eq-missing hidden={hidden}>
+  <p class="eq-missing-title">{title}</p>
+  <p>{copy}</p>
+  <button type="button" class="btn-primary" data-eq-quote>{button}</button>
+</div>

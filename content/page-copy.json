@@ -16,7 +16,7 @@
     "seoTitle": "All Certification, Testing & Compliance Services | Instacertify",
     "seoDescription": "Browse {count}+ product certifications, lab testing services and Indian business registrations — BIS, WPC, CE, FCC, EPR, FSSAI and more.",
     "heading": "Every certification & compliance service, in one place",
-    "intro": "{count} services across certification, testing, registrations and quality assurance. Search or filter to find yours.",
+    "intro": "{count} services across testing, inspection, certification, registrations and quality solutions. Search or filter to find yours.",
     "searchPlaceholder": "Try “BIS”, “EPR”, “wireless” or “FSSAI”",
     "allFilter": "All",
     "browseCategory": "Browse category →",
@@ -90,7 +90,7 @@
     "seoTitle": "Indian standards library – BIS ISI, CRS & BEE product list | Instacertify",
     "heading": "Standards library",
     "intro": "Check if your product needs BIS or BEE certification in India. See since when it is mandatory, the BIS fee and the testing cost.",
-    "searchPlaceholder": "Search by product or IS number, e.g. “helmet” or “IS 13252”"
+    "searchPlaceholder": "Search by product, IS number or HSN, e.g. “helmet” or “8504”"
   },
   "careers": {
     "seoTitleOpen": "Careers at Instacertify – {count} Open {positions}",

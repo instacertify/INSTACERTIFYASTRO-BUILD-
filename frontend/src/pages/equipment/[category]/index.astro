@@ -1,0 +1,319 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import Breadcrumbs from '../../../components/Breadcrumbs.astro';
+import EquipmentMissing from '../../../components/EquipmentMissing.astro';
+import EquipmentQuoteDialog from '../../../components/EquipmentQuoteDialog.astro';
+import EquipmentQuoteForm from '../../../components/EquipmentQuoteForm.astro';
+import EquipmentShowcase from '../../../components/EquipmentShowcase.astro';
+import { getEquipment, getEquipmentCategory, getSite } from '../../../lib/content';
+import { breadcrumbSchema } from '../../../lib/breadcrumbs';
+import heroLab from '../../../assets/home/hero-lab.jpg';
+import '../../../styles/equipment.css';
+
+export async function getStaticPaths() {
+  const catalogue = await getEquipment();
+  return (catalogue?.categories ?? []).map((category) => ({ params: { category: category.slug } }));
+}
+
+const { category: slug } = Astro.params;
+const [site, catalogue, category] = await Promise.all([getSite(), getEquipment(), getEquipmentCategory(slug!)]);
+if (!catalogue || !category) return Astro.rewrite('/404');
+
+const instruments = catalogue.instruments.filter((item) => item.category?.slug === category.slug);
+const featured = instruments.filter((item) => item.featured).slice(0, 6);
+const otherCategories = catalogue.categories.filter((item) => item.slug !== category.slug);
+const trail = [{ label: 'Equipment', href: '/equipment' }, { label: category.name }];
+const unique = (values: (string | null | undefined)[]) => [...new Set(values.filter((value): value is string => Boolean(value)))].sort((a, b) => a.localeCompare(b));
+const brands = unique(instruments.map((item) => item.brand));
+const applications = unique(instruments.flatMap((item) => item.applications ?? []));
+const industryTags = (item: { industries?: string[]; industry?: string | null }) => item.industries?.length ? item.industries : item.industry ? [item.industry] : [];
+const industriesInCategory = unique(instruments.flatMap((item) => industryTags(item)));
+const types = unique(instruments.map((item) => item.productType));
+const ranges = unique(instruments.map((item) => item.measurementRange));
+const standards = unique(instruments.flatMap((item) => item.standards ?? []));
+const availability = unique(instruments.map((item) => item.availability));
+const subcategories = unique(instruments.map((item) => item.subcategory));
+const heroImage = category.image || instruments.find((item) => item.image)?.image || heroLab.src;
+const heroAlt = category.imageAlt || category.name;
+const page = catalogue.page;
+const industries = catalogue.industries?.length ? catalogue.industries : ['Electronics', 'Automotive', 'Construction', 'Chemicals', 'Plastics and Polymers', 'Manufacturing', 'Research and Development', 'Testing Laboratories', 'Electrical Equipment', 'Consumer Products'];
+const reasons = page?.why?.length ? page.why : [
+  { title: 'Global Manufacturer Network', text: 'We identify suitable instruments through domestic and international supplier networks.' },
+  { title: 'Multiple Product Categories', text: 'Testing, measurement, calibration and laboratory equipment can be sourced in one place.' },
+  { title: 'Technical Product Assistance', text: 'Share the application and we will help narrow the instrument options.' },
+  { title: 'Competitive Sourcing', text: 'Quotations are prepared against the requirement, without a public price list.' },
+  { title: 'Import and Delivery Coordination', text: 'Where feasible we coordinate import, direct shipment or dropshipping.' },
+  { title: 'Customer Support', text: 'The same team stays with the enquiry from requirement to quotation.' },
+];
+const calibrations = unique(instruments.map((item) => item.calibrationStatus));
+---
+
+<Layout
+  title={category.seo?.title || `${category.name} Instruments | Instacertify`}
+  description={category.seo?.description || category.summary || `${category.name} instruments available on request.`}
+  image={category.image || instruments[0]?.image || undefined}
+  jsonLd={[
+    breadcrumbSchema(site.url, trail, `equipment/${category.slug}`),
+    ...(instruments.length ? [{
+      '@context': 'https://schema.org',
+      '@type': 'ItemList',
+      name: `${category.name} instruments`,
+      itemListElement: instruments.map((item, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        url: `${site.url}${item.url}`,
+        name: item.name,
+      })),
+    }] : []),
+  ]}
+>
+  <section class="eq-hero">
+    <div class="container-page eq-hero-grid py-10 sm:py-14">
+      <div>
+        <Breadcrumbs items={trail} />
+        <p class="eq-kicker">{page?.kicker || 'Instacertify Equipment'}</p>
+        <h1>{category.name}</h1>
+        <p class="eq-lead">{category.intro || category.summary}</p>
+        <div class="eq-actions">
+          <a class="btn-primary" href="#instruments">Explore Instruments</a>
+          <button type="button" class="btn-ghost" data-eq-quote>Request a Quote</button>
+        </div>
+      </div>
+      <img src={heroImage} alt={heroAlt} />
+    </div>
+  </section>
+
+  <section class="eq-section">
+    <div class="container-page">
+      <h2>{page?.searchHeading || 'Search instruments'}</h2>
+      <p class="eq-copy">Search by instrument name, brand, model number or application in {category.name}.</p>
+      <form class="eq-search" data-eq-category-search>
+        <input type="search" name="q" placeholder={`Search ${category.name}`} data-eq-filter="q" />
+        <button class="btn-primary" type="submit">Search</button>
+      </form>
+    </div>
+  </section>
+
+  <EquipmentShowcase
+    heading="Featured instruments"
+    intro={`Featured instruments in ${category.name}. Request a quotation for pricing.`}
+    items={featured}
+    showFeatured
+  />
+
+  <section class="eq-section" id="instruments">
+    <div class="container-page">
+      <h2>{category.name} instruments</h2>
+      <p class="eq-copy">Published instruments in this category. Pricing is provided on request.</p>
+    </div>
+    <div class="container-page" style="margin-top:1.5rem;">
+      <p class="eq-copy" data-eq-count>{instruments.length} instrument{instruments.length === 1 ? '' : 's'}</p>
+      {instruments.length === 0 ? (
+        <EquipmentMissing title={page?.missingTitle} copy={page?.missingCopy} button={page?.missingButton} />
+      ) : (
+    <div class="eq-layout">
+      <aside class="eq-filters">
+        <strong>Filter</strong>
+        {brands.length > 0 && (
+          <label>Brand
+            <select data-eq-filter="brand"><option value="">All brands</option>{brands.map((brand) => <option>{brand}</option>)}</select>
+          </label>
+        )}
+        {subcategories.length > 0 && (
+          <label>Subcategory
+            <select data-eq-filter="subcategory"><option value="">All subcategories</option>{subcategories.map((item) => <option>{item}</option>)}</select>
+          </label>
+        )}
+        {types.length > 0 && (
+          <label>Product type
+            <select data-eq-filter="type"><option value="">All types</option>{types.map((item) => <option>{item}</option>)}</select>
+          </label>
+        )}
+        {ranges.length > 0 && (
+          <label>Measurement range
+            <select data-eq-filter="range"><option value="">All ranges</option>{ranges.map((item) => <option>{item}</option>)}</select>
+          </label>
+        )}
+        {applications.length > 0 && (
+          <label>Application
+            <select data-eq-filter="application"><option value="">All applications</option>{applications.map((item) => <option>{item}</option>)}</select>
+          </label>
+        )}
+        {industriesInCategory.length > 0 && (
+          <label>Industry
+            <select data-eq-filter="industry"><option value="">All industries</option>{industriesInCategory.map((item) => <option>{item}</option>)}</select>
+          </label>
+        )}
+        {standards.length > 0 && (
+          <label>Applicable standard
+            <select data-eq-filter="standard"><option value="">All standards</option>{standards.map((item) => <option>{item}</option>)}</select>
+          </label>
+        )}
+        {availability.length > 0 && (
+          <label>Availability
+            <select data-eq-filter="availability"><option value="">All availability</option>{availability.map((item) => <option>{item}</option>)}</select>
+          </label>
+        )}
+        {calibrations.length > 0 && (
+          <label>Calibration
+            <select data-eq-filter="calibration"><option value="">All calibration</option>{calibrations.map((item) => <option>{item}</option>)}</select>
+          </label>
+        )}
+        <label>Sort
+          <select data-eq-filter="sort">
+            <option value="name">Name</option>
+            <option value="brand">Brand</option>
+            <option value="model">Model</option>
+          </select>
+        </label>
+      </aside>
+      <div>
+          <div class="eq-grid products" data-eq-list>
+            {instruments.map((item) => (
+              <article
+                class="eq-card"
+                data-eq-item
+                data-name={item.name}
+                data-brand={item.brand ?? ''}
+                data-model={item.modelNumber ?? ''}
+                data-application={(item.applications ?? []).join('|')}
+                data-range={item.measurementRange ?? ''}
+                data-industry={industryTags(item).join('|')}
+                data-standard={(item.standards ?? []).join('|')}
+                data-type={item.productType ?? ''}
+                data-availability={item.availability ?? ''}
+                data-calibration={item.calibrationStatus ?? ''}
+                data-subcategory={item.subcategory ?? ''}
+                data-search={[item.name, item.brand, item.modelNumber, item.summary, item.category?.name, item.productType, item.subcategory, item.calibrationStatus, item.calibrationSource, ...industryTags(item), ...(item.applications ?? []), ...(item.standards ?? [])].filter(Boolean).join(' ')}
+              >
+                {item.image ? <img src={item.image} alt={item.imageAlt} /> : <div class="eq-ph">{item.name.slice(0, 1)}</div>}
+                <div class="eq-card-body">
+                  <p class="eq-meta">{[item.brand, item.modelNumber, item.productType, ...industryTags(item)].filter(Boolean).join(' · ')}</p>
+                  <h3>{item.name}</h3>
+                  {item.featured && <p class="eq-featured">Featured</p>}
+                  {item.calibrationStatus && (
+                    <p class="eq-note">{item.calibrationStatus}{item.calibrationSource ? ` · ${item.calibrationSource}` : ''}</p>
+                  )}
+                  <p>{item.summary}</p>
+                  {item.specifications?.length > 0 && (
+                    <ul class="eq-specs">{item.specifications.slice(0, 3).map((spec) => <li>{spec.parameter}: {spec.value}</li>)}</ul>
+                  )}
+                  <p class="eq-note">Request Pricing</p>
+                </div>
+                <div class="eq-card-actions">
+                  <a class="btn-ghost" href={item.url}>View Details</a>
+                  <button
+                    type="button"
+                    class="btn-primary"
+                    data-eq-quote
+                    data-product={item.name}
+                    data-model={item.modelNumber ?? ''}
+                    data-category={item.category?.slug ?? ''}
+                    data-instrument={item.slug}
+                  >Request Quote</button>
+                </div>
+              </article>
+            ))}
+          </div>
+          <EquipmentMissing hidden title={page?.missingTitle} copy={page?.missingCopy} button={page?.missingButton} />
+      </div>
+    </div>
+      )}
+    </div>
+  </section>
+
+  <section class="eq-section" id="categories">
+    <div class="container-page">
+      <h2>Browse by category</h2>
+      <p class="eq-copy">All categories are listed here. Open a category to see published instruments and request pricing.</p>
+      <div class="eq-grid cats">
+        {otherCategories.map((item) => (
+          <a class="eq-card" href={item.url}>
+            {item.image ? <img src={item.image} alt={item.imageAlt || item.name} /> : <div class="eq-ph">{item.name.slice(0, 1)}</div>}
+            <div class="eq-card-body">
+              <h3>{item.name}</h3>
+              <p>{item.summary}</p>
+            </div>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="eq-section">
+    <div class="container-page">
+      <h2>{page?.industriesHeading || 'Industries we serve'}</h2>
+      <div class="eq-pills">{industries.map((name) => <span>{name}</span>)}</div>
+    </div>
+  </section>
+
+  <section class="eq-section">
+    <div class="container-page">
+      <h2>{page?.partnerHeading || 'Your Global Partner for Testing Instruments'}</h2>
+      <p class="eq-copy">{page?.partnerCopy || 'Instacertify helps customers identify and source suitable testing instruments through domestic and international supplier networks. Instruments may be imported, shipped directly or dropshipped wherever feasible. This catalogue is for quotation, not online checkout.'}</p>
+    </div>
+  </section>
+
+  <section class="eq-section">
+    <div class="container-page">
+      <h2>{page?.whyHeading || 'Why choose Instacertify'}</h2>
+      <div class="eq-grid cats">
+        {reasons.map((item) => (
+          <article class="eq-card"><div class="eq-card-body"><h3>{item.title}</h3><p>{item.text}</p></div></article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="eq-section" id="quote">
+    <div class="container-page">
+      <h2>{page?.quoteHeading || 'Looking for the Right Testing Instrument?'}</h2>
+      <p class="eq-copy">{page?.quoteCopy || 'Submit your requirement and we will prepare a quotation. Public prices are not shown.'}</p>
+      <div class="eq-form-wrap">
+        <EquipmentQuoteForm id="equipment-category-quote" />
+      </div>
+    </div>
+  </section>
+  <EquipmentQuoteDialog />
+</Layout>
+
+<script>
+  const list = document.querySelector('[data-eq-list]');
+  const count = document.querySelector('[data-eq-count]');
+  const missing = document.querySelector<HTMLElement>('[data-eq-missing]');
+  const filters = [...document.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[data-eq-filter]')];
+  const searchForm = document.querySelector<HTMLFormElement>('[data-eq-category-search]');
+  const value = (key: string) => (document.querySelector(`[data-eq-filter="${key}"]`) as HTMLInputElement | HTMLSelectElement | null)?.value.trim().toLowerCase() ?? '';
+  const apply = () => {
+    if (!list) return;
+    const items = [...list.querySelectorAll<HTMLElement>('[data-eq-item]')];
+    const q = value('q');
+    const sort = value('sort') || 'name';
+    items.sort((a, b) => (a.dataset[sort] || '').localeCompare(b.dataset[sort] || ''));
+    items.forEach((item) => list.append(item));
+    let shown = 0;
+    for (const item of items) {
+      const hay = (item.dataset.search || '').toLowerCase();
+      const ok = (!q || hay.includes(q))
+        && (!value('brand') || (item.dataset.brand || '').toLowerCase() === value('brand'))
+        && (!value('application') || (item.dataset.application || '').toLowerCase().split('|').includes(value('application')))
+        && (!value('range') || (item.dataset.range || '').toLowerCase() === value('range'))
+        && (!value('industry') || (item.dataset.industry || '').toLowerCase().split('|').includes(value('industry')))
+        && (!value('standard') || (item.dataset.standard || '').toLowerCase().split('|').includes(value('standard')))
+        && (!value('type') || (item.dataset.type || '').toLowerCase() === value('type'))
+        && (!value('availability') || (item.dataset.availability || '').toLowerCase() === value('availability'))
+        && (!value('calibration') || (item.dataset.calibration || '').toLowerCase() === value('calibration'))
+        && (!value('subcategory') || (item.dataset.subcategory || '').toLowerCase() === value('subcategory'));
+      item.hidden = !ok;
+      if (ok) shown++;
+    }
+    if (count) count.textContent = `${shown} instrument${shown === 1 ? '' : 's'}`;
+    if (missing) missing.hidden = shown > 0;
+  };
+  filters.forEach((field) => field.addEventListener('input', apply));
+  searchForm?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    apply();
+    document.querySelector('#instruments')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+</script>

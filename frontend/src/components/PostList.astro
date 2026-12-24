@@ -1,7 +1,7 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import Breadcrumbs from './Breadcrumbs.astro';
-import Icon from './Icon.astro';
+import SearchBox from './SearchBox.astro';
 import PostCard from './PostCard.astro';
 import Pagination from './Pagination.astro';
 import CtaBand from './CtaBand.astro';
@@ -59,19 +59,14 @@ const jsonLd = [
       <p class="page-lead mt-4 max-w-2xl text-slate-600">{meta.blurb}</p>
 
       <div class="mt-7 flex max-w-3xl flex-col gap-2 sm:flex-row sm:gap-3">
-        <div class="relative min-w-0 flex-1">
-          <label for="post-search" class="sr-only">Search {meta.plural.toLowerCase()}</label>
-          <Icon name="search" class="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-slate-400" />
-          <input
-            id="post-search"
-            type="search"
-            placeholder={current ? `Search ${current.name}` : `Search ${meta.plural.toLowerCase()}`}
-            autocomplete="off"
-            data-index={`/${meta.listPath}/search.json`}
-            data-category={current?.slug ?? ''}
-            class="field h-12 pl-11 text-base"
-          />
-        </div>
+        <SearchBox
+          id="post-search"
+          label={`Search ${meta.plural.toLowerCase()}`}
+          placeholder={current ? `Search ${current.name}` : `Search ${meta.plural.toLowerCase()}`}
+          index={`/${meta.listPath}/search.json`}
+          category={current?.slug ?? ''}
+          class="min-w-0 flex-1"
+        />
         {industries.length > 1 && (
           <div class="sm:w-64 sm:shrink-0">
             <label for="post-industry" class="sr-only">Filter by industry</label>
@@ -145,6 +140,8 @@ const jsonLd = [
 </Layout>
 
 <script>
+  import { listingMatch } from '../lib/siteSearch';
+
   type Entry = { t: string; u: string; e: string; c: string; s: string; d: string; k?: string[]; w?: string; i?: string };
   const BATCH = 24;
 
@@ -219,8 +216,7 @@ const jsonLd = [
       }
       history.replaceState(null, '', url);
 
-      const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-      if (!words.length && !cert && !work) {
+      if (!query && !cert && !work) {
         results.hidden = true;
         listing.hidden = false;
         return;
@@ -232,7 +228,7 @@ const jsonLd = [
         (!scope || e.s === scope) &&
         (!cert || !!e.k?.includes(cert)) &&
         (!work || e.w === work) &&
-        words.every((w) => `${e.t} ${e.e} ${e.c}`.toLowerCase().includes(w)));
+        listingMatch(`${e.t} ${e.e} ${e.c}`, query));
       list.replaceChildren();
       shown = 0;
       showMore();
@@ -268,6 +264,7 @@ const jsonLd = [
       if (preset && [...f.options].some((o) => o.value === preset)) f.value = preset;
     });
     input.value = params.get('q') ?? '';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
     if (input.value || filters.some((f) => f.value)) run();
   }
 </script>

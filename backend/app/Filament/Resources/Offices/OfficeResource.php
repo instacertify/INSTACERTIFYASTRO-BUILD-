@@ -26,6 +26,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ToggleColumn;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\HtmlString;
 use UnitEnum;
@@ -65,8 +66,8 @@ class OfficeResource extends Resource
                     Section::make('Location')->columns(2)->schema([
                         TextInput::make('name')->label('Office name')->required()->maxLength(80)->placeholder('Delhi NCR')
                             ->helperText('Shown as the card title on the contact page, usually the city or region.'),
-                        Select::make('type')->options(Office::TYPES)->default('branch')->required()->selectablePlaceholder(false)
-                            ->helperText('Making this the head office turns the previous head office into a branch.'),
+                        Select::make('type')->label('Office space category')->options(Office::typeOptions())->default('branch')->required()->selectablePlaceholder(false)
+                            ->helperText('Corporate office is the main office on the contact page. Making this the corporate office turns the previous corporate office into the registered office.'),
                         Textarea::make('street')->label('Street address')->rows(2)->required()->columnSpanFull()->live(onBlur: true)
                             ->placeholder('A-34, Sector 63 A')
                             ->helperText('Building, street and area. City, state and PIN code go in the fields below.'),
@@ -117,7 +118,7 @@ class OfficeResource extends Resource
             ->columns([
                 TextColumn::make('name')->label('Office')->searchable()->weight('semibold')
                     ->description(fn (Office $record) => $record->contact_person),
-                TextColumn::make('type')->badge()
+                TextColumn::make('type')->label('Category')->badge()
                     ->formatStateUsing(fn (string $state) => Office::TYPES[$state] ?? $state)
                     ->color(fn (string $state) => Office::TYPE_COLORS[$state] ?? 'gray'),
                 TextColumn::make('street')->label('Address')->wrap()->searchable(['street', 'city', 'region', 'postal_code'])
@@ -127,6 +128,9 @@ class OfficeResource extends Resource
                     ->state(fn (Office $record) => MapEmbed::src($record->map) ? 'Embedded' : 'From address')
                     ->color(fn (string $state) => $state === 'Embedded' ? 'success' : 'gray'),
                 ToggleColumn::make('is_published')->label('On website'),
+            ])
+            ->filters([
+                SelectFilter::make('type')->label('Office space category')->options(Office::TYPES),
             ])
             ->recordActions([
                 Action::make('directions')->label('Map')->icon('heroicon-o-map')->color('gray')

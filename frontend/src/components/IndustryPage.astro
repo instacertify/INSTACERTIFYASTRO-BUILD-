@@ -40,7 +40,7 @@ const PER_PAGE = 6;
 <Layout
   title={customTitle ?? `${fullTitle.length <= 60 ? fullTitle : `${industry.name} Certification in India`} | Instacertify`}
   description={seo.description ?? `${industry.summary} ${industry.highlights.join(', ')}.`}
-  image={seo.image ?? industry.image ?? undefined}
+  image={seo.image ?? photo?.src ?? undefined}
   canonical={seo.canonical ?? `/industries/${industry.slug}`}
   seo={seo}
   jsonLd={[breadcrumbSchema(site.url, trail, `industries/${industry.slug}`)]}

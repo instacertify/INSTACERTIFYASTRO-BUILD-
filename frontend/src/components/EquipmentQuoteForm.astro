@@ -1,0 +1,81 @@
+---
+import ConsentText from './ConsentText.astro';
+import { getContactBoxes } from '../lib/content';
+
+interface Props {
+  id: string;
+  productName?: string | null;
+  modelNumber?: string | null;
+  categorySlug?: string | null;
+  instrumentSlug?: string | null;
+  compact?: boolean;
+}
+
+const { id, productName, modelNumber, categorySlug, instrumentSlug, compact = false } = Astro.props;
+const boxes = await getContactBoxes();
+---
+
+<form class="eq-form two" data-equipment-form id={id} novalidate>
+  <input type="text" name="website" tabindex="-1" autocomplete="off" hidden />
+  <input type="hidden" name="category_slug" value={categorySlug ?? ''} data-eq-category />
+  <input type="hidden" name="instrument_slug" value={instrumentSlug ?? ''} data-eq-instrument />
+  {compact ? (
+    <>
+      <input type="hidden" name="product_name" value={productName ?? ''} data-eq-product />
+      <input type="hidden" name="model_number" value={modelNumber ?? ''} data-eq-model />
+    </>
+  ) : (
+    <>
+      <label>Product name
+        <input name="product_name" value={productName ?? ''} readonly={Boolean(productName)} data-eq-product />
+      </label>
+      <label>Product model
+        <input name="model_number" value={modelNumber ?? ''} readonly={Boolean(modelNumber)} data-eq-model />
+      </label>
+    </>
+  )}
+  <label>Full name *
+    <input name="name" required minlength="2" autocomplete="name" />
+  </label>
+  <label>Company name
+    <input name="company" autocomplete="organization" />
+  </label>
+  <label>Business email
+    <input name="email" type="email" autocomplete="email" />
+  </label>
+  <label>Contact number
+    <input name="phone" type="tel" autocomplete="tel" />
+  </label>
+  <label>Country
+    <input name="country" value="India" autocomplete="country-name" />
+  </label>
+  {!compact && (
+    <label>Delivery location
+      <input name="delivery_location" />
+    </label>
+  )}
+  <label class:list={[!compact && 'full']}>Required quantity
+    <input name="quantity" />
+  </label>
+  <label class="full">Technical requirements
+    <textarea name="requirements" rows={compact ? 3 : 4}></textarea>
+  </label>
+  {!compact && (
+    <label class="full">Attachment (optional)
+      <input name="attachment" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx" />
+    </label>
+  )}
+  <label class="full eq-consent">
+    <input name="consent" type="checkbox" required />
+    <ConsentText text={boxes.form.consent} />
+  </label>
+  <p class="eq-note full" data-equipment-error hidden></p>
+  <div class="eq-success full" data-equipment-success hidden></div>
+  <div class="full">
+    <button class="btn-primary" type="submit">Request a Quote</button>
+  </div>
+</form>
+
+<script>
+  import '../scripts/equipment-enquiry';
+</script>

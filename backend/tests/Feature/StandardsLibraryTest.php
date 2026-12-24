@@ -8,6 +8,7 @@ use App\Models\Redirect;
 use App\Models\Standard;
 use App\Models\StandardCategory;
 use App\Models\User;
+use App\Support\Standards\LibraryFiles;
 use App\Support\Standards\LibraryImporter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -28,6 +29,7 @@ class StandardsLibraryTest extends TestCase
     {
         parent::setUp();
         $this->travelTo('2026-10-08 10:00:00');
+        LibraryFiles::discardUploads();
 
         $isi = StandardCategory::create(['title' => 'Mandatory BIS Standard', 'slug' => 'mandatory-bis-standard']);
         $crs = StandardCategory::create(['title' => 'Mandatory CRS Standards', 'slug' => 'mandatory-crs-standards']);
@@ -90,10 +92,12 @@ class StandardsLibraryTest extends TestCase
             $grill->regulation_status, $grill->mandatory_since, $grill->products[0]['test_min'], $grill->products[0]['test_max'], $grill->products[0]['labs'],
         ]);
         $this->assertSame('₹17.30 per piece for the first 1,500; ₹10.40 per piece thereafter', $grill->products[0]['unit_fee']);
+        $this->assertSame('85166000', $grill->products[0]['hsn']);
 
         $flag = Standard::where('is_keys', ' 1 ')->sole();
         $this->assertSame('voluntary-bis-standards', $flag->category->slug);
         $this->assertSame('voluntary', $flag->regulation_status);
+        $this->assertSame('63062990', $flag->products[0]['hsn']);
         $this->assertStringContainsString('National Flag of India', $flag->title);
 
         $ropes = Standard::where('is_keys', ' 1084 ')->sole();
@@ -284,5 +288,27 @@ class StandardsLibraryTest extends TestCase
             ->assertOk()
             ->callAction('preview')
             ->assertHasNoActionErrors();
+    }
+
+    public function test_uploaded_isi_csv_can_add_mandatory_and_voluntary_rows_with_hsn(): void
+    {
+        $csv = implode("\n", [
+            'is,title,broad,hsn,status,order,fee_large,fee_medium,fee_small,fee_micro,unit',
+            'IS 9991,Uploaded mandatory widget,Electrical Appliances,85044090,Mandatory,Widgets (Quality Control) Order; since 01-01-2026,46000,37000,23000,9200,1 PCS',
+            'IS 9992,Uploaded voluntary widget,Electrical Appliances,85044090,Voluntary (ISI on request),Not under any QCO as per available records,46000,37000,23000,9200,1 PCS',
+        ]);
+        LibraryFiles::ingest('isi', $csv, 'isi.csv');
+        foreach (['crs', 'upcoming', 'bee', 'labs'] as $file) {
+            File::copy(base_path("tests/Fixtures/standards/{$file}.json"), LibraryFiles::uploadDir()."/{$file}.json");
+        }
+
+        LibraryImporter::inTransaction(LibraryFiles::activeDir(), false, false);
+
+        $mandatory = Standard::where('is_keys', ' 9991 ')->sole();
+        $voluntary = Standard::where('is_keys', ' 9992 ')->sole();
+        $this->assertSame(['mandatory', '85044090', 'mandatory-bis-standard'], [$mandatory->regulation_status, $mandatory->products[0]['hsn'], $mandatory->category->slug]);
+        $this->assertSame(['voluntary', '85044090', 'voluntary-bis-standards'], [$voluntary->regulation_status, $voluntary->products[0]['hsn'], $voluntary->category->slug]);
+
+        LibraryFiles::discardUploads();
     }
 }

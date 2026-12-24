@@ -1,7 +1,7 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import Icon from '../components/Icon.astro';
 import Breadcrumbs from '../components/Breadcrumbs.astro';
+import SearchBox from '../components/SearchBox.astro';
 import ServiceCard from '../components/ServiceCard.astro';
 import CtaBand from '../components/CtaBand.astro';
 import { fillCopy, getPageCopy, getServices, getSite, kinds } from '../lib/content';
@@ -28,11 +28,7 @@ const sections = Object.entries(kinds(copy)).map(([kind, meta]) => ({
       <p class="page-lead mt-4 max-w-2xl text-slate-600">{fillCopy(copy.services.intro, { count: services.length })}</p>
 
       <div class="mt-7 max-w-xl">
-        <label for="service-search" class="sr-only">Search services</label>
-        <div class="relative">
-          <Icon name="search" class="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-slate-400" />
-          <input id="service-search" type="search" placeholder={copy.services.searchPlaceholder} class="field h-12 pl-11 text-base" autocomplete="off" />
-        </div>
+        <SearchBox id="service-search" label="Search services" placeholder={copy.services.searchPlaceholder} />
       </div>
       <div class="mt-4 flex flex-wrap gap-2" role="group" aria-label="Filter by type">
         <button type="button" data-filter="" aria-pressed="true" class="filter-chip">{copy.services.allFilter}</button>
@@ -75,6 +71,8 @@ const sections = Object.entries(kinds(copy)).map(([kind, meta]) => ({
 </style>
 
 <script>
+  import { listingMatch } from '../lib/siteSearch';
+
   const input = document.getElementById('service-search') as HTMLInputElement;
   const chips = document.querySelectorAll<HTMLButtonElement>('[data-filter]');
   const items = document.querySelectorAll<HTMLElement>('[data-item]');
@@ -83,11 +81,9 @@ const sections = Object.entries(kinds(copy)).map(([kind, meta]) => ({
   let kind = '';
 
   function apply() {
-    const terms = input.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
     items.forEach((el) => {
       const matchKind = !kind || el.dataset.kind === kind;
-      const matchText = terms.every((t) => el.dataset.search!.includes(t));
-      el.hidden = !(matchKind && matchText);
+      el.hidden = !(matchKind && listingMatch(el.dataset.search ?? '', input.value));
     });
     let visible = 0;
     sections.forEach((s) => {
@@ -109,6 +105,6 @@ const sections = Object.entries(kinds(copy)).map(([kind, meta]) => ({
   const q = new URLSearchParams(location.search).get('q');
   if (q) {
     input.value = q;
-    apply();
+    input.dispatchEvent(new Event('input', { bubbles: true }));
   }
 </script>

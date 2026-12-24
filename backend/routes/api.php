@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\V1\CareersController;
 use App\Http\Controllers\Api\V1\ConsentController;
 use App\Http\Controllers\Api\V1\ContentController;
 use App\Http\Controllers\Api\V1\EditorialController;
+use App\Http\Controllers\Api\V1\EquipmentController;
 use App\Http\Controllers\Api\V1\IntegrationLeadController;
 use App\Http\Controllers\Api\V1\LeadController;
 use App\Http\Controllers\Api\V1\PaymentController;
@@ -33,6 +34,9 @@ Route::prefix('v1')->name('api.')->group(function () {
         Route::get('faqs', [EditorialController::class, 'faqs'])->name('faqs');
         Route::get('redirects', [EditorialController::class, 'redirects'])->name('redirects');
         Route::get('vacancies', [CareersController::class, 'vacancies'])->name('vacancies.index');
+        Route::get('equipment', [EquipmentController::class, 'index'])->name('equipment.index');
+        Route::get('equipment/categories/{slug}', [EquipmentController::class, 'category'])->name('equipment.category');
+        Route::get('equipment/{category}/{slug}', [EquipmentController::class, 'instrument'])->name('equipment.instrument');
     });
 
     // Every page refreshes its reviews from here in the browser, so a new review shows within a minute.
@@ -52,6 +56,10 @@ Route::prefix('v1')->name('api.')->group(function () {
     Route::post('leads', [LeadController::class, 'store'])
         ->middleware('throttle:leads')
         ->name('leads.store');
+
+    Route::post('equipment/enquiries', [EquipmentController::class, 'enquire'])
+        ->middleware('throttle:leads')
+        ->name('equipment.enquiries.store');
 
     Route::post('consents', [ConsentController::class, 'store'])
         ->middleware('throttle:consents')

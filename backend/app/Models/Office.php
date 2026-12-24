@@ -18,12 +18,53 @@ class Office extends Model
 
     public const TYPES = [
         'head' => 'Head office',
+        'corporate' => 'Corporate office',
+        'registered' => 'Registered office',
+        'regional' => 'Regional office',
         'branch' => 'Branch office',
-        'lab' => 'Testing lab',
-        'liaison' => 'Liaison / sales office',
+        'sales' => 'Sales office',
+        'liaison' => 'Liaison office',
+        'support' => 'Client support centre',
+        'lab' => 'Testing / inspection office',
+        'training' => 'Training centre',
+        'warehouse' => 'Warehouse / logistics',
+        'international' => 'International office',
     ];
 
-    public const TYPE_COLORS = ['head' => 'warning', 'branch' => 'info', 'lab' => 'success', 'liaison' => 'gray'];
+    public const TYPE_GROUPS = [
+        'Leadership' => ['head', 'corporate', 'registered'],
+        'Regional presence' => ['regional', 'branch', 'sales', 'liaison'],
+        'Operations' => ['support', 'lab', 'training', 'warehouse'],
+        'Global' => ['international'],
+    ];
+
+    public const TYPE_COLORS = [
+        'head' => 'warning',
+        'corporate' => 'warning',
+        'registered' => 'gray',
+        'regional' => 'info',
+        'branch' => 'info',
+        'sales' => 'success',
+        'liaison' => 'gray',
+        'support' => 'success',
+        'lab' => 'success',
+        'training' => 'info',
+        'warehouse' => 'gray',
+        'international' => 'warning',
+    ];
+
+    /** @return array<string, array<string, string>> */
+    public static function typeOptions(): array
+    {
+        $options = [];
+        foreach (self::TYPE_GROUPS as $group => $keys) {
+            foreach ($keys as $key) {
+                $options[$group][$key] = self::TYPES[$key];
+            }
+        }
+
+        return $options;
+    }
 
     protected function casts(): array
     {
@@ -33,10 +74,18 @@ class Office extends Model
     protected static function booted(): void
     {
         static::saved(function (Office $office) {
+            if ($office->type === 'corporate' && ($office->wasRecentlyCreated || $office->wasChanged('type'))) {
+                static::whereKeyNot($office->getKey())->where('type', 'corporate')->get()->each->update(['type' => 'registered']);
+            }
             if ($office->type === 'head' && ($office->wasRecentlyCreated || $office->wasChanged('type'))) {
                 static::whereKeyNot($office->getKey())->where('type', 'head')->get()->each->update(['type' => 'branch']);
             }
         });
+    }
+
+    public function scopeMain(Builder $query): Builder
+    {
+        return $query->where('type', 'corporate');
     }
 
     public function scopePublished(Builder $query): Builder

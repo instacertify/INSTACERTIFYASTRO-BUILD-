@@ -94,6 +94,13 @@ class Images
      */
     private static function extensionFor(string $binary): string
     {
+        if (self::isMp4($binary)) {
+            return 'mp4';
+        }
+        if (self::isWebm($binary)) {
+            return 'webm';
+        }
+
         return match ((new \finfo(FILEINFO_MIME_TYPE))->buffer($binary)) {
             'image/png' => 'png',
             'image/jpeg' => 'jpg',
@@ -101,8 +108,20 @@ class Images
             'image/webp' => 'webp',
             'image/avif' => 'avif',
             'image/svg+xml', 'image/svg' => 'svg',
+            'video/mp4' => 'mp4',
+            'video/webm' => 'webm',
             default => str_starts_with(ltrim($binary), '<') && preg_match('#<svg\b#i', $binary) ? 'svg' : 'bin',
         };
+    }
+
+    private static function isMp4(string $binary): bool
+    {
+        return strlen($binary) >= 12 && substr($binary, 4, 4) === 'ftyp';
+    }
+
+    private static function isWebm(string $binary): bool
+    {
+        return str_starts_with($binary, "\x1A\x45\xDF\xA3");
     }
 
     /** Two uploads with the same file name must not overwrite each other. */

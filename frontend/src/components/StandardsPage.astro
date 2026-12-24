@@ -2,6 +2,7 @@
 import Layout from '../layouts/Layout.astro';
 import Breadcrumbs from './Breadcrumbs.astro';
 import Icon from './Icon.astro';
+import SearchBox from './SearchBox.astro';
 import CtaBand from './CtaBand.astro';
 import { getPageCopy, getSite, getStandardCategories } from '../lib/content';
 import { fixHeadings } from '../lib/outline';
@@ -89,10 +90,9 @@ const figures = [
 
         {!current && (
           <div class="relative mt-6 max-w-2xl">
-            <label for="std-global" class="sr-only">Search all standards</label>
-            <Icon name="search" class="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-slate-400" />
-            <input id="std-global" type="search" autocomplete="off" placeholder={copy.standards.searchPlaceholder} class="field h-12 pl-11 text-base" data-std-global />
-            <ul class="absolute inset-x-0 top-full z-20 mt-2 max-h-[28rem] divide-y divide-slate-100 overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-lg empty:hidden" data-std-results aria-live="polite"></ul>
+            <SearchBox id="std-global" label="Search all standards" placeholder={copy.standards.searchPlaceholder} stdGlobal />
+            <ul id="std-global-results" class="absolute inset-x-0 top-full z-20 mt-2 max-h-[28rem] divide-y divide-slate-100 overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-lg empty:hidden" data-std-results role="listbox" aria-label="Matching standards"></ul>
+            <p class="sr-only" aria-live="polite" data-std-status></p>
           </div>
         )}
       </div>
@@ -140,11 +140,7 @@ const figures = [
       <div class="min-w-0">
         <div class="space-y-3 rounded-2xl border border-slate-200 bg-white p-3 sm:p-4">
           <div class="flex flex-col gap-3 sm:flex-row">
-            <div class="relative min-w-0 flex-1">
-              <label for="std-search" class="sr-only">Search {current.title}</label>
-              <Icon name="search" class="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-slate-400" />
-              <input id="std-search" type="search" placeholder="Search by product or IS number" class="field pl-11" data-std-search />
-            </div>
+            <SearchBox id="std-search" label={`Search ${current.title}`} placeholder="Search by product, IS number or HSN" class="min-w-0 flex-1" stdSearch />
             {sectors.length > 1 && (
               <div class="sm:w-64 lg:hidden">
                 <label for="std-sector" class="sr-only">Sector</label>
@@ -179,7 +175,7 @@ const figures = [
               const when = s.mandatorySince ? sinceLine(s.regulationStatus, s.mandatorySince) : null;
               const fee = showFees ? range(s.feeMin, s.feeMax) : null;
               return (
-                <li data-std-item data-status={s.regulationStatus ?? ''} data-sector={s.sector ?? ''}>
+                <li data-std-item data-status={s.regulationStatus ?? ''} data-sector={s.sector ?? ''} data-search={[s.title, s.sector, ...s.isNumbers, ...(s.products ?? []).flatMap((p) => [p.name, p.is_number, p.hsn])].filter(Boolean).join(' ')}>
                   <span>
                     <a href={s.url}>{s.title}</a>
                     {isLine && !s.title.includes(s.isNumbers[0]) && <small>{isLine}{s.productCount > 3 ? ` +${s.productCount - 3} more` : ''}</small>}
@@ -281,6 +277,7 @@ const figures = [
 </Layout>
 
 <script>
+  import { listingMatch } from '../lib/siteSearch';
   import { STATUS } from '../lib/standards';
   import type { RegulationStatus } from '../lib/types';
 
@@ -293,12 +290,12 @@ const figures = [
   let sec = '';
 
   function filter() {
-    const q = search?.value.trim().toLowerCase() ?? '';
+    const q = search?.value ?? '';
     const rows = document.querySelectorAll<HTMLElement>('[data-std-item]');
     let visible = 0;
     rows.forEach((row) => {
-      row.dataset.search ??= `${row.textContent} ${row.dataset.sector}`.toLowerCase();
-      row.hidden = (q !== '' && !row.dataset.search.includes(q)) || (status !== '' && row.dataset.status !== status) || (sec !== '' && row.dataset.sector !== sec);
+      row.dataset.search ??= `${row.textContent} ${row.dataset.sector}`;
+      row.hidden = !listingMatch(row.dataset.search, q) || (status !== '' && row.dataset.status !== status) || (sec !== '' && row.dataset.sector !== sec);
       if (!row.hidden) visible++;
     });
     const count = document.querySelector<HTMLElement>('[data-std-count]');
@@ -325,31 +322,106 @@ const figures = [
   );
 
   // Index page: search across every standard, loading the index on first use.
-  type Entry = { t: string; u: string; i: string; s: RegulationStatus | null; c: string };
+  type Entry = { t: string; u: string; i: string; s: RegulationStatus | null; c: string; p?: string; h?: string };
   const global = document.querySelector<HTMLInputElement>('[data-std-global]');
   const results = document.querySelector<HTMLUListElement>('[data-std-results]');
+  const live = document.querySelector<HTMLElement>('[data-std-status]');
   let entries: Promise<Entry[]> | null = null;
-  const esc = (s: string) => s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]!);
+  let options: HTMLAnchorElement[] = [];
+  let active = -1;
 
   const load = () => (entries ??= fetch('/resources/standards/search.json').then((r) => r.json() as Promise<Entry[]>));
-  global?.addEventListener('focus', load, { once: true });
-  global?.addEventListener('input', async () => {
+  const hay = (e: Entry) => `${e.t} ${e.i} ${e.p ?? ''} ${e.h ?? ''} ${e.c}`;
+  const setActive = (index: number) => {
+    options[active]?.removeAttribute('aria-selected');
+    active = index;
+    const option = options[index];
+    if (option) {
+      option.setAttribute('aria-selected', 'true');
+      option.scrollIntoView({ block: 'nearest' });
+    }
+  };
+  const row = (entry: Entry) => {
+    const li = document.createElement('li');
+    const a = document.createElement('a');
+    a.href = entry.u;
+    a.setAttribute('role', 'option');
+    a.className = 'flex items-start justify-between gap-3 px-4 py-3 hover:bg-brand-50/50 aria-selected:bg-brand-50';
+    const text = document.createElement('span');
+    text.className = 'min-w-0';
+    const title = document.createElement('span');
+    title.className = 'block font-medium text-slate-900';
+    title.textContent = entry.t;
+    const meta = document.createElement('span');
+    meta.className = 'block text-xs text-slate-500';
+    meta.textContent = [entry.c, entry.i, entry.h?.split(' ')[0] && `HSN ${entry.h.split(' ')[0]}`].filter(Boolean).join(' · ');
+    text.append(title, meta);
+    a.append(text);
+    if (entry.s) {
+      const badge = document.createElement('span');
+      badge.className = `badge shrink-0 ${STATUS[entry.s].badge}`;
+      badge.textContent = STATUS[entry.s].label;
+      a.append(badge);
+    }
+    li.append(a);
+    options.push(a);
+    return li;
+  };
+
+  const renderGlobal = async () => {
+    if (!global || !results) return;
     const query = global.value;
-    const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    if (!results) return;
-    if (!words.length) return void (results.innerHTML = '');
+    if (!query.trim()) {
+      results.replaceChildren();
+      options = [];
+      active = -1;
+      if (live) live.textContent = '';
+      return;
+    }
     const list = await load();
     if (global.value !== query) return;
-    const hits = list.filter((e) => words.every((w) => `${e.t} ${e.i}`.toLowerCase().includes(w)));
-    results.innerHTML = hits.length
-      ? hits.slice(0, 20).map((e) => `<li><a href="${esc(e.u)}" class="flex items-start justify-between gap-3 px-4 py-3 hover:bg-brand-50/50"><span class="min-w-0"><span class="block font-medium text-slate-900">${esc(e.t)}</span><span class="block text-xs text-slate-500">${esc(e.c)}${e.i ? ` · ${esc(e.i)}` : ''}</span></span>${e.s ? `<span class="badge shrink-0 ${STATUS[e.s].badge}">${STATUS[e.s].label}</span>` : ''}</a></li>`).join('')
-        + (hits.length > 20 ? `<li class="px-4 py-2 text-xs text-slate-500">${hits.length - 20} more. Type more words to narrow the list.</li>` : '')
-      : '<li class="px-4 py-3 text-sm text-slate-500">No product found. <a href="/contact" class="font-semibold text-brand-700">Ask our team</a> and we will tell you which standard applies.</li>';
+    const hits = list.filter((e) => listingMatch(hay(e), query));
+    options = [];
+    active = -1;
+    const nodes: HTMLElement[] = hits.slice(0, 20).map(row);
+    if (hits.length > 20) {
+      const more = document.createElement('li');
+      more.className = 'px-4 py-2 text-xs text-slate-500';
+      more.textContent = `${hits.length - 20} more. Type more words to narrow the list.`;
+      nodes.push(more);
+    }
+    if (!hits.length) {
+      const empty = document.createElement('li');
+      empty.className = 'px-4 py-3 text-sm text-slate-500';
+      empty.append('No product found. ');
+      const ask = document.createElement('a');
+      ask.href = '/contact';
+      ask.className = 'font-semibold text-brand-700';
+      ask.textContent = 'Ask our team';
+      empty.append(ask, ' and we will tell you which standard applies.');
+      nodes.push(empty);
+    }
+    results.replaceChildren(...nodes);
+    if (live) live.textContent = hits.length ? `${hits.length} standards. Use the arrow keys to browse.` : 'No standards found.';
+  };
+
+  global?.addEventListener('focus', () => {
+    load();
   });
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && results && global) {
-      results.innerHTML = '';
-      global.blur();
+  global?.addEventListener('input', renderGlobal);
+  global?.addEventListener('keydown', (event) => {
+    if (!options.length) return;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      const step = event.key === 'ArrowDown' ? 1 : -1;
+      setActive(active === -1 && step < 0 ? options.length - 1 : (active + step + options.length) % options.length);
+    } else if (event.key === 'Enter' && active >= 0) {
+      event.preventDefault();
+      options[active].click();
+    } else if (event.key === 'Escape') {
+      results?.replaceChildren();
+      options = [];
+      active = -1;
     }
   });
 </script>

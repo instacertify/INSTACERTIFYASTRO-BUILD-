@@ -1,0 +1,73 @@
+---
+import Icon from './Icon.astro';
+
+interface Props {
+  id: string;
+  label: string;
+  placeholder: string;
+  class?: string;
+  name?: string;
+  value?: string;
+  index?: string;
+  category?: string;
+  compact?: boolean;
+  stdGlobal?: boolean;
+  stdSearch?: boolean;
+}
+
+const { id, label, placeholder, class: className, name, value, index, category, compact = false, stdGlobal = false, stdSearch = false } = Astro.props;
+---
+
+<div class:list={['relative', className]} data-search-box>
+  <label for={id} class="sr-only">{label}</label>
+  <Icon name="search" class:list={['pointer-events-none absolute top-1/2 -translate-y-1/2 text-slate-400', compact ? 'left-3 size-4' : 'left-3.5 size-5']} />
+  <input
+    id={id}
+    name={name}
+    type="search"
+    value={value}
+    placeholder={placeholder}
+    autocomplete="off"
+    autocapitalize="off"
+    spellcheck="false"
+    enterkeyhint="search"
+    data-index={index}
+    data-category={category}
+    data-std-global={stdGlobal ? '' : undefined}
+    data-std-search={stdSearch ? '' : undefined}
+    class:list={['field pr-11 text-base [&::-webkit-search-cancel-button]:hidden', compact ? 'min-h-10 pl-9' : 'h-12 pl-11']}
+  />
+  <button
+    type="button"
+    hidden
+    data-search-clear
+    class="absolute top-1/2 right-1.5 flex size-9 -translate-y-1/2 items-center justify-center text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+    aria-label="Clear search"
+  >
+    <Icon name="x" class="size-4" />
+  </button>
+</div>
+
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>('[data-search-box]')) {
+    const input = root.querySelector('input');
+    const clear = root.querySelector<HTMLButtonElement>('[data-search-clear]');
+    if (!input || !clear) continue;
+    const sync = () => {
+      clear.hidden = !input.value;
+    };
+    input.addEventListener('input', sync);
+    clear.addEventListener('click', () => {
+      input.value = '';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.focus();
+    });
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && input.value) {
+        event.preventDefault();
+        clear.click();
+      }
+    });
+    sync();
+  }
+</script>

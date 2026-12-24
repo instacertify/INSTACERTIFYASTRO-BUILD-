@@ -1,6 +1,8 @@
 ---
 import '../styles/global.css';
+import '../styles/home-ref.css';
 import interLatin from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url';
+import manropeLatin from '@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2?url';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import LandingHeader from '../components/LandingHeader.astro';
@@ -11,6 +13,7 @@ import CookieConsent from '../components/CookieConsent.astro';
 import { socialLinks } from '../lib/social';
 import { getSite, linkResolver } from '../lib/content';
 import { themeColor, themeStyle } from '../lib/theme';
+import { hasHeroWatermark, heroWatermarkStyle } from '../lib/heroWatermark';
 import { DEFAULT_SHARE_IMAGE, atHeight } from '../lib/images';
 import type { Link, Seo } from '../lib/types';
 
@@ -50,6 +53,10 @@ interface Props {
   ctaBar?: boolean;
   /** The record's admin "SEO & sharing" panel; fills the social headline/description and robots when not passed directly. */
   seo?: Pick<Seo, 'ogTitle' | 'ogDescription' | 'robots' | 'schemaMode' | 'schema'> | null;
+  /** Hero photo to fetch before first paint, so the landing page's largest image is not delayed. */
+  preloadImage?: { src: string; srcset?: string; sizes?: string } | null;
+  /** Extra body class, used by the homepage visual system without restyling other templates. */
+  bodyClass?: string;
 }
 
 const {
@@ -77,6 +84,8 @@ const {
   whatsappText,
   ctaBar = true,
   seo,
+  preloadImage = null,
+  bodyClass,
 } = Astro.props;
 const [site, resolveLink] = await Promise.all([getSite(), linkResolver()]);
 
@@ -109,7 +118,9 @@ const verification = Object.entries({
   'ahrefs-site-verification': site.integrations?.ahrefsVerification,
 }).filter((entry): entry is [string, string] => !!entry[1]);
 
-const headOffice = site.offices?.find((o) => o.type === 'head' && o.street);
+const headOffice = site.offices?.find((o) => o.type === 'corporate' && o.street)
+  ?? site.offices?.find((o) => o.type === 'head' && o.street)
+  ?? site.offices?.find((o) => o.type === 'registered' && o.street);
 const organization = {
   '@context': 'https://schema.org',
   '@type': 'ProfessionalService',
@@ -178,8 +189,19 @@ const webpage = {
   ...(modified ? { dateModified: modified } : {}),
 };
 const themeCss = themeStyle(site);
+const watermarkCss = heroWatermarkStyle(site);
+const watermarkOn = hasHeroWatermark(site);
 const customSchema = seo?.schema ?? [];
-const schemas = [organization, website, webpage, ...(seo?.schemaMode === 'replace' && customSchema.length ? [] : jsonLd), ...customSchema];
+const automatic = [organization, website, webpage, ...(seo?.schemaMode === 'replace' && customSchema.length ? [] : jsonLd)];
+const schemaKey = (node: Record<string, unknown>) => `${[].concat(node['@type'] ?? []).join(',')}|${node['@id'] ?? node.url ?? ''}`;
+const seenSchema = new Set(automatic.map(schemaKey));
+const extraSchema = customSchema.filter((node) => {
+  const key = schemaKey(node);
+  if (seenSchema.has(key)) return false;
+  seenSchema.add(key);
+  return true;
+});
+const schemas = [...automatic, ...extraSchema];
 // Admin text may contain "</script>", which would end the tag early.
 const ldJson = (schema: Record<string, unknown>) => JSON.stringify(schema).replace(/</g, '\\u003c');
 ---
@@ -190,12 +212,17 @@ const ldJson = (schema: Record<string, unknown>) => JSON.stringify(schema).repla
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <link rel="preload" href={interLatin} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={manropeLatin} as="font" type="font/woff2" crossorigin />
+    {preloadImage && (
+      <link rel="preload" as="image" href={preloadImage.src} imagesrcset={preloadImage.srcset} imagesizes={preloadImage.sizes} fetchpriority="high" />
+    )}
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
     <meta name="robots" content={robots} />
     <meta name="theme-color" content={themeColor(site)} />
     {themeCss && <style is:inline set:html={themeCss} />}
+    {watermarkCss && <style is:inline set:html={watermarkCss} />}
     <link rel="icon" href={favicon} type={faviconType} />
     {faviconType === 'image/png' && <link rel="apple-touch-icon" href={touchIcon} />}
 
@@ -243,7 +270,7 @@ const ldJson = (schema: Record<string, unknown>) => JSON.stringify(schema).repla
       </script>
     )}
   </head>
-  <body class:list={['flex min-h-dvh flex-col', ctaBar && 'pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0']}>
+  <body class:list={['home-ref flex min-h-dvh flex-col', ctaBar && 'pb-[calc(4rem+env(safe-area-inset-bottom))] xl:pb-0', watermarkOn && 'has-hero-watermark', bodyClass]}>
     <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:rounded focus:bg-white focus:px-3 focus:py-2">
       Skip to content
     </a>

@@ -1,0 +1,47 @@
+---
+import EquipmentQuoteForm from './EquipmentQuoteForm.astro';
+---
+
+<dialog id="eq-quote-dialog" class="eq-quote-dialog" aria-labelledby="eq-quote-title">
+  <div class="eq-quote-panel">
+    <button type="button" class="eq-quote-close" data-eq-quote-close aria-label="Close">×</button>
+    <p class="eq-kicker">Request a quote</p>
+    <h2 id="eq-quote-title">Tell us what you need</h2>
+    <p class="eq-quote-product" data-eq-quote-label>Tell us about your equipment requirement. Our team will ensure the availability.</p>
+    <EquipmentQuoteForm id="equipment-popup-quote" compact />
+  </div>
+</dialog>
+
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>('#eq-quote-dialog');
+  const form = dialog?.querySelector<HTMLFormElement>('[data-equipment-form]');
+  const label = dialog?.querySelector<HTMLElement>('[data-eq-quote-label]');
+
+  const fill = (name: string, value: string) => {
+    const field = form?.querySelector<HTMLInputElement>(`[name="${name}"]`);
+    if (field) field.value = value;
+  };
+
+  document.addEventListener('click', (event) => {
+    const button = (event.target as HTMLElement | null)?.closest<HTMLElement>('[data-eq-quote]');
+    if (!button || !dialog || !form) return;
+    const product = button.dataset.product || '';
+    const model = button.dataset.model || '';
+    fill('product_name', product);
+    fill('model_number', model);
+    fill('category_slug', button.dataset.category || '');
+    fill('instrument_slug', button.dataset.instrument || '');
+    if (label) {
+      label.textContent = product
+        ? `${product}${model ? ` · ${model}` : ''}. Prices are not published.`
+        : 'Tell us about your equipment requirement. Our team will ensure the availability.';
+    }
+    dialog.showModal();
+    form.querySelector<HTMLInputElement>('input[name="name"]')?.focus();
+  });
+
+  dialog?.querySelector('[data-eq-quote-close]')?.addEventListener('click', () => dialog.close());
+  dialog?.addEventListener('click', (event) => {
+    if (event.target === dialog) dialog.close();
+  });
+</script>

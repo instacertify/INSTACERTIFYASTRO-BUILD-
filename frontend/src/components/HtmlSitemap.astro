@@ -1,9 +1,9 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import Breadcrumbs from './Breadcrumbs.astro';
-import { POST_TYPES, getEvents, getIndustries, getPageCopy, getPages, getPosts, getServices, getSite, getStandardCategories, kinds, listings, postTypes } from '../lib/content';
+import { POST_TYPES, getEquipment, getEvents, getIndustries, getPageCopy, getPages, getPosts, getServices, getSite, getStandardCategories, kinds, linkResolver, listings, postTypes } from '../lib/content';
 import { breadcrumbSchema } from '../lib/breadcrumbs';
-import type { PostType } from '../lib/types';
+import type { PostType, Seo } from '../lib/types';
 
 interface Props {
   /** Both /sitemap and /html-sitemap are indexed on the live site, so each keeps its own title and canonical. */
@@ -15,17 +15,32 @@ const { title, describe } = Astro.props;
 const copy = await getPageCopy();
 const typeMeta = postTypes(copy);
 const kindMeta = kinds(copy);
-const [services, industries, pages, standardCategories, events, ...posts] = await Promise.all([
+const [services, industries, pages, standardCategories, events, equipment, resolveLink, ...posts] = await Promise.all([
   getServices(),
   getIndustries(),
   getPages(),
   getStandardCategories(),
   getEvents(),
+  getEquipment(),
+  linkResolver(),
   ...(Object.keys(POST_TYPES) as PostType[]).map((t) => getPosts(t)),
 ]);
 
 type Link = { href: string; label: string };
 const byLabel = (a: Link, b: Link) => a.label.localeCompare(b.label);
+const pathOf = (value: string) => {
+  const resolved = resolveLink(value) ?? value;
+  try {
+    return new URL(resolved, 'https://instacertify.com').pathname.replace(/\/$/, '') || '/';
+  } catch {
+    return resolved.replace(/\/$/, '') || '/';
+  }
+};
+/** Indexed HTML sitemaps should list the canonical URL, and skip pages kept out of search. */
+const listed = (url: string, seo?: Seo | null) => {
+  if (/noindex/i.test(seo?.robots ?? '')) return false;
+  return !seo?.canonical || pathOf(seo.canonical) === pathOf(url);
+};
 
 const groups: { title: string; links: Link[] }[] = [
   {
@@ -34,20 +49,22 @@ const groups: { title: string; links: Link[] }[] = [
       { href: '/', label: 'Home' },
       { href: '/services', label: 'All services' },
       { href: '/industries', label: 'Industries' },
+      ...(equipment ? [{ href: '/equipment', label: 'Equipment' }] : []),
       { href: '/resources', label: 'Resources' },
       { href: '/faq', label: 'FAQ' },
       { href: '/careers', label: 'Careers' },
       { href: '/contact', label: 'Contact' },
-      ...pages.filter((p) => p.template !== 'landing' && !p.seo?.robots?.startsWith('noindex')).map((p) => ({ href: p.url, label: p.title })),
+      ...pages.filter((p) => p.template !== 'landing' && p.template !== 'policy' && listed(p.url, p.seo)).map((p) => ({ href: p.url, label: p.title })),
     ],
   },
   { title: 'Service categories', links: listings(copy).map((l) => ({ href: `/${l.path}`, label: l.title })) },
   ...Object.entries(kindMeta).map(([kind, meta]) => ({
     title: meta.label,
-    links: services.filter((s) => s.kind === kind).map((s) => ({ href: s.url, label: s.title })).sort(byLabel),
+    links: services.filter((s) => s.kind === kind && listed(s.url, s.seo)).map((s) => ({ href: s.url, label: s.title })).sort(byLabel),
   })),
-  { title: 'Landing pages', links: pages.filter((p) => p.template === 'landing').map((p) => ({ href: p.url, label: p.title })).sort(byLabel) },
+  { title: 'Landing pages', links: pages.filter((p) => p.template === 'landing' && listed(p.url, p.seo)).map((p) => ({ href: p.url, label: p.title })).sort(byLabel) },
   { title: 'Industries', links: industries.map((i) => ({ href: i.url, label: i.name })) },
+  ...(equipment ? [{ title: 'Equipment', links: [{ href: '/equipment', label: 'All equipment' }, ...equipment.categories.map((c) => ({ href: c.url, label: c.name })), ...equipment.instruments.map((i) => ({ href: i.url, label: i.name }))] }] : []),
   {
     title: 'Standards library',
     links: [
@@ -57,7 +74,7 @@ const groups: { title: string; links: Link[] }[] = [
   },
   ...(Object.entries(typeMeta) as [PostType, (typeof POST_TYPES)[PostType]][]).map(([, meta], i) => ({
     title: meta.plural,
-    links: [{ href: `/${meta.listPath}`, label: `All ${meta.plural.toLowerCase()}` }, ...posts[i].map((p) => ({ href: p.url, label: p.title }))],
+    links: [{ href: `/${meta.listPath}`, label: `All ${meta.plural.toLowerCase()}` }, ...posts[i].filter((p) => listed(p.url, p.seo)).map((p) => ({ href: p.url, label: p.title }))],
   })),
   { title: 'Events', links: [{ href: '/resources/events', label: 'All events' }, ...events.map((e) => ({ href: e.url, label: e.title }))] },
 ].filter((g) => g.links.length);

@@ -125,8 +125,8 @@ class ManageHomePage extends Page
                         ]),
                     ]),
                     Section::make('Background image')->compact()->columns(2)->collapsible()->schema([
-                        ImageUpload::make('image', 'hero', maxWidth: 2400)->label('Image')->columnSpanFull()
-                            ->helperText('Landscape photo, at least 1920 × 1000 px. Leave empty for the plain background.'),
+                        ImageUpload::media('image', 'hero', maxWidth: 2400)->label('Image, GIF or short video')->columnSpanFull()
+                            ->helperText('Landscape photo, GIF or a short MP4/WebM, at least 1920 × 1000 px. Leave empty for the built-in photo.'),
                         TextInput::make('imageAlt')->label('Describe the image')->helperText('For screen readers and Google Images. Leave empty if purely decorative.'),
                         Select::make('overlay')->label('Text style')->options([
                             'light' => 'Dark text on a light wash (bright photos)',

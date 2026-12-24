@@ -115,6 +115,33 @@ class ManageSite extends Page
                             self::colorField('heading', 'Heading colour', ThemeColors::DEFAULTS['heading'], 'Page titles and section headings.', onWhite: true),
                             self::colorField('body', 'Body text colour', ThemeColors::DEFAULTS['body'], 'Paragraphs and general copy. Secondary captions are derived from this and kept readable.', onWhite: true),
                         ]),
+                    Section::make('Hero watermark')->compact()->columns(2)
+                        ->description('A light image shown faintly behind the hero on every page, tinted with the hue you choose. Leave the image empty to keep the current plain heroes.')
+                        ->schema([
+                            ImageUpload::make('heroWatermark', 'branding', maxWidth: 1920)->label('Watermark image')->columnSpanFull()
+                                ->imagePreviewHeight('160')
+                                ->helperText('A wide, light photo or pattern works best. It sits behind the headline as a faint watermark and does not replace page photos.'),
+                            ColorPicker::make('heroWatermarkHue')->label('Hue')->hex()->placeholder('#075477')->default('#075477')
+                                ->helperText('Tints the watermark on every page. Ocean blue #075477 is the default.')
+                                ->dehydrateStateUsing(fn (?string $state) => ThemeColors::hex($state) ?? '#075477')
+                                ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail) {
+                                    if (filled($value) && ! ThemeColors::hex($value)) {
+                                        $fail('Use a colour like #075477.');
+                                    }
+                                }),
+                        ]),
+                    Section::make('Admin login')->compact()->columns(2)
+                        ->description('The colour wash over the photo on the admin sign-in screen.')
+                        ->schema([
+                            ColorPicker::make('loginHue')->label('Hue')->hex()->placeholder('#075477')->default('#075477')
+                                ->helperText('Changes the login panel hue. Light colours are deepened so the white text stays readable.')
+                                ->dehydrateStateUsing(fn (?string $state) => ThemeColors::hex($state) ?? '#075477')
+                                ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail) {
+                                    if (filled($value) && ! ThemeColors::hex($value)) {
+                                        $fail('Use a colour like #075477.');
+                                    }
+                                }),
+                        ]),
                 ]),
                 Tab::make('Contact')->icon('heroicon-o-phone')->columns(2)->statePath('contact')->schema([
                     TextInput::make('phone')->label('Phone (display)')->required(),
@@ -204,6 +231,10 @@ class ManageSite extends Page
                         ->itemLabel(fn (array $state) => isset($state['keywords']) ? str($state['keywords'])->limit(60).' → '.($state['url'] ?? '') : null)
                         ->defaultItems(0),
                 ]),
+                Tab::make('Equipment')->icon('heroicon-o-wrench-screwdriver')->statePath('equipment')->schema([
+                    Toggle::make('enabled')->label('Publish the Equipment section')->default(true)
+                        ->helperText('Turn this off to unpublish the whole Equipment section: the menu and every Equipment page. Categories and instruments stay in the admin.'),
+                ]),
                 Tab::make('Careers page')->icon('heroicon-o-briefcase')->statePath('careers')->schema([
                     TextInput::make('headline')->required()->maxLength(90)->default(Careers::DEFAULTS['headline']),
                     WordEditor::body('intro', 400)->required()->default(Careers::DEFAULTS['intro']),
@@ -263,6 +294,10 @@ class ManageSite extends Page
                             ->helperText('Microsoft Advertising → Tools → UET tag → the tag ID. Sends "submit_lead_form" when an enquiry is sent and "click_call" / "click_whatsapp" / "click_email" on contact taps; use these as custom-event conversion goals.'),
                     ]),
                     Section::make('Search engine indexing')->compact()->columns(2)->schema([
+                        TextInput::make('searchConsoleProperty')->label('Search Console property')->placeholder('https://instacertify.com/')
+                            ->helperText('Saved for the SEO overview. Connecting the Search Console API needs a service account on the server; this field does not store that key.'),
+                        Toggle::make('blockTrainingCrawlers')->label('Block training-only AI crawlers')
+                            ->helperText('When on, robots.txt asks GPTBot, Google-Extended, CCBot, anthropic-ai, Bytespider and similar training crawlers not to crawl. Search and answer engines that use the same public pages stay allowed.'),
                         TextInput::make('indexNowKey')->label('IndexNow key')->placeholder('3f9a1c…')->maxLength(128)
                             ->dehydrateStateUsing(fn (?string $state) => filled($state) ? trim($state) : null)
                             ->rule('regex:/^[A-Za-z0-9-]{8,128}$/')
@@ -323,7 +358,7 @@ class ManageSite extends Page
     public function save(): void
     {
         $setting = Setting::firstOrNew(['key' => 'site']);
-        $uploads = ['favicon', 'logo', 'popup.image'];
+        $uploads = ['favicon', 'logo', 'popup.image', 'heroWatermark'];
         $previous = collect($uploads)->mapWithKeys(fn (string $key) => [$key => Arr::get($setting->value ?? [], $key)]);
         $state = $this->form->getState();
         $state['popup'] = [...($setting->value['popup'] ?? []), ...($state['popup'] ?? [])];

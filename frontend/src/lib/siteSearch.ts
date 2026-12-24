@@ -1,6 +1,6 @@
 /** Site search: the index built by /search.json and the matching shared by the search box and /search. */
 
-export type SearchGroup = 'c' | 't' | 'r' | 'q' | 's' | 'p' | 'a' | 'i' | 'e';
+export type SearchGroup = 'c' | 't' | 'r' | 'q' | 's' | 'p' | 'a' | 'i' | 'e' | 'm';
 
 export interface SearchEntry {
   g: SearchGroup;
@@ -23,13 +23,14 @@ export const SEARCH_GROUPS: Record<SearchGroup, { label: string; one: string }> 
   a: { label: 'Guides & news', one: 'article' },
   i: { label: 'Industries', one: 'industry' },
   e: { label: 'Events', one: 'event' },
+  m: { label: 'Equipment', one: 'instrument' },
 };
 
 /** Example searches linked under the box; each must find something on the site. */
 export const SEARCH_SUGGESTIONS = ['Power bank', 'IS 13252', 'HSN 8504', 'BIS CRS', 'WPC ETA', 'CE certification'];
 
 /** Services first, then the reference material, so equal matches favour what a visitor can act on. */
-const WEIGHT: Record<SearchGroup, number> = { c: 6, r: 5, t: 5, q: 3, s: 4, i: 3, p: 2, a: 1, e: 0 };
+const WEIGHT: Record<SearchGroup, number> = { c: 6, r: 5, t: 5, q: 3, s: 4, i: 3, p: 2, a: 1, e: 0, m: 3 };
 
 interface Prepared extends SearchEntry {
   title: string;
@@ -63,14 +64,15 @@ export function loadSearchIndex(): Promise<Prepared[]> {
   return index;
 }
 
-/** Short words must start a word ("ce" is not every "certification"); codes also match without spaces ("is13252"). */
+/** Short words must start a word ("ce" is not every "certification"); codes also match without spaces ("is13252"). HSN digits stay inside one token so 2785 + 0406 cannot invent 8504. */
 function matches(e: Prepared, word: string): boolean {
   if (word.length <= 3 ? e.hay.includes(` ${word}`) : e.hay.includes(word)) return true;
-  return word.length >= 4 && /\d/.test(word) && e.compact.includes(word);
+  if (/^\d{4,8}$/.test(word)) return e.hay.split(' ').some((token) => token.includes(word));
+  return word.length >= 4 && /\d/.test(word) && /[a-z]/.test(word) && e.compact.includes(word);
 }
 
 /** Words people add that the page may not use ("CE certification" should still find "CE Marking"); they only rank. */
-const OPTIONAL = new Set(['certification', 'certificate', 'certified', 'registration', 'approval', 'licence', 'license', 'mark', 'marking', 'for', 'of', 'the', 'in']);
+const OPTIONAL = new Set(['certification', 'certificate', 'certified', 'registration', 'approval', 'licence', 'license', 'mark', 'marking', 'for', 'of', 'the', 'in', 'hsn', 'code', 'standard']);
 
 /** Every entry containing all the words (apart from OPTIONAL ones), best first. */
 export function searchEntries(list: Prepared[], query: string): SearchEntry[] {
@@ -104,6 +106,20 @@ export function groupEntries(hits: SearchEntry[]): [SearchGroup, SearchEntry[]][
     else groups.set(hit.g, [hit]);
   }
   return [...groups];
+}
+
+/** Listing filters: every word must appear, and 4–8 digit HSN codes also match without spaces. */
+export function listingMatch(hay: string, query: string): boolean {
+  const q = normalize(query);
+  if (!q) return true;
+  const text = ` ${normalize(hay)}`;
+  const tokens = text.trim().split(' ');
+  const compact = text.replace(/ /g, '');
+  return q.split(' ').every((word) => {
+    if (text.includes(word.length <= 3 ? ` ${word}` : word)) return true;
+    if (/^\d{4,8}$/.test(word)) return tokens.some((token) => token.includes(word));
+    return word.length >= 4 && /\d/.test(word) && /[a-z]/.test(word) && compact.includes(word);
+  });
 }
 
 /** The text with the searched words in <mark>, built as nodes so titles are never parsed as HTML. */

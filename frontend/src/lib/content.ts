@@ -21,6 +21,9 @@ import type {
   TestCategory,
   Testimonial,
   Vacancy,
+  EquipmentCatalogue,
+  EquipmentCategory,
+  EquipmentInstrument,
 } from './types';
 
 const API_URL = (import.meta.env.API_URL ?? '').replace(/\/$/, '');
@@ -228,6 +231,11 @@ export async function getServices(): Promise<Service[]> {
   );
 }
 
+/** Service titles and paths for menus and indexes, without page bodies. */
+export async function getServiceIndex(): Promise<Service[]> {
+  return (await api<Service[]>('services')) ?? catalogJson.map(localService);
+}
+
 export async function getService(path: string): Promise<Service | null> {
   return (await getServices()).find((s) => s.path === path) ?? null;
 }
@@ -293,8 +301,98 @@ export async function getLatestPosts(type: PostType, limit: number): Promise<Pos
   return (await api<Post[]>(`posts?type=${type}&per_page=${limit}`)) ?? [];
 }
 
+const PUBLISHED_CMS = 'https://cms.instacertify.com';
+const publishedImages = new Map<string, Promise<Pick<Post, 'image' | 'imageAlt' | 'imageWidth' | 'imageHeight'> | null>>();
+const publishedLists = new Map<string, Promise<unknown>>();
+
+function localCms(): boolean {
+  return !!API_URL && !API_URL.includes('cms.instacertify.com');
+}
+
+function publishedApi<T>(endpoint: string): Promise<T | null> {
+  if (!publishedLists.has(endpoint)) {
+    publishedLists.set(
+      endpoint,
+      fetch(`${PUBLISHED_CMS}/api/v1/${endpoint}`, { headers: { Accept: 'application/json' } })
+        .then(async (response) => (response.ok ? ((await response.json()).data as T) : null))
+        .catch(() => null),
+    );
+  }
+  return publishedLists.get(endpoint) as Promise<T | null>;
+}
+
+async function liveHref(path: string): Promise<string> {
+  if (!path.startsWith('/')) return path;
+  const origin = ((await getSite()).url || 'https://instacertify.com').replace(/\/$/, '');
+  return `${origin}${path}`;
+}
+
+/**
+ * Homepage lists follow the live CMS when the local copy is behind.
+ * Admin records stay unchanged; missing local pages open on the published site.
+ */
+export async function currentLatestPosts(type: PostType, limit: number): Promise<Post[]> {
+  const local = await getLatestPosts(type, limit);
+  if (!localCms()) return local;
+  const published = (await publishedApi<Post[]>(`posts?type=${type}&per_page=${limit}`)) ?? [];
+  if (!published.length) return local;
+  const localNewest = local[0]?.publishedAt ?? '';
+  const publishedNewest = published[0]?.publishedAt ?? '';
+  if (publishedNewest <= localNewest) return local;
+  const localSlugs = new Set(((await api<Post[]>(`posts?type=${type}&per_page=500`)) ?? []).map((post) => post.slug));
+  return Promise.all(
+    published.map(async (post) => (localSlugs.has(post.slug) ? post : { ...post, url: await liveHref(post.url) })),
+  );
+}
+
+/**
+ * Local CMS copies can omit a featured image that the live article already has.
+ * Display uses the published image; admin records stay unchanged.
+ */
+export async function postFeaturedImage(post: Post): Promise<Pick<Post, 'image' | 'imageAlt' | 'imageWidth' | 'imageHeight'> | null> {
+  if (post.image) {
+    return { image: post.image, imageAlt: post.imageAlt, imageWidth: post.imageWidth, imageHeight: post.imageHeight };
+  }
+  if (!API_URL || API_URL.includes('cms.instacertify.com')) return null;
+
+  const key = `${post.type}/${post.slug}`;
+  if (!publishedImages.has(key)) {
+    publishedImages.set(
+      key,
+      fetch(`${PUBLISHED_CMS}/api/v1/posts/${post.type}/${post.slug}`, { headers: { Accept: 'application/json' } })
+        .then(async (response) => {
+          if (!response.ok) return null;
+          const data = (await response.json()).data as Post | undefined;
+          if (!data?.image) return null;
+          return {
+            image: data.image,
+            imageAlt: data.imageAlt || post.imageAlt || post.title,
+            imageWidth: data.imageWidth,
+            imageHeight: data.imageHeight,
+          };
+        })
+        .catch(() => null),
+    );
+  }
+  return publishedImages.get(key)!;
+}
+
 export async function getEvents(): Promise<EventItem[]> {
   return (await api<EventItem[]>('events')) ?? [];
+}
+
+/** Upcoming homepage events, using the live calendar when the local CMS has none left. */
+export async function currentEvents(): Promise<EventItem[]> {
+  const local = await getEvents();
+  if (!localCms()) return local;
+  const today = new Date().toISOString().slice(0, 10);
+  if (local.some((event) => (event.endsAt ?? event.startsAt).slice(0, 10) >= today)) return local;
+  const published = (await publishedApi<EventItem[]>('events')) ?? [];
+  if (!published.some((event) => (event.endsAt ?? event.startsAt).slice(0, 10) >= today)) return local;
+  const localSlugs = new Set(local.map((event) => event.slug));
+  return Promise.all(
+    published.map(async (event) => (localSlugs.has(event.slug) ? event : { ...event, url: await liveHref(event.url) })),
+  );
 }
 
 export async function getEvent(slug: string): Promise<EventItem | null> {
@@ -338,6 +436,25 @@ export async function getFaqs(): Promise<{ question: string; answer: string; cat
 
 export async function getRedirects(): Promise<{ from: string; to: string; status: number }[]> {
   return (await api<{ from: string; to: string; status: number }[]>('redirects')) ?? [];
+}
+
+export async function equipmentEnabled(): Promise<boolean> {
+  return (await getSite()).equipment?.enabled !== false;
+}
+
+export async function getEquipment(): Promise<EquipmentCatalogue | null> {
+  if (!(await equipmentEnabled())) return null;
+  return (await api<EquipmentCatalogue>('equipment')) ?? { enabled: true, categories: [], instruments: [], brands: [], industries: [], page: undefined };
+}
+
+export async function getEquipmentCategory(slug: string): Promise<EquipmentCategory | null> {
+  if (!(await equipmentEnabled())) return null;
+  return api<EquipmentCategory>(`equipment/categories/${slug}`);
+}
+
+export async function getEquipmentInstrument(category: string, slug: string): Promise<EquipmentInstrument | null> {
+  if (!(await equipmentEnabled())) return null;
+  return api<EquipmentInstrument>(`equipment/${category}/${slug}`);
 }
 
 const redirectTargets = new WeakMap<object, Map<string, string>>();

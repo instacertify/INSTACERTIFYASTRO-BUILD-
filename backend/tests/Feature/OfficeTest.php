@@ -67,6 +67,17 @@ class OfficeTest extends TestCase
             ->assertSee('Pin placed from the address');
     }
 
+    public function test_there_is_only_one_corporate_office(): void
+    {
+        $old = Office::create(['name' => 'Noida Corporate Office', 'type' => 'corporate', 'street' => 'C-127, AGS Park']);
+        $new = Office::create(['name' => 'Second corporate', 'type' => 'branch', 'street' => 'BKC']);
+
+        $new->update(['type' => 'corporate']);
+
+        $this->assertSame('registered', $old->fresh()->type);
+        $this->assertSame('corporate', $new->fresh()->type);
+    }
+
     public function test_there_is_only_one_head_office(): void
     {
         $old = Office::create(['name' => 'Delhi NCR', 'type' => 'head', 'street' => 'A-34, Sector 63 A']);
@@ -76,6 +87,31 @@ class OfficeTest extends TestCase
 
         $this->assertSame('branch', $old->fresh()->type);
         $this->assertSame('head', $new->fresh()->type);
+    }
+
+    public function test_office_space_categories_are_available_in_admin_and_on_the_site_api(): void
+    {
+        $this->assertArrayHasKey('regional', Office::TYPES);
+        $this->assertArrayHasKey('international', Office::TYPES);
+        $this->assertArrayHasKey('warehouse', Office::TYPES);
+        $this->assertGreaterThanOrEqual(12, count(Office::TYPES));
+
+        Office::create(['name' => 'Pune', 'type' => 'regional', 'street' => 'Baner Road', 'city' => 'Pune', 'region' => 'Maharashtra', 'postal_code' => '411045']);
+
+        $this->getJson('/api/v1/site')
+            ->assertOk()
+            ->assertJsonPath('data.offices.0.type', 'regional')
+            ->assertJsonPath('data.offices.0.typeLabel', 'Regional office');
+
+        $this->actingAs(User::factory()->create(['role' => 'editor']));
+        Livewire::test(CreateOffice::class)
+            ->fillForm([
+                'name' => 'Dubai', 'type' => 'international', 'street' => 'Business Bay', 'city' => 'Dubai', 'country' => 'AE',
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame('international', Office::where('name', 'Dubai')->value('type'));
     }
 
     public function test_sales_cannot_manage_offices(): void

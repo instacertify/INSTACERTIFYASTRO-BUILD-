@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Models\Post;
 use App\Models\Scheme;
+use App\Models\Service;
 use App\Support\Images;
 use App\Support\RichContent;
 use App\Support\SchemeClassifier;
@@ -40,6 +41,27 @@ class PostResource extends JsonResource
             'faqs' => $this->when($full, fn () => $this->faqs ?? []),
             'seo' => $this->when($full, fn () => $this->seoMeta($this->title, $this->excerpt ?: $this->content)),
             'showClientLogos' => $this->when($full, fn () => (bool) $this->show_client_logos),
+            'notificationNumber' => $this->when($full && $this->type === 'update', fn () => $this->notification_number),
+            'governmentSource' => $this->when($full && $this->type === 'update', fn () => $this->government_source),
+            'effectiveDate' => $this->when($full && $this->type === 'update', fn () => $this->effective_date?->toDateString()),
+            'affectedProducts' => $this->when($full && $this->type === 'update', fn () => $this->affected_products ?? []),
+            'technicalExplanation' => $this->when($full && $this->type === 'update', fn () => $this->technical_explanation),
+            'relatedServices' => $this->when($full, fn () => $this->relatedServices()),
         ];
+    }
+
+    /** @return list<array{title: string, url: string, path: string}> */
+    private function relatedServices(): array
+    {
+        $paths = array_values(array_filter($this->related_service_paths ?? []));
+        if ($paths === []) {
+            return [];
+        }
+
+        return Service::published()->whereIn('path', $paths)->get()
+            ->sortBy(fn (Service $service) => array_search($service->path, $paths, true))
+            ->map(fn (Service $service) => ['title' => $service->title, 'url' => $service->url(), 'path' => $service->path])
+            ->values()
+            ->all();
     }
 }

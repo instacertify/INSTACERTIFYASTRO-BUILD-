@@ -31,44 +31,51 @@
   line-gap-override: 0%;
 }
 
+@font-face {
+  font-family: "Manrope Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  src: url("../../node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 /* Desktop screens tall enough to keep a full lead form in view; shorter ones scroll it with the page. */
 @custom-variant tall (@media (width >= 64rem) and (height >= 50rem));
 
 @theme {
   --font-sans: "Inter Variable", "Inter Fallback", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
-  --color-brand-50: #eef7fb;
-  --color-brand-100: #d5ebf5;
-  --color-brand-200: #acd6ea;
-  --color-brand-300: #77b9d8;
-  --color-brand-400: #3e94bf;
-  --color-brand-500: #1c76a3;
-  /* The one dark blue: buttons, links, headings, icons and dark sections. 800 is its hover state only. */
-  --color-brand-700: #225175;
-  --color-brand-800: #1b415e;
+  --color-brand-50: #eef4f6;
+  --color-brand-100: #d7e6ec;
+  --color-brand-200: #b7d0da;
+  --color-brand-300: #7eacbd;
+  --color-brand-400: #3d849c;
+  --color-brand-500: #0d6a86;
+  /* Ocean blue from the homepage: buttons, links, headings, icons and dark sections. */
+  --color-brand-700: #075477;
+  --color-brand-800: #064560;
 
   --color-accent-50: #fff4ed;
   --color-accent-100: #ffe5d3;
   --color-accent-200: #fec6a5;
   --color-accent-400: #f68a4e;
-  --color-accent-500: #ef6a24;
-  --color-accent-600: #c8490f;
-  --color-accent-700: #a63b0b;
+  --color-accent-500: #f36b21;
+  --color-accent-600: #d85c18;
+  --color-accent-700: #b84c12;
 
-  /* Call-to-action buttons and white-numbered badges site-wide; deep enough for white text at WCAG AA (4.6:1). */
-  --color-cta: #bf5519;
-  --color-cta-hover: #a3470f;
+  /* Signature orange for calls to action. */
+  --color-cta: #f36b21;
+  --color-cta-hover: #d85c18;
 
-  /* Professional text scheme: navy headings, slate body, captions dark enough for WCAG AA. */
-  --color-heading: #225175;
-  --color-body: #334155;
-  --color-muted: #475569;
+  --color-heading: #075477;
+  --color-body: #28333b;
+  --color-muted: #4d5b64;
   --color-slate-400: #64748b;
-  --color-slate-500: #475569;
-  --color-slate-600: #475569;
+  --color-slate-500: #4d5b64;
+  --color-slate-600: #4d5b64;
 
-  /* Warm paper section background, matching the homepage bands. */
-  --color-tint: #f6f4ef;
+  --color-tint: #f6f5f0;
 
   --container-page: 76rem;
 }
@@ -80,7 +87,7 @@
     scroll-behavior: smooth;
     scroll-padding-top: 5rem;
     scroll-padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
-    @media (width >= 64rem) {
+    @media (width >= 80rem) {
       scroll-padding-bottom: 0;
     }
   }
@@ -105,6 +112,9 @@
   h1, h2, h3, h4, h5, h6 {
     @apply text-slate-900 text-balance;
   }
+  h1, h2, h3 {
+    font-family: "Manrope Variable", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  }
   h1, h2 {
     color: var(--color-heading);
     @apply tracking-[-0.02em];
@@ -114,7 +124,8 @@
   }
 
   :focus-visible {
-    @apply outline-2 outline-offset-2 outline-brand-500;
+    outline: 2px solid #f36b21;
+    outline-offset: 2px;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -149,10 +160,10 @@
 }
 
 @utility btn {
-  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-5 text-base font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60;
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-[0.25rem] px-5 text-base font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60;
 }
 @utility btn-primary {
-  @apply btn bg-cta text-white shadow-sm hover:bg-cta-hover;
+  @apply btn bg-cta text-white hover:bg-cta-hover;
 }
 @utility btn-secondary {
   @apply btn bg-brand-700 text-white hover:bg-brand-800;
@@ -215,12 +226,44 @@
   }
 }
 
-/* Soft wash used on the homepage hero and other light page heroes. */
+/* Clean page hero, matching the homepage white field and ivory bands. */
 @utility page-hero {
-  background:
-    radial-gradient(ellipse 58% 70% at 86% 18%, color-mix(in srgb, var(--color-brand-500) 10%, transparent), transparent 58%),
-    radial-gradient(ellipse 42% 50% at 6% 88%, color-mix(in srgb, var(--color-accent-500) 8%, transparent), transparent 52%),
-    linear-gradient(180deg, #f6fafc 0%, #ffffff 58%, #fff8f3 100%);
+  background: #fff;
+}
+
+/* Site-wide light watermark behind heroes, uploaded under Site settings → Branding. */
+.has-hero-watermark :is(.page-hero, .ref-hero, .contact-hero, .lp-angle-end, main section.relative.isolate.overflow-hidden) {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.has-hero-watermark :is(.page-hero, .ref-hero, .contact-hero, .lp-angle-end, main section.relative.isolate.overflow-hidden)::before,
+.has-hero-watermark :is(.page-hero, .ref-hero, .contact-hero, .lp-angle-end, main section.relative.isolate.overflow-hidden)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.has-hero-watermark :is(.page-hero, .ref-hero, .contact-hero, .lp-angle-end, main section.relative.isolate.overflow-hidden)::before {
+  background-image: var(--hero-watermark-image);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+  opacity: 0.14;
+  filter: grayscale(0.25) sepia(0.35) hue-rotate(var(--hero-watermark-shift, 160deg)) saturate(1.35);
+}
+
+.has-hero-watermark :is(.page-hero, .ref-hero, .contact-hero, .lp-angle-end, main section.relative.isolate.overflow-hidden)::after {
+  background: color-mix(in srgb, var(--hero-watermark-hue, #075477) 16%, transparent);
+  mix-blend-mode: multiply;
+}
+
+.has-hero-watermark :is(.page-hero, .ref-hero, .contact-hero, .lp-angle-end, main section.relative.isolate.overflow-hidden) > * {
+  position: relative;
+  z-index: 1;
 }
 
 @utility section {
@@ -240,7 +283,6 @@
 /* Warm paper band used between homepage sections and on other pages. */
 @utility surface-tint {
   background-color: var(--color-tint);
-  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.7), transparent 34%);
 }
 
 /* Home sections can be switched off in the admin, so two tinted ones can end up next to each other. */
@@ -279,8 +321,7 @@
 }
 
 @utility card {
-  @apply rounded-2xl border border-slate-200 bg-white;
-  box-shadow: 0 12px 28px -24px color-mix(in srgb, var(--color-brand-700) 40%, transparent);
+  @apply rounded-[0.35rem] border border-[#dfe5e8] bg-white;
 }
 @utility card-hover {
   @apply card transition-colors hover:border-brand-300;
@@ -295,7 +336,7 @@
 }
 
 @utility field {
-  @apply block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3.5 text-base text-slate-900 placeholder:text-slate-500 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none aria-invalid:border-red-500;
+  @apply block min-h-11 w-full rounded-[0.25rem] border border-[#dfe5e8] bg-white px-3.5 text-base text-slate-900 placeholder:text-slate-500 focus:border-[#075477] focus:ring-2 focus:ring-[#075477]/15 focus:outline-none aria-invalid:border-red-500;
 }
 @utility label {
   @apply mb-1.5 block text-sm font-medium text-slate-800;
@@ -303,8 +344,7 @@
 
 /* One section of a long page (service pages): a plain panel, never nested inside another card. */
 @utility content-card {
-  @apply scroll-mt-36 rounded-2xl border border-slate-200 bg-white p-5 sm:p-7;
-  box-shadow: 0 12px 28px -24px color-mix(in srgb, var(--color-brand-700) 40%, transparent);
+  @apply scroll-mt-36 rounded-[0.35rem] border border-[#dfe5e8] bg-white p-5 sm:p-7;
 }
 /* Heading at the top of a content card. */
 @utility card-title {

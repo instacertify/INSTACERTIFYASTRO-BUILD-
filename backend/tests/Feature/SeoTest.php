@@ -129,6 +129,75 @@ class SeoTest extends TestCase
         $this->assertSame('/newest-page', collect($this->getJson('/api/v1/redirects')->json('data'))->firstWhere('from', '/retired')['to']);
     }
 
+    public function test_gone_redirects_need_no_target_and_reach_the_api(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+        Redirect::create(['from_path' => '/retired-page', 'status_code' => Redirect::GONE]);
+
+        $this->assertSame('', Redirect::where('from_path', '/retired-page')->value('to_path'));
+        $this->assertSame(
+            ['from' => '/retired-page', 'to' => '/retired-page', 'status' => 410],
+            collect($this->getJson('/api/v1/redirects')->assertOk()->json('data'))->firstWhere('from', '/retired-page'),
+        );
+
+        Livewire::test(ManageRedirects::class)
+            ->callAction('create', ['from_path' => '/old-notice', 'status_code' => Redirect::GONE, 'is_active' => true])
+            ->assertHasNoActionErrors();
+        $this->assertSame(Redirect::GONE, (int) Redirect::where('from_path', '/old-notice')->value('status_code'));
+    }
+
+    public function test_reviewer_profile_fills_the_public_byline(): void
+    {
+        $reviewer = Author::create(['name' => 'Asha Mehta', 'slug' => 'asha-mehta', 'role' => 'Technical reviewer', 'credentials' => 'Lead auditor']);
+        Post::create([
+            'type' => 'blog',
+            'title' => 'Guide',
+            'slug' => 'reviewed-guide',
+            'content' => '<p>Hi</p>',
+            'status' => 'published',
+            'published_at' => now()->subDay(),
+            'seo' => ['reviewer_id' => $reviewer->id, 'reviewed_at' => '2026-10-01'],
+        ]);
+
+        $this->assertSame([
+            'title' => 'Guide | Instacertify',
+            'description' => 'Hi',
+            'robots' => 'index,follow',
+            'reviewer' => 'Asha Mehta',
+            'reviewerCredentials' => 'Lead auditor',
+            'reviewerUrl' => 'https://instacertify.com/author/asha-mehta',
+            'reviewedAt' => '2026-10-01',
+        ], $this->getJson('/api/v1/posts/blog/reviewed-guide')->assertOk()->json('data.seo'));
+    }
+
+    public function test_regulatory_updates_expose_notice_fields_and_related_services(): void
+    {
+        $this->seed(ContentSeeder::class);
+        $service = Service::published()->firstOrFail();
+        Post::create([
+            'type' => 'update',
+            'title' => 'CRS amendment',
+            'slug' => 'crs-amendment',
+            'content' => '<p>Hi</p>',
+            'status' => 'published',
+            'published_at' => now()->subDay(),
+            'notification_number' => 'S.O. 1234(E)',
+            'government_source' => 'https://www.bis.gov.in/example',
+            'effective_date' => '2026-11-01',
+            'affected_products' => ['LED lamps'],
+            'technical_explanation' => 'The order adds the product to the compulsory list.',
+            'related_service_paths' => [$service->path],
+        ]);
+
+        $data = $this->getJson('/api/v1/posts/update/crs-amendment')->assertOk()->json('data');
+        $this->assertSame('S.O. 1234(E)', $data['notificationNumber']);
+        $this->assertSame('https://www.bis.gov.in/example', $data['governmentSource']);
+        $this->assertSame('2026-11-01', $data['effectiveDate']);
+        $this->assertSame(['LED lamps'], $data['affectedProducts']);
+        $this->assertSame('The order adds the product to the compulsory list.', $data['technicalExplanation']);
+        $this->assertSame($service->path, $data['relatedServices'][0]['path']);
+    }
+
     public function test_internal_link_keywords_only_accept_pages_on_this_site(): void
     {
         $this->seed(ContentSeeder::class);

@@ -24,7 +24,7 @@ class LandingPageResource extends JsonResource
             'url' => $this->url(),
             'updatedAt' => $this->updated_at?->toIso8601String(),
             'servicePath' => $this->when($full, $this->service_path),
-            'content' => $this->when($full, fn () => self::clean(Images::urlsFor($content, ['iconImage', 'image']))),
+            'content' => $this->when($full, fn () => self::clean(Images::urlsFor($content, ['iconImage', 'image', 'backdrop']))),
             'seo' => $this->when($full, $seo),
         ];
     }

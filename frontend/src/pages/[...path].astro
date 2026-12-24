@@ -42,10 +42,10 @@ export const getStaticPaths = (async () => {
   ]);
 
   // Paths served by dedicated files in src/pages.
-  const reserved = new Set(['contact', 'services', 'industries', 'faq', 'html-sitemap', 'sitemap', 'careers', 'thank-you', 'pay', 'search']);
+  const reserved = new Set(['contact', 'services', 'industries', 'faq', 'html-sitemap', 'sitemap', 'careers', 'thank-you', 'pay', 'search', 'equipment']);
   const routes = new Map<string, Route>();
   const add = (path: string, route: Route) => {
-    if (path && !reserved.has(path) && !/^(industries|careers)\//.test(path) && !routes.has(path)) routes.set(path, route);
+    if (path && !reserved.has(path) && !/^(industries|careers|equipment)\//.test(path) && !routes.has(path)) routes.set(path, route);
   };
 
   // Ad landing pages own their URL (the admin refuses paths already in use), so they go first.
@@ -95,6 +95,14 @@ export const getStaticPaths = (async () => {
 
   // The old site served industries at the root (/toys-industry) and those URLs are still in Google's index.
   industries.forEach((industry) => add(industry.slug, { kind: 'industry', industry }));
+
+  // Some live ad URLs were later moved under lp/ in the admin. Keep the original root URL answering
+  // when that slug is still free, so a rebuild does not drop a page Google already has.
+  landingPages.forEach((p) => {
+    if (!p.path.startsWith('lp/')) return;
+    const alias = p.path.slice(3);
+    if (alias && !alias.includes('/')) add(alias, { kind: 'ad', path: p.path });
+  });
 
   return [...routes].map(([path, route]) => ({ params: { path }, props: { route } }));
 }) satisfies GetStaticPaths;

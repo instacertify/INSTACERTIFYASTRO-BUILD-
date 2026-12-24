@@ -14,11 +14,12 @@ use App\Models\Testimonial;
 use App\Support\Careers;
 use App\Support\ContactBoxes;
 use App\Support\ConversionApis;
-use App\Support\PageCopy;
+use App\Support\EquipmentCatalogue;
 use App\Support\FooterMenu;
 use App\Support\HeaderMenu;
 use App\Support\HomePage;
 use App\Support\Images;
+use App\Support\PageCopy;
 use App\Support\PaymentSettings;
 use App\Support\Privacy;
 use App\Support\TestCategories;
@@ -35,6 +36,9 @@ class ContentController extends Controller
         $site = Arr::except(Setting::get('site', []), ['hero', 'stats', 'whyUs', 'clientLogos', 'clientLogosEnabled', 'clientLogosTitle', 'testCategories']);
         $site['favicon'] = Images::url($site['favicon'] ?? null);
         $site['logo'] = Images::url($site['logo'] ?? null);
+        $site['heroWatermark'] = Images::url($site['heroWatermark'] ?? null);
+        $site['heroWatermarkHue'] = ThemeColors::hex($site['heroWatermarkHue'] ?? null) ?? '#075477';
+        $site['equipment'] = EquipmentCatalogue::forSite();
         $site['colors'] = ThemeColors::forApi();
         if (isset($site['popup'])) {
             $site['popup']['image'] = Images::url($site['popup']['image'] ?? null);

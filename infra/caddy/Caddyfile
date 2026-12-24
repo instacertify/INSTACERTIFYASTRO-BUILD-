@@ -110,6 +110,12 @@ http://:2020 {
 			precompressed br gzip
 		}
 	}
+	handle_errors 410 {
+		rewrite * /gone.html
+		file_server {
+			precompressed br gzip
+		}
+	}
 }
 
 # One host for the site: www sends visitors and crawlers to the same path on the bare domain.

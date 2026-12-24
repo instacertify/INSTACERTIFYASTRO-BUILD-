@@ -19,6 +19,9 @@ class Redirect extends Model
     /** "Type" for an old URL that shows the target page itself (no redirect), as the old site did; the page's canonical tag names the main URL. */
     public const SAME_PAGE = 200;
 
+    /** Permanently removed URL. Search engines drop it faster than a 404. */
+    public const GONE = 410;
+
     protected function casts(): array
     {
         return ['is_active' => 'boolean'];
@@ -28,7 +31,7 @@ class Redirect extends Model
     {
         static::saving(function (Redirect $redirect) {
             $redirect->from_path = self::normalizeFrom($redirect->from_path);
-            $redirect->to_path = self::normalizeTo($redirect->to_path);
+            $redirect->to_path = (int) $redirect->status_code === self::GONE ? '' : self::normalizeTo($redirect->to_path);
         });
     }
 
@@ -44,6 +47,9 @@ class Redirect extends Model
     public static function normalizeTo(?string $url): string
     {
         $url = trim((string) $url);
+        if ($url === '') {
+            return '';
+        }
         if (preg_match('#^https?://(?:www\.)?instacertify\.com(?![\w.:-])(.*)$#i', $url, $m)) {
             $url = '/'.ltrim($m[1], '/');
         }

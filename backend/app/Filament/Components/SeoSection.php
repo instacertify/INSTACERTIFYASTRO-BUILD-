@@ -2,6 +2,7 @@
 
 namespace App\Filament\Components;
 
+use App\Models\Author;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -54,6 +55,10 @@ class SeoSection
                     ->visible($reviewer)
                     ->columns(3)
                     ->schema([
+                        Select::make('reviewer_id')->label('Reviewer profile')
+                            ->options(fn () => Author::query()->orderBy('name')->pluck('name', 'id'))
+                            ->searchable()
+                            ->helperText('Uses the author record. Leave empty to type a name below.'),
                         TextInput::make('reviewer')->label('Reviewed by'),
                         TextInput::make('reviewer_credentials')->label('Credentials'),
                         DatePicker::make('reviewed_at')->label('Reviewed on'),

@@ -1,0 +1,41 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import EquipmentQuoteForm from '../../components/EquipmentQuoteForm.astro';
+import EquipmentQuoteDialog from '../../components/EquipmentQuoteDialog.astro';
+import EquipmentShowcase from '../../components/EquipmentShowcase.astro';
+import { getEquipment, getSite } from '../../lib/content';
+import { breadcrumbSchema } from '../../lib/breadcrumbs';
+import '../../styles/equipment.css';
+
+const catalogue = await getEquipment();
+if (!catalogue) return Astro.rewrite('/404');
+const site = await getSite();
+const trail = [{ label: 'Equipment', href: '/equipment' }, { label: 'Request a Quote' }];
+const featured = catalogue.instruments.filter((item) => item.featured).slice(0, 6);
+const page = catalogue.page;
+---
+
+<Layout title="Request an Equipment Quotation | Instacertify" description="Tell us the instrument you need. We reply with a quotation. Prices are not published." jsonLd={[breadcrumbSchema(site.url, trail, 'equipment/quote')]}>
+  <section class="eq-hero">
+    <div class="container-page py-10">
+      <Breadcrumbs items={trail} />
+      <h1 class="mt-5">{page?.quotePageHeading || 'Request a Quote'}</h1>
+      <p class="eq-lead">{page?.quotePageCopy || 'Use this form if you know the instrument, or if you only know the application. We will come back with a quotation.'}</p>
+    </div>
+  </section>
+  <section class="eq-section">
+    <div class="container-page">
+      <div class="eq-form-wrap">
+        <EquipmentQuoteForm id="equipment-general-quote" />
+      </div>
+    </div>
+  </section>
+  <EquipmentShowcase
+    heading={page?.featuredHeading || 'Featured instruments'}
+    intro={page?.featuredCopy || 'Selected instruments from the catalogue. Open a page or request a quotation.'}
+    items={featured}
+    showFeatured
+  />
+  <EquipmentQuoteDialog />
+</Layout>

@@ -83,6 +83,17 @@ class MediaUploadsTest extends TestCase
         $this->assertSame([], array_filter($disk->allFiles('uploads'), fn (string $file) => str_contains($file, '.php')));
     }
 
+    public function test_hero_gif_and_light_videos_keep_their_own_format(): void
+    {
+        $gif = Images::store("GIF89a\x01\x00\x01\x00\x00\x00\x00;", 'hero', 'loop.gif');
+        $mp4 = Images::store("\x00\x00\x00\x18ftypisom\x00\x00\x00\x00isommp41", 'hero', 'clip.mp4');
+        $webm = Images::store("\x1A\x45\xDF\xA3\x01\x00\x00\x00", 'hero', 'clip.webm');
+
+        $this->assertSame('hero/loop.gif', $gif);
+        $this->assertSame('hero/clip.mp4', $mp4);
+        $this->assertSame('hero/clip.webm', $webm);
+    }
+
     public function test_logo_and_testing_industry_icons_are_uploaded_in_site_settings(): void
     {
         Livewire::test(ManageSite::class)
@@ -174,5 +185,59 @@ class MediaUploadsTest extends TestCase
 
         $this->get("/admin/industries/{$industry->id}/edit")->assertOk()->assertSee('Or upload your own icon');
         $this->get('/admin/manage-site?tab=testing-industries')->assertOk();
+    }
+
+    public function test_hero_watermark_is_uploaded_served_and_replaced(): void
+    {
+        $this->getJson('/api/v1/site')
+            ->assertJsonPath('data.heroWatermark', null)
+            ->assertJsonPath('data.heroWatermarkHue', '#075477');
+
+        Livewire::test(ManageSite::class)
+            ->fillForm([
+                'heroWatermark' => UploadedFile::fake()->image('watermark.jpg', 1600, 900),
+                'heroWatermarkHue' => '#075477',
+            ])
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $first = Setting::get('site')['heroWatermark'];
+        $this->assertStringStartsWith('branding/', $first);
+        $this->assertStringEndsWith('.webp', $first);
+        $this->getJson('/api/v1/site')
+            ->assertJsonPath('data.heroWatermark', $this->url($first))
+            ->assertJsonPath('data.heroWatermarkHue', '#075477');
+
+        Livewire::test(ManageSite::class)
+            ->set('data.heroWatermark', null)
+            ->set('data.heroWatermark', [UploadedFile::fake()->image('pattern.png', 1400, 800)])
+            ->set('data.heroWatermarkHue', '#2C9B91')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $second = Setting::get('site')['heroWatermark'];
+        $this->assertNotSame($first, $second);
+        Storage::disk(config('instacertify.media_disk'))->assertMissing($first)->assertExists($second);
+        $this->getJson('/api/v1/site')->assertJsonPath('data.heroWatermarkHue', '#2c9b91');
+
+        Livewire::test(ManageSite::class)->set('data.heroWatermark', null)->call('save')->assertHasNoErrors();
+
+        Storage::disk(config('instacertify.media_disk'))->assertMissing($second);
+        $this->getJson('/api/v1/site')->assertJsonPath('data.heroWatermark', null);
+        $this->get('/admin/manage-site?tab=branding')->assertOk()->assertSee('Hero watermark')->assertSee('Admin login');
+    }
+
+    public function test_login_hue_tints_the_admin_sign_in_panel(): void
+    {
+        Livewire::test(ManageSite::class)
+            ->set('data.loginHue', '#2C9B91')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertSame('#2c9b91', Setting::get('site')['loginHue']);
+
+        auth()->logout();
+        $this->get('/admin/login')->assertOk()->assertSee('rgb(34 120 113 / 0.88)', false);
+        $this->get('/admin/password-reset/request')->assertOk()->assertSee('rgb(34 120 113 / 0.88)', false);
     }
 }

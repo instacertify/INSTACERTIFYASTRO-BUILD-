@@ -31,7 +31,7 @@ class LeadSources extends ChartWidget
             'datasets' => [[
                 'label' => 'Leads',
                 'data' => $counts->values()->all(),
-                'backgroundColor' => '#225175',
+                'backgroundColor' => '#075477',
             ]],
             'labels' => $counts->keys()->all(),
         ];

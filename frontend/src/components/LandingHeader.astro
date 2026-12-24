@@ -2,6 +2,7 @@
 import { Image } from 'astro:assets';
 import Icon from './Icon.astro';
 import logo from '../assets/brand/logo.png';
+import { atHeight } from '../lib/images';
 import type { Link, Site } from '../lib/types';
 
 interface Props {
@@ -16,6 +17,7 @@ interface Props {
 }
 
 const { site, quote = true, sections = [], quoteLabel = 'Free quote', menuQuote = 'Get my free quote', showPhone = true } = Astro.props;
+const logoImg = site.logo ? await atHeight(site.logo, 36) : null;
 const linkClass =
   'group relative inline-flex h-16 items-center px-2.5 text-base font-medium whitespace-nowrap text-slate-700 transition-colors hover:text-brand-700 aria-[current=location]:text-brand-700 xl:px-3';
 ---
@@ -23,8 +25,8 @@ const linkClass =
 <header class="sticky top-0 z-40 border-b border-brand-100 bg-white" data-landing-header>
   <div class="container-page flex h-16 items-center justify-between gap-4">
     <a href="/" class="shrink-0" aria-label="Instacertify home">
-      {site.logo ? (
-        <img src={site.logo} alt={site.name} loading="eager" class="h-8 w-auto max-w-48 object-contain sm:h-9" />
+      {logoImg ? (
+        <img src={logoImg.src} alt={site.name} width={logoImg.width} height={logoImg.height} loading="eager" decoding="async" class="h-8 w-auto max-w-48 object-contain sm:h-9" />
       ) : (
         <Image src={logo} alt="Instacertify" width={211} height={36} densities={[1, 2]} loading="eager" class="h-8 w-auto sm:h-9" />
       )}

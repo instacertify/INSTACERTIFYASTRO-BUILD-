@@ -2,7 +2,9 @@
 import { Image } from 'astro:assets';
 import Icon from './Icon.astro';
 import logo from '../assets/brand/logo.png';
-import type { Link, Site } from '../lib/types';
+import type { Site } from '../lib/types';
+import { getEquipment, getIndustries, getServiceIndex } from '../lib/content';
+import { buildSiteNav } from '../lib/siteNav';
 import { safeHref } from '../lib/safeHref';
 
 interface Props {
@@ -11,74 +13,31 @@ interface Props {
 
 const { site } = Astro.props;
 const current = Astro.url.pathname;
-const isActive = (href: string) => current === href || current.startsWith(`${href}/`);
+const homeLook = true;
+const [services, industries, equipment] = await Promise.all([getServiceIndex(), getIndustries(), getEquipment()]);
+const nav = buildSiteNav(services, industries, equipment ? { enabled: true, categories: equipment.categories } : { enabled: false, categories: [] });
 const hrefOf = (href: string) => safeHref(href) ?? '/';
-
-/** One block in a menu panel: a group heading with its links, or the second half of a long group. */
-type Block = { group: Link; links: Link[]; continued: boolean };
-const PANEL_COLUMNS = 4;
-const SPLIT_OVER = 15;
-const blockHeight = (b: Block) => 1.5 + (b.group.description ? 1 : 0) + b.links.length;
-/** Keeps a heading's arrow on the same line as its last word. */
-const headWords = (label: string) => {
-  const at = label.trimEnd().lastIndexOf(' ');
-  return { lead: at > 0 ? label.slice(0, at + 1) : '', last: at > 0 ? label.slice(at + 1) : label };
-};
-
-/**
- * Packs a menu's groups, in order, into at most four columns with the shortest tallest column.
- * A group longer than SPLIT_OVER continues at the top of the next column.
- */
-function panelColumns(groups: Link[]): Block[][] {
-  const blocks: Block[] = groups.flatMap((group) => {
-    const links = group.children ?? [];
-    if (links.length <= SPLIT_OVER) return [{ group, links, continued: false }];
-    const half = Math.ceil(links.length / 2);
-    return [
-      { group, links: links.slice(0, half), continued: false },
-      { group, links: links.slice(half), continued: true },
-    ];
-  });
-  const height = (col: Block[]) => col.reduce((sum, b) => sum + blockHeight(b), 0) + Math.max(col.length - 1, 0);
-
-  const best = { tallest: Infinity, columns: [] as Block[][] };
-  const place = (start: number, columns: Block[][]) => {
-    if (start === blocks.length) {
-      const tallest = Math.max(...columns.map(height));
-      // Ties go to fewer columns, so short menus stay compact.
-      if (tallest < best.tallest || (tallest === best.tallest && columns.length < best.columns.length)) {
-        best.tallest = tallest;
-        best.columns = columns;
-      }
-      return;
-    }
-    if (columns.length === PANEL_COLUMNS) return;
-    for (let end = start + 1; end <= blocks.length; end++) {
-      if (end > start + 1 && blocks[end - 1].continued) break;
-      place(end, [...columns, blocks.slice(start, end)]);
-    }
-  };
-  place(0, []);
-  return best.columns;
-}
+const isActive = (href: string) => current === href || (href !== '/' && current.startsWith(`${href}/`));
+const itemActive = (item: (typeof nav)[number]) =>
+  isActive(item.href) || item.groups.some((group) => isActive(group.href) || group.links.some((link) => isActive(link.href)));
 ---
 
-<div class="hidden bg-brand-700 text-sm text-brand-100 lg:block">
+<div class:list={['hidden border-b border-[#DFE5E8] bg-white text-sm text-[#28333B] lg:block', homeLook && 'home-topbar']}>
   <div class="container-page flex h-9 items-center justify-end">
     <div class="flex items-center gap-5">
-      <a href={`mailto:${site.contact.email}`} class="inline-flex items-center gap-1.5 hover:text-white">
+      <a href={`mailto:${site.contact.email}`} class="inline-flex min-h-9 items-center gap-1.5 hover:text-[#075477]">
         <Icon name="mail" class="size-3.5" />{site.contact.email}
       </a>
-      <a href={`tel:${site.contact.phoneE164}`} class="inline-flex items-center gap-1.5 hover:text-white">
+      <a href={`tel:${site.contact.phoneE164}`} class="inline-flex min-h-9 items-center gap-1.5 hover:text-[#075477]">
         <Icon name="phone" class="size-3.5" />{site.contact.phone}
       </a>
     </div>
   </div>
 </div>
 
-<header class="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/85">
-  <div class="container-page flex h-16 items-center justify-between gap-6">
-    <a href="/" class="tap shrink-0" aria-label="Instacertify home">
+<header class:list={['site-header sticky top-0 z-40 border-b border-[#DFE5E8] bg-white', homeLook && 'home-header']}>
+  <div class="container-page flex h-16 items-center justify-between gap-2 sm:gap-4">
+    <a href="/" class="tap site-logo shrink-0" aria-label="Instacertify home">
       {site.logo ? (
         <img src={site.logo} alt={site.name} loading="eager" class="h-8 w-auto max-w-56 object-contain sm:h-9" />
       ) : (
@@ -86,111 +45,63 @@ function panelColumns(groups: Link[]): Block[][] {
       )}
     </a>
 
-    <nav aria-label="Main" class="hidden lg:block">
-      <ul class="flex items-center gap-1">
-        {site.nav.map((item) => (
-          <li class="group" data-menu-item={item.children ? '' : undefined}>
-            <a
-              href={hrefOf(item.href)}
-              class:list={[
-                'inline-flex h-16 items-center gap-1 px-2 text-base font-medium whitespace-nowrap transition-colors group-data-open:text-brand-700 hover:text-brand-700 xl:px-3',
-                isActive(item.href) ? 'text-brand-700' : 'text-slate-700',
-              ]}
-              aria-current={isActive(item.href) ? 'page' : undefined}
-              aria-haspopup={item.children ? 'true' : undefined}
-              aria-expanded={item.children ? 'false' : undefined}
+    <nav aria-label="Main" class="site-nav hidden xl:block">
+      <ul class="flex items-center">
+        {nav.map((item) => (
+          <li class="site-nav-item" data-menu-item>
+            <button
+              type="button"
+              class:list={['site-nav-trigger', itemActive(item) && 'is-active']}
+              aria-expanded="false"
+              aria-controls={`menu-${item.id}`}
+              aria-haspopup="true"
+              data-menu-trigger
             >
               {item.label}
-              {item.children && <Icon name="chevron-down" class="size-4 text-accent-600 transition group-data-open:rotate-180" />}
-            </a>
-            {item.children && (
-              <div class="invisible absolute inset-x-0 top-full border-t border-slate-200 bg-white opacity-0 shadow-[0_0_0_100vmax_rgb(2_6_23/0.3)] transition [clip-path:inset(0_-100vmax_-100vmax_-100vmax)] pointer-events-none group-data-open:pointer-events-auto group-data-open:visible group-data-open:z-10 group-data-open:opacity-100">
-                <div class="container-page max-h-[calc(100dvh-11rem)] overflow-y-auto py-7">
-                  {item.children.some((g) => g.children?.length) ? (
-                    <div class="grid auto-cols-fr grid-flow-col gap-x-6 xl:gap-x-8 [&>*+*]:border-l [&>*+*]:border-slate-100 [&>*+*]:pl-6 xl:[&>*+*]:pl-8">
-                      {panelColumns(item.children).map((column) => (
-                        <div class="min-w-0 space-y-6">
-                          {column.map((block) => (
-                            <div>
-                              <a
-                                href={hrefOf(block.group.href)}
-                                class:list={['group/head block', block.continued && 'invisible']}
-                                aria-hidden={block.continued ? 'true' : undefined}
-                                tabindex={block.continued ? -1 : undefined}
-                                aria-current={!block.continued && current === block.group.href ? 'page' : undefined}
-                              >
-                                <span class="text-base leading-snug font-bold text-slate-900 group-hover/head:text-brand-700">
-                                  {headWords(block.group.label).lead}
-                                  <span class="whitespace-nowrap">
-                                    {headWords(block.group.label).last}
-                                    <Icon name="arrow-right" class="ml-1 inline size-4 align-[-0.15em] text-accent-600 transition-transform group-hover/head:translate-x-1" />
-                                  </span>
-                                </span>
-                                {block.group.description && <span class="mt-0.5 block truncate text-xs text-slate-500">{block.group.description}</span>}
-                              </a>
-                              <ul class="mt-2.5 space-y-px">
-                                {block.links.map((link) => (
-                                  <li>
-                                    <a
-                                      href={hrefOf(link.href)}
-                                      class:list={['-mx-2 block rounded-md px-2 py-1 text-sm leading-snug hover:bg-tint hover:text-brand-700', current === link.href ? 'font-semibold text-brand-700' : 'text-slate-600']}
-                                      aria-current={current === link.href ? 'page' : undefined}
-                                    >
-                                      {link.label}
-                                    </a>
-                                  </li>
-                                ))}
-                              </ul>
-                            </div>
-                          ))}
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <ul class="grid grid-cols-3 gap-3">
-                      {item.children.map((link) => (
-                        <li>
-                          <a
-                            href={hrefOf(link.href)}
-                            class:list={['group/tile flex h-full items-center justify-between gap-3 rounded-xl border border-slate-200 px-4 py-3.5 hover:border-brand-200 hover:bg-tint', current === link.href && 'border-brand-200 bg-tint']}
-                            aria-current={current === link.href ? 'page' : undefined}
-                          >
-                            <span class="min-w-0">
-                              <span class="block text-base font-semibold text-slate-900 group-hover/tile:text-brand-700">{link.label}</span>
-                              {link.description && <span class="mt-0.5 block text-sm text-slate-500">{link.description}</span>}
-                            </span>
-                            <Icon name="arrow-right" class="size-4 shrink-0 text-accent-600 transition-transform group-hover/tile:translate-x-1" />
-                          </a>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
+              <Icon name="chevron-down" class="size-4 text-[#2C9B91]" />
+            </button>
+            <div id={`menu-${item.id}`} class="site-menu" hidden data-menu-panel>
+              <div class="container-page site-menu-inner">
+                <div class:list={['site-menu-grid', item.id === 'equipment' ? 'is-equipment' : item.groups.length === 1 ? 'is-single' : item.groups.length > 2 ? 'is-wide' : 'is-compact']}>
+                  {item.groups.map((group) => (
+                    <section class="site-menu-group">
+                      <a href={hrefOf(group.href)} class="site-menu-heading">
+                        {group.icon && <Icon name={group.icon} class="size-4 text-[#2C9B91]" />}
+                        <span>{group.label}</span>
+                      </a>
+                      {group.description && <p class="site-menu-copy">{group.description}</p>}
+                      <ul>
+                        {group.links.map((link) => (
+                          <li>
+                            <a href={hrefOf(link.href)} class:list={['site-menu-link', current === link.href && 'is-current']} aria-current={current === link.href ? 'page' : undefined}>
+                              {link.label}
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  ))}
                 </div>
-                <div class="border-t border-slate-200 surface-tint">
-                  <div class="container-page flex items-center justify-between gap-6 py-3 text-sm">
-                    <a href={hrefOf(item.href)} class="group/all inline-flex items-center gap-1.5 font-semibold text-brand-700 hover:text-brand-800">
-                      View all {item.label.toLowerCase()}
-                      <Icon name="arrow-right" class="size-4 transition-transform group-hover/all:translate-x-1" />
-                    </a>
-                    <div class="flex items-center gap-5">
-                      <p class="text-slate-600">Not sure what applies to your product?</p>
-                      <a href={`tel:${site.contact.phoneE164}`} class="inline-flex items-center gap-1.5 font-medium text-slate-700 hover:text-brand-700"><Icon name="phone" class="size-4" />{site.contact.phone}</a>
-                      <a href="/contact" class="btn-primary h-9 min-h-9 px-4 text-sm" data-track="quote" data-open-lead>Get a free assessment</a>
-                    </div>
-                  </div>
+                <div class="site-menu-foot">
+                  <a href={hrefOf(item.href)} class="site-menu-all">View all {item.label.toLowerCase()}</a>
                 </div>
               </div>
-            )}
+            </div>
           </li>
         ))}
       </ul>
     </nav>
 
     <div class="flex items-center gap-2">
-      <a href="/contact" class="btn-primary hidden h-10 min-h-10 px-4 text-sm whitespace-nowrap sm:inline-flex" data-track="quote" data-open-lead>Get a free quote</a>
+      {homeLook && (
+        <a href="/search" class="home-search" aria-label="Search">
+          <Icon name="search" class="size-5" />
+        </a>
+      )}
+      <a href="/contact" class="site-talk hidden shrink-0 sm:inline-flex" data-track="quote" data-open-lead>Let's Talk</a>
       <button
         type="button"
-        class="inline-flex size-11 items-center justify-center rounded-lg text-slate-800 hover:bg-slate-100 lg:hidden"
+        class="inline-flex size-11 shrink-0 items-center justify-center text-[#28333B] hover:bg-[#EAF0F2] xl:hidden"
         aria-label="Open menu"
         aria-expanded="false"
         aria-controls="mobile-menu"
@@ -202,55 +113,368 @@ function panelColumns(groups: Link[]): Block[][] {
   </div>
 </header>
 
-<dialog id="mobile-menu" class="m-0 ml-auto h-dvh max-h-none w-full max-w-sm bg-white p-0 backdrop:bg-slate-950/40 lg:hidden">
-  <div class="flex h-16 items-center justify-between border-b border-slate-200 px-4">
+<dialog id="mobile-menu" class="site-mobile m-0 ml-auto h-dvh max-h-none w-full max-w-sm bg-white p-0 backdrop:bg-slate-950/40 xl:hidden">
+  <div class="flex h-16 items-center justify-between border-b border-[#DFE5E8] px-4">
     {site.logo ? <img src={site.logo} alt="" class="h-6 w-auto max-w-40 object-contain" /> : <Image src={logo} alt="" width={144} height={24} class="h-6 w-auto" />}
-    <button type="button" class="inline-flex size-11 items-center justify-center rounded-lg hover:bg-slate-100" aria-label="Close menu" data-menu-close>
+    <button type="button" class="inline-flex size-11 items-center justify-center hover:bg-[#EAF0F2]" aria-label="Close menu" data-menu-close>
       <Icon name="x" class="size-6" />
     </button>
   </div>
   <nav aria-label="Mobile" class="overflow-y-auto px-2 py-3" style="max-height: calc(100dvh - 9.5rem)">
-    {site.nav.map((item) =>
-      item.children ? (
-        <details class="group border-b border-slate-100">
-          <summary class="flex min-h-12 cursor-pointer list-none items-center justify-between px-3 font-medium text-slate-900">
-            {item.label}
-            <Icon name="chevron-down" class="size-5 text-slate-400 transition group-open:rotate-180" />
-          </summary>
-          <ul class="pb-2">
-            {item.children.map((child) =>
-              child.children ? (
-                <li>
-                  <details class="group/sub">
-                    <summary class="flex min-h-11 cursor-pointer list-none items-center justify-between rounded-lg px-5 text-base text-slate-700 hover:bg-slate-50">
-                      {child.label}
-                      <Icon name="chevron-down" class="size-4 text-slate-400 transition group-open/sub:rotate-180" />
-                    </summary>
-                    <ul class="mb-1 ml-5 border-l border-slate-200">
-                      {child.children.map((leaf) => (
-                        <li><a href={hrefOf(leaf.href)} class="block px-4 py-2 text-sm text-slate-600 hover:bg-slate-50">{leaf.label}</a></li>
-                      ))}
-                      <li><a href={hrefOf(child.href)} class="block px-4 py-2 text-sm font-semibold text-brand-700">All {child.label}</a></li>
-                    </ul>
-                  </details>
-                </li>
-              ) : (
-                <li><a href={hrefOf(child.href)} class="block rounded-lg px-5 py-2.5 text-base text-slate-600 hover:bg-slate-50">{child.label}</a></li>
-              ),
-            )}
-            <li><a href={hrefOf(item.href)} class="block px-5 py-2.5 text-base font-semibold text-brand-700">View all</a></li>
-          </ul>
-        </details>
-      ) : (
-        <a href={hrefOf(item.href)} class="flex min-h-12 items-center border-b border-slate-100 px-3 font-medium text-slate-900">{item.label}</a>
-      ),
-    )}
+    <a href="/search" class="site-acc-all mb-1">Search</a>
+    {nav.map((item) => (
+      <details class="site-acc">
+        <summary>
+          {item.label}
+          <Icon name="chevron-down" class="size-5 text-[#2C9B91]" />
+        </summary>
+        <div class="site-acc-body">
+          {item.groups.map((group) => (
+            <details class="site-acc-sub">
+              <summary>
+                {group.label}
+                <Icon name="chevron-down" class="size-4 text-[#2C9B91]" />
+              </summary>
+              {group.description && <p>{group.description}</p>}
+              <ul>
+                {group.links.map((link) => (
+                  <li><a href={hrefOf(link.href)}>{link.label}</a></li>
+                ))}
+                <li><a href={hrefOf(group.href)} class="is-all">All {group.label}</a></li>
+              </ul>
+            </details>
+          ))}
+          <a href={hrefOf(item.href)} class="site-acc-all">View all {item.label.toLowerCase()}</a>
+        </div>
+      </details>
+    ))}
   </nav>
-  <div class="absolute inset-x-0 bottom-0 grid grid-cols-2 gap-2 border-t border-slate-200 bg-white p-4">
-    <a href={`tel:${site.contact.phoneE164}`} class="btn-ghost"><Icon name="phone" class="size-4" />Call</a>
-    <a href="/contact" class="btn-primary">Free quote</a>
+  <div class="absolute inset-x-0 bottom-0 grid grid-cols-2 gap-2 border-t border-[#DFE5E8] bg-white p-4">
+    <a href={`tel:${site.contact.phoneE164}`} class="inline-flex min-h-11 items-center justify-center gap-1.5 border border-[#DFE5E8] text-sm font-semibold text-[#075477]"><Icon name="phone" class="size-4" />Call</a>
+    <a href="/contact" class="site-talk justify-center" data-track="quote" data-open-lead>Let's Talk</a>
   </div>
 </dialog>
+
+<style>
+  .home-search {
+    display: inline-flex;
+    width: 2.75rem;
+    height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    color: #075477;
+  }
+
+  .site-nav-trigger {
+    display: inline-flex;
+    min-height: 4rem;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0 0.7rem;
+    color: #28333b;
+    font-size: 0.95rem;
+    font-weight: 550;
+    white-space: nowrap;
+  }
+
+  .site-nav-trigger:hover,
+  .site-nav-trigger.is-active,
+  .site-nav-item[data-open] .site-nav-trigger {
+    color: #075477;
+  }
+
+  .site-nav-trigger:focus-visible,
+  .site-menu-heading:focus-visible,
+  .site-menu-link:focus-visible,
+  .site-menu-all:focus-visible,
+  .site-talk:focus-visible,
+  .site-acc > summary:focus-visible,
+  .site-acc-sub > summary:focus-visible,
+  .site-acc-sub a:focus-visible,
+  .site-acc-all:focus-visible {
+    outline: 2px solid #075477;
+    outline-offset: 2px;
+  }
+
+  .site-nav-item[data-open] .site-nav-trigger :global(svg) {
+    transform: rotate(180deg);
+  }
+
+  .site-menu {
+    position: absolute;
+    inset-inline: 0;
+    top: 100%;
+    border-top: 1px solid #dfe5e8;
+    border-bottom: 1px solid #dfe5e8;
+    background: #fff;
+  }
+
+  .site-menu-inner {
+    max-height: calc(100dvh - 7.5rem);
+    overflow-y: auto;
+    padding: 1.5rem 0 0;
+  }
+
+  .site-menu-grid {
+    display: grid;
+    gap: 1.5rem 1.75rem;
+  }
+
+  .site-menu-grid.is-wide {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .site-menu-grid.is-wide:has(.site-menu-group:nth-child(5)) {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .site-menu-grid.is-compact {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .site-menu-grid.is-single {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .site-menu-grid.is-single ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 1.5rem;
+  }
+
+  .site-menu-grid.is-equipment {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .site-menu-grid.is-equipment ul {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    column-gap: 1.5rem;
+  }
+
+  .site-menu-group + .site-menu-group,
+  .site-menu-grid.is-wide .site-menu-group:nth-child(n + 2),
+  .site-menu-grid.is-compact .site-menu-group:nth-child(2) {
+    border-left: 1px solid #dfe5e8;
+    padding-left: 1.5rem;
+  }
+
+  .site-menu-heading {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    gap: 0.45rem;
+    color: #075477;
+    font-size: 0.98rem;
+    font-weight: 700;
+  }
+
+  .site-menu-copy {
+    margin: 0 0 0.55rem;
+    color: #28333b;
+    font-size: 0.84rem;
+    line-height: 1.45;
+  }
+
+  .site-menu-group ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .site-menu-link {
+    display: flex;
+    min-height: 2.75rem;
+    align-items: center;
+    padding: 0.35rem 0;
+    color: #28333b;
+    font-size: 0.92rem;
+    font-weight: 550;
+    line-height: 1.35;
+  }
+
+  .site-menu-link:hover,
+  .site-menu-link.is-current {
+    color: #075477;
+  }
+
+  .site-menu-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: 1.25rem;
+    border-top: 1px solid #dfe5e8;
+    padding: 0.85rem 0;
+  }
+
+  .site-menu-all {
+    color: #075477;
+    font-size: 0.9rem;
+    font-weight: 650;
+  }
+
+  .site-talk {
+    min-height: 2.75rem;
+    align-items: center;
+    background: #f36b21;
+    padding: 0.45rem 0.95rem;
+    color: #fff;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .site-header .site-talk {
+    display: none;
+  }
+
+  .site-mobile .site-talk {
+    display: inline-flex;
+  }
+
+  @media (min-width: 40rem) {
+    .site-header .site-talk {
+      display: inline-flex;
+    }
+  }
+
+  .site-talk:hover {
+    background: #d85c18;
+  }
+
+  .site-acc,
+  .site-acc-sub {
+    border-bottom: 1px solid #dfe5e8;
+  }
+
+  .site-acc > summary,
+  .site-acc-sub > summary {
+    display: flex;
+    min-height: 2.75rem;
+    cursor: pointer;
+    list-style: none;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.35rem 0.75rem;
+    color: #075477;
+    font-weight: 650;
+  }
+
+  .site-acc > summary::-webkit-details-marker,
+  .site-acc-sub > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .site-acc[open] > summary :global(svg),
+  .site-acc-sub[open] > summary :global(svg) {
+    transform: rotate(180deg);
+  }
+
+  .site-acc-sub > summary {
+    color: #28333b;
+    font-weight: 600;
+  }
+
+  .site-acc-body {
+    padding: 0 0.35rem 0.75rem;
+  }
+
+  .site-acc-sub p {
+    margin: 0 0.75rem 0.35rem;
+    color: #4d5a63;
+    font-size: 0.82rem;
+    line-height: 1.45;
+  }
+
+  .site-acc-sub ul {
+    margin: 0 0 0.4rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  .site-acc-sub a,
+  .site-acc-all {
+    display: flex;
+    min-height: 2.75rem;
+    align-items: center;
+    padding: 0.35rem 0.9rem;
+    color: #28333b;
+    font-size: 0.92rem;
+  }
+
+  .site-acc-sub a.is-all,
+  .site-acc-all {
+    color: #075477;
+    font-weight: 650;
+  }
+
+  @media (max-width: 79.99rem) {
+    .site-menu-grid.is-wide,
+    .site-menu-grid.is-wide:has(.site-menu-group:nth-child(5)) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .site-menu-grid.is-equipment ul {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .site-menu-grid.is-wide .site-menu-group:nth-child(n + 2) {
+      border-left: 0;
+      padding-left: 0;
+    }
+
+    .site-menu-grid.is-wide .site-menu-group:nth-child(even) {
+      border-left: 1px solid #dfe5e8;
+      padding-left: 1.5rem;
+    }
+  }
+
+  @media (min-width: 48rem) and (max-width: 63.99rem) {
+    .site-header .container-page {
+      gap: 0.35rem;
+    }
+
+    .site-logo img {
+      height: 1.75rem;
+      max-width: 8.75rem;
+    }
+
+    .site-nav {
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+
+    .site-nav-trigger {
+      min-height: 3.5rem;
+      padding: 0 0.22rem;
+      font-size: 0.74rem;
+      gap: 0.12rem;
+    }
+
+    .site-nav-trigger :global(svg) {
+      width: 0.85rem;
+      height: 0.85rem;
+    }
+
+    .home-search {
+      width: 2.75rem;
+      height: 2.75rem;
+    }
+
+    .site-talk {
+      padding: 0.4rem 0.6rem;
+      font-size: 0.8rem;
+    }
+
+    .site-menu-grid.is-wide,
+    .site-menu-grid.is-compact,
+    .site-menu-grid.is-single ul,
+    .site-menu-grid.is-equipment ul {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+</style>
 
 <script>
   const dialog = document.getElementById('mobile-menu') as HTMLDialogElement | null;
@@ -264,67 +488,98 @@ function panelColumns(groups: Link[]): Block[][] {
     if (e.target === dialog) dialog.close();
   });
   dialog?.addEventListener('close', () => opener?.setAttribute('aria-expanded', 'false'));
+  dialog?.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') dialog.close();
+  });
 
-  /** Desktop mega menu: one panel open at a time, opened by hover, keyboard focus or a first tap on touch screens. */
   const items = [...document.querySelectorAll<HTMLElement>('[data-menu-item]')];
-  const SWITCH_DELAY = 120;
-  const CLOSE_DELAY = 200;
+  const desktopHover = window.matchMedia('(min-width: 80rem) and (hover: hover) and (pointer: fine)');
   let openItem: HTMLElement | null = null;
+  let openedBy: 'hover' | 'click' | null = null;
   let timer: number | undefined;
+
+  const panelOf = (item: HTMLElement) => item.querySelector<HTMLElement>('[data-menu-panel]');
+  const triggerOf = (item: HTMLElement) => item.querySelector<HTMLButtonElement>('[data-menu-trigger]');
 
   const setOpen = (item: HTMLElement | null) => {
     window.clearTimeout(timer);
-    if (item === openItem) return;
     for (const el of items) {
-      el.toggleAttribute('data-open', el === item);
-      el.firstElementChild?.setAttribute('aria-expanded', String(el === item));
+      const open = el === item;
+      el.toggleAttribute('data-open', open);
+      triggerOf(el)?.setAttribute('aria-expanded', String(open));
+      const panel = panelOf(el);
+      if (panel) panel.hidden = !open;
     }
     openItem = item;
+    if (!item) openedBy = null;
   };
+
   const later = (fn: () => void, ms: number) => {
     window.clearTimeout(timer);
     timer = window.setTimeout(fn, ms);
   };
 
   for (const item of items) {
-    const top = item.firstElementChild as HTMLAnchorElement;
-    // A pointer crossing a neighbouring item on its way into an open panel must not swap the panel.
+    const trigger = triggerOf(item);
+    if (!trigger) continue;
+
+    trigger.addEventListener('click', () => {
+      if (openItem === item && openedBy === 'click') {
+        setOpen(null);
+        return;
+      }
+      setOpen(item);
+      openedBy = 'click';
+    });
+
     item.addEventListener('pointerenter', (e) => {
-      if (e.pointerType !== 'mouse') return;
-      if (!openItem || openItem === item) setOpen(item);
-      else later(() => setOpen(item), SWITCH_DELAY);
+      if (!desktopHover.matches || e.pointerType !== 'mouse') return;
+      setOpen(item);
+      openedBy = 'hover';
     });
     item.addEventListener('pointerleave', (e) => {
-      if (e.pointerType === 'mouse') later(() => openItem === item && setOpen(null), CLOSE_DELAY);
+      if (!desktopHover.matches || e.pointerType !== 'mouse') return;
+      later(() => openItem === item && setOpen(null), 180);
     });
-    item.addEventListener('focusin', () => setOpen(item));
-    item.addEventListener('focusout', (e) => {
-      if (!item.contains(e.relatedTarget as Node | null)) later(() => openItem === item && setOpen(null), 0);
-    });
-    // On touch screens the first tap opens the panel and a second tap follows the link.
-    let tapOpens = false;
-    top.addEventListener('pointerdown', (e) => {
-      tapOpens = e.pointerType !== 'mouse' && openItem !== item;
-    });
-    top.addEventListener('click', (e) => {
-      if (!tapOpens) return;
-      tapOpens = false;
-      e.preventDefault();
-      setOpen(item);
-    });
+
     item.addEventListener('keydown', (e) => {
-      if (e.key !== 'Escape') return;
-      top.focus({ preventScroll: true });
-      setOpen(null);
+      if (e.key === 'Escape' && openItem === item) {
+        e.preventDefault();
+        setOpen(null);
+        trigger.focus({ preventScroll: true });
+        return;
+      }
+
+      const index = items.indexOf(item);
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        e.preventDefault();
+        const next = items[(index + (e.key === 'ArrowRight' ? 1 : items.length - 1)) % items.length];
+        triggerOf(next)?.focus({ preventScroll: true });
+        if (openItem) {
+          setOpen(next);
+          openedBy = 'click';
+        }
+        return;
+      }
+
+      if (e.key === 'ArrowDown' && e.target === trigger) {
+        e.preventDefault();
+        setOpen(item);
+        openedBy = 'click';
+        panelOf(item)?.querySelector<HTMLElement>('a')?.focus({ preventScroll: true });
+      }
     });
   }
 
   document.addEventListener('pointerdown', (e) => {
-    if (openItem && !openItem.contains(e.target as Node)) setOpen(null);
+    if (openItem && !openItem.contains(e.target as Node) && !(e.target as HTMLElement).closest('[data-menu-panel]')) setOpen(null);
   });
-  // Pages restored by the Back button keep their old focus; start with every panel closed.
-  window.addEventListener('pageshow', () => {
-    setOpen(null);
-    if (document.activeElement instanceof HTMLElement && document.activeElement.closest('[data-menu-item]')) document.activeElement.blur();
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && openItem) {
+      const trigger = triggerOf(openItem);
+      setOpen(null);
+      trigger?.focus({ preventScroll: true });
+    }
   });
+  window.addEventListener('pageshow', () => setOpen(null));
 </script>

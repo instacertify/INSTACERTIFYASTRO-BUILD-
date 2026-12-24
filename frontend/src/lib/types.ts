@@ -14,7 +14,7 @@ export interface AutolinkRule {
 
 export interface Office {
   name: string;
-  type: 'head' | 'branch' | 'lab' | 'liaison';
+  type: string;
   typeLabel?: string | null;
   /** Street, city, state and PIN joined for display. */
   address: string;
@@ -47,6 +47,8 @@ export interface Integrations {
   microsoftAds?: string | null;
   /** Lets the publisher tell Bing, Yandex and other IndexNow engines about new and changed pages. */
   indexNowKey?: string | null;
+  searchConsoleProperty?: string | null;
+  blockTrainingCrawlers?: boolean | null;
   matomoSiteId?: string | number | null;
   googleVerification?: string | null;
   bingVerification?: string | null;
@@ -82,6 +84,10 @@ export interface Site {
   favicon?: string | null;
   /** Uploaded header logo (absolute URL); the bundled logo is used when empty. */
   logo?: string | null;
+  /** Light watermark image behind every page hero. Empty keeps the current plain heroes. */
+  heroWatermark?: string | null;
+  /** Hue applied to the hero watermark. Defaults to ocean blue. */
+  heroWatermarkHue?: string | null;
   /** Admin → Site settings → Branding. Tokens are CSS variables applied on every page. */
   colors?: {
     brand: string;
@@ -102,6 +108,8 @@ export interface Site {
   };
   privacy?: { version: string; grievanceOfficer: string; grievanceEmail: string; applicationMonths?: number; consentLogMonths?: number; ipDays?: number };
   careers?: { headline: string; intro: string; perks: { title: string; text: string }[]; generalApplications: boolean };
+  /** Admin → Settings → Equipment. Missing means the catalogue is shown. */
+  equipment?: { enabled?: boolean };
   /** Admin → Settings → Payments; never carries the gateway keys. */
   payments?: {
     enabled: boolean;
@@ -172,6 +180,7 @@ export interface TestCategory {
 type IconName = string | null;
 /** Where a section's icons sit in each card: see lib/iconAlign. */
 type IconAlign = 'left' | 'center' | 'right';
+type IconSize = 'small' | 'medium' | 'large' | 'full';
 /** Landing-page photo layout from the admin: see lib/photoLayout. */
 type PhotoAlign = 'left' | 'center' | 'right';
 type PhotoSize = 'small' | 'medium' | 'large' | 'full';
@@ -267,6 +276,7 @@ export interface Seo {
   robots?: string;
   reviewer?: string;
   reviewerCredentials?: string;
+  reviewerUrl?: string;
   reviewedAt?: string;
   /** Admin "Rich snippets": add to the automatic structured data, or replace it. */
   schemaMode?: 'add' | 'replace';
@@ -400,6 +410,12 @@ export interface Post {
   seo?: Seo;
   /** The "Trusted by" client logo strip after the content, ticked per page in the admin. */
   showClientLogos?: boolean;
+  notificationNumber?: string | null;
+  governmentSource?: string | null;
+  effectiveDate?: string | null;
+  affectedProducts?: string[];
+  technicalExplanation?: string | null;
+  relatedServices?: { title: string; url: string; path: string }[];
 }
 
 export interface EventItem {
@@ -566,7 +582,31 @@ export interface LandingPageRecord {
   servicePath?: string | null;
   content?: {
     /** Section order for this page. Missing means the original order. */
-    layout?: ({ type: string; menu?: string; id?: string; heading?: string; text?: string; points?: string[]; image?: string; image_alt?: string; image_caption?: string } & PhotoLayout)[];
+    layout?: ({
+      type: string;
+      enabled?: boolean;
+      menu?: string;
+      id?: string;
+      heading?: string;
+      intro?: string;
+      text?: string;
+      button?: string;
+      points?: string[];
+      image?: string;
+      image_alt?: string;
+      image_caption?: string;
+      items?: ({
+        title?: string;
+        text?: string;
+        image?: string;
+        image_alt?: string;
+        alt?: string;
+        caption?: string;
+        href?: string;
+        icon?: string;
+        iconImage?: string;
+      } & PhotoLayout)[];
+    } & PhotoLayout)[];
     header?: { quote?: string; menu_quote?: string; whatsapp?: string; call?: string; show_phone?: boolean };
     images?: { align?: PhotoAlign | null; size?: PhotoSize | null; focus?: PhotoFocus | null };
     disclaimer_heading?: string;
@@ -597,11 +637,14 @@ export interface LandingPageRecord {
       optional_label?: string;
       image?: string;
       image_alt?: string;
+      backdrop?: string;
+      backdrop_alt?: string;
+      hue?: string;
     } & PhotoLayout;
     stats?: { value: string; label: string; icon?: string; iconImage?: string }[];
     stats_icon_align?: IconAlign;
     footer_note?: string;
-    trust?: { logos_title?: string; hide_logos?: boolean; hide_rating?: boolean; rating_caption?: string };
+    trust?: { heading?: string; logos_title?: string; hide_logos?: boolean; hide_rating?: boolean; rating_caption?: string };
     intro?: { heading?: string; text?: string; why?: string; products?: string; authority?: string; why_label?: string; products_label?: string; authority_label?: string; points?: string[]; image?: string; image_alt?: string; image_caption?: string } & PhotoLayout;
     scope?: { heading?: string; intro?: string; items?: { title: string; text?: string }[] };
     /** `schemes` / `types`: show only audits with these certification tags and work types. */
@@ -614,7 +657,8 @@ export interface LandingPageRecord {
       price_label?: string;
       timeline_label?: string;
       icon_align?: IconAlign;
-      items?: ({ title: string; audience?: string; timeline?: string; price?: string; button?: string; link?: string; link_label?: string; points?: string[]; icon?: string; iconImage?: string; image?: string; image_alt?: string; image_caption?: string } & PhotoLayout)[];
+      icon_size?: IconSize;
+      items?: ({ title: string; audience?: string; timeline?: string; price?: string; button?: string; link?: string; link_label?: string; points?: string[]; icon?: string; iconImage?: string; icon_size?: IconSize; image?: string; image_alt?: string; image_caption?: string } & PhotoLayout)[];
     };
     compare?: { heading?: string; intro?: string; bad_title?: string; bad?: string[]; good_title?: string; good?: string[] };
     checklist?: { heading?: string; intro?: string; groups?: { title?: string; items?: string[] }[]; note?: string; image?: string; image_alt?: string } & PhotoLayout;
@@ -681,4 +725,96 @@ export interface Vacancy {
   postedAt: string | null;
   closesAt: string | null;
   updatedAt: string | null;
+}
+
+export interface EquipmentCategory {
+  name: string;
+  slug: string;
+  url: string;
+  summary: string | null;
+  intro?: string | null;
+  image: string | null;
+  imageAlt: string | null;
+  instrumentCount?: number;
+  seo?: Seo;
+}
+
+export interface EquipmentInstrument {
+  name: string;
+  slug: string;
+  url: string;
+  category: { name: string; slug: string; url: string } | null;
+  brand: string | null;
+  manufacturer: string | null;
+  modelNumber: string | null;
+  subcategory: string | null;
+  summary: string | null;
+  productType: string | null;
+  measurementRange: string | null;
+  industry: string | null;
+  industries: string[];
+  availability: string | null;
+  calibrationStatus: string | null;
+  calibrationSource: string | null;
+  calibrationDate: string | null;
+  calibrationDetails: string | null;
+  featured: boolean;
+  image: string | null;
+  imageAlt: string | null;
+  images?: string[];
+  features?: string[];
+  specifications: { parameter: string; value: string }[];
+  applications: string[];
+  standards: string[];
+  documents?: { label: string; url: string }[];
+  description?: string | null;
+  related?: {
+    name: string;
+    slug?: string;
+    url: string;
+    category?: { name: string; slug: string; url: string } | null;
+    brand: string | null;
+    modelNumber: string | null;
+    summary: string | null;
+    featured?: boolean;
+    image: string | null;
+    imageAlt?: string | null;
+    specifications?: { parameter: string; value: string }[];
+  }[];
+  seo?: Seo;
+}
+
+export interface EquipmentPageCopy {
+  kicker: string;
+  heading: string;
+  lead: string;
+  searchHeading: string;
+  searchCopy: string;
+  featuredHeading: string;
+  featuredCopy: string;
+  categoriesHeading: string;
+  categoriesCopy: string;
+  industriesHeading: string;
+  partnerHeading: string;
+  partnerCopy: string;
+  whyHeading: string;
+  why: { title: string; text: string }[];
+  quoteHeading: string;
+  quoteCopy: string;
+  quotePageHeading: string;
+  quotePageCopy: string;
+  missingTitle: string;
+  missingCopy: string;
+  missingButton: string;
+  seoTitle: string;
+  seoDescription: string;
+}
+
+export interface EquipmentCatalogue {
+  enabled: boolean;
+  categories: EquipmentCategory[];
+  instruments: EquipmentInstrument[];
+  brands: { name: string; slug: string; logo: string | null }[];
+  industries?: string[];
+  page?: EquipmentPageCopy;
 }

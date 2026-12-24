@@ -103,7 +103,7 @@ async function missingLiveUrls() {
   if (!live.length) return [];
   const redirects = existsSync('dist/redirects.caddy') ? await readFile('dist/redirects.caddy', 'utf8') : '';
   const redirected = new Set(
-    [...redirects.matchAll(/^(?:redir|rewrite)\s+(\S+)/gm)].map((m) => m[1].replace(/\/$/, '') || '/'),
+    [...redirects.matchAll(/^(?:redir|rewrite|error)\s+(\S+)/gm)].map((m) => m[1].replace(/\/$/, '') || '/'),
   );
   return live.filter((path) => !builtPathExists(path) && !redirected.has(path));
 }
