@@ -438,7 +438,13 @@ class ManageHomePage extends Page
     public function save(): void
     {
         $setting = Setting::firstOrNew(['key' => 'home']);
-        $setting->value = HomePage::merge(HomePage::settings(), $this->form->getState());
+        $value = HomePage::merge(HomePage::settings(), $this->form->getState());
+        $previous = Setting::get('home') ?? [];
+        // Saving other home page fields must not lock in the default Current page text.
+        if (! is_array($previous['copy'] ?? null) && HomePage::copyMatchesDefaults(is_array($value['copy'] ?? null) ? $value['copy'] : [])) {
+            unset($value['copy']);
+        }
+        $setting->value = $value;
         $setting->save();
 
         Notification::make()->success()->title('Home page saved')->body('The website shows the changes after its next build.')->send();

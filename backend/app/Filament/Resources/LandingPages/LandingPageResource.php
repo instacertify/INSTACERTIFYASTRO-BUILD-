@@ -541,7 +541,7 @@ class LandingPageResource extends Resource
                             ]),
                             TextInput::make('disclaimer_heading')->label('Declaration heading')->maxLength(40)->placeholder('Declaration'),
                             TextInput::make('footer_note')->label('Footer line')->maxLength(180)->columnSpanFull()
-                                ->placeholder('A private certification consultancy, not a government body. Government fees and lab testing are billed separately, against receipts.'),
+                                ->placeholder('Instacertify is a regulatory consultancy and testing marketplace for product testing and compliance solutions. We are not a regulatory body or agency.'),
                             WordEditor::body('disclaimer', 800)->label('Declaration')
                                 ->helperText('Leave empty for the standard text: private consultancy, not a government body, testing by accredited partner labs, government and lab fees at actuals.'),
                         ]),

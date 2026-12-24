@@ -10,8 +10,24 @@
 }
 
 .contact-ref .contact-wrap {
-  width: min(76rem, calc(100% - 2.5rem));
+  width: min(var(--container-page, 80rem), 100%);
   margin-inline: auto;
+  padding-left: max(1rem, env(safe-area-inset-left));
+  padding-right: max(1rem, env(safe-area-inset-right));
+}
+
+@media (min-width: 40rem) {
+  .contact-ref .contact-wrap {
+    padding-left: max(1.5rem, env(safe-area-inset-left));
+    padding-right: max(1.5rem, env(safe-area-inset-right));
+  }
+}
+
+@media (min-width: 64rem) {
+  .contact-ref .contact-wrap {
+    padding-left: 2rem;
+    padding-right: 2rem;
+  }
 }
 
 .contact-ref h1,
@@ -441,7 +457,7 @@
   }
 
   .contact-ref .contact-wrap {
-    width: min(76rem, calc(100% - 1.5rem));
+    width: min(var(--container-page, 80rem), 100%);
   }
 
   .contact-international .contact-btn {
@@ -495,12 +511,6 @@
 
 @media (min-width: 90rem) {
   .contact-ref .contact-wrap {
-    width: min(80rem, calc(100% - 4rem));
-  }
-}
-
-@media (min-width: 120rem) {
-  .contact-ref .contact-wrap {
-    width: min(84rem, calc(100% - 6rem));
+    width: min(var(--container-page, 94rem), 100%);
   }
 }

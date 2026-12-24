@@ -220,7 +220,28 @@ class HomePageTest extends TestCase
             ->assertJsonPath('data.home.copy.heroTitle', 'Ready for the next market.')
             ->assertJsonPath('data.home.copy.headerTalk', 'Talk to us')
             ->assertJsonPath('data.home.copy.ctaHeading', 'Start with a clear plan.')
+            ->assertJsonPath('data.home.copySaved', true)
             ->assertJsonPath('data.home.hero.title', 'Be tested. Be certified.');
+    }
+
+    public function test_unsaved_page_text_keeps_the_live_hero_available_to_the_website(): void
+    {
+        $this->getJson('/api/v1/site')
+            ->assertJsonPath('data.home.copySaved', false)
+            ->assertJsonPath('data.home.hero.title', 'Be tested. Be certified.')
+            ->assertJsonPath('data.home.hero.badge', 'Making Certification Simple');
+
+        $this->actingAs(User::factory()->create(['role' => 'editor']));
+
+        Livewire::test(ManageHomePage::class)
+            ->set('data.hero.title', 'Certified for India, fast —')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertArrayNotHasKey('copy', Setting::get('home'));
+        $this->getJson('/api/v1/site')
+            ->assertJsonPath('data.home.copySaved', false)
+            ->assertJsonPath('data.home.hero.title', 'Certified for India, fast —');
     }
 
     public function test_unknown_icons_are_rejected(): void

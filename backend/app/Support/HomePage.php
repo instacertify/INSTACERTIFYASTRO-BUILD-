@@ -64,6 +64,7 @@ class HomePage
             }
         }
         $home['seo'] = [...Arr::except($home['seo'] ?? [], ['schema', 'schema_mode']), ...StructuredData::forApi($home['seo'] ?? [])];
+        $home['copySaved'] = self::copySaved($home);
 
         return $home;
     }
@@ -77,6 +78,71 @@ class HomePage
     public static function process(array $home): array
     {
         return collect($home['process']['items'] ?? [])->map(fn (array $step) => Arr::only($step, ['title', 'text', 'icon', 'iconImage']))->values()->all();
+    }
+
+    /**
+     * Current page text is used only after it has been saved, or while an editor is previewing a change to it.
+     * Until then the website keeps the live hero and contact wording.
+     *
+     * @param  array<string, mixed>  $home
+     */
+    public static function copySaved(array $home = []): bool
+    {
+        $saved = Setting::get('home');
+        if (is_array($saved) && array_key_exists('copy', $saved) && is_array($saved['copy'])) {
+            return true;
+        }
+
+        return ! self::copyMatchesDefaults(is_array($home['copy'] ?? null) ? $home['copy'] : []);
+    }
+
+    /**
+     * Filament repeaters drop hidden ids, so Current page text is compared without those keys.
+     *
+     * @param  array<string, mixed>  $copy
+     */
+    public static function copyMatchesDefaults(array $copy): bool
+    {
+        return self::copyLooksDefault($copy, self::defaults()['copy'] ?? []);
+    }
+
+    /**
+     * Hidden repeater keys such as id and path are ignored when they come back empty.
+     */
+    private static function copyLooksDefault(mixed $copy, mixed $defaults): bool
+    {
+        if (! is_array($copy) || ! is_array($defaults)) {
+            return $copy == $defaults;
+        }
+        if (array_is_list($copy) || array_is_list($defaults)) {
+            if (count($copy) !== count($defaults)) {
+                return false;
+            }
+            foreach ($copy as $index => $item) {
+                if (! self::copyLooksDefault($item, $defaults[$index] ?? null)) {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+        foreach ($copy as $key => $value) {
+            if (in_array($key, ['id', 'path'], true) && ($value === null || $value === '')) {
+                continue;
+            }
+            if (! array_key_exists($key, $defaults)) {
+                if ($value !== null && $value !== '' && $value !== []) {
+                    return false;
+                }
+
+                continue;
+            }
+            if (! self::copyLooksDefault($value, $defaults[$key])) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**

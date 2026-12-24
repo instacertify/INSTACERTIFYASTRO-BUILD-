@@ -77,7 +77,7 @@
 
   --color-tint: #f6f5f0;
 
-  --container-page: 76rem;
+  --container-page: 100%;
 }
 
 @layer base {
@@ -132,6 +132,11 @@
     html { scroll-behavior: auto; }
     *, *::before, *::after { animation: none !important; transition: none !important; }
   }
+}
+
+/* The wordmark file has a small transparent inset on the left. */
+.site-logo img {
+  margin-left: -1.24%;
 }
 
 @utility container-page {

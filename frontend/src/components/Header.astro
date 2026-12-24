@@ -120,7 +120,7 @@ const itemActive = (item: (typeof nav)[number]) =>
   </div>
 </header>
 
-<dialog id="mobile-menu" class="site-mobile m-0 ml-auto h-dvh max-h-none w-full max-w-sm bg-white p-0 backdrop:bg-slate-950/40 xl:hidden">
+<dialog id="mobile-menu" class="site-mobile m-0 ml-auto h-dvh max-h-none w-full max-w-none bg-white p-0 backdrop:bg-slate-950/40 sm:max-w-sm xl:hidden">
   <div class="flex h-16 items-center justify-between border-b border-[#DFE5E8] px-4">
     {logoImg ? <img src={logoImg.src} alt="" width={logoImg.width} height={logoImg.height} class="h-6 w-auto max-w-40 object-contain" /> : <Image src={logo} alt="" width={144} height={24} class="h-6 w-auto" />}
     <button type="button" class="inline-flex size-11 items-center justify-center hover:bg-[#EAF0F2]" aria-label="Close menu" data-menu-close>
@@ -170,6 +170,11 @@ const itemActive = (item: (typeof nav)[number]) =>
     align-items: center;
     justify-content: center;
     color: #075477;
+  }
+
+  .site-logo img {
+    /* The wordmark file has a small transparent inset on the left. */
+    margin-left: -1.24%;
   }
 
   .site-nav-trigger {
@@ -245,7 +250,7 @@ const itemActive = (item: (typeof nav)[number]) =>
 
   .site-menu-grid.is-single ul {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     column-gap: 1.5rem;
   }
 
@@ -422,6 +427,7 @@ const itemActive = (item: (typeof nav)[number]) =>
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
+    .site-menu-grid.is-single ul,
     .site-menu-grid.is-equipment ul {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }

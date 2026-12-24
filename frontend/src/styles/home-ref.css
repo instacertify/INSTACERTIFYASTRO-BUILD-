@@ -69,6 +69,10 @@
 }
 
 @media (min-width: 40rem) {
+  .home-ref .ref-hero {
+    --hero-gutter: max(1.5rem, env(safe-area-inset-left));
+  }
+
   .home-ref header .home-talk {
     display: inline-flex;
   }
@@ -92,13 +96,13 @@
 }
 
 .home-ref .ref-hero {
-  --hero-gutter: max(1.25rem, calc((100vw - 76rem) / 2 + 2rem));
+  --hero-gutter: max(1rem, env(safe-area-inset-left));
   display: grid;
   background: #fff;
 }
 
 .home-ref .ref-hero-copy {
-  padding: 2.25rem 1.25rem 2rem;
+  padding: 2.25rem var(--hero-gutter) 2rem;
 }
 
 .home-ref .ref-kicker {
@@ -447,7 +451,7 @@
 }
 
 .home-ref .ref-expertise-copy {
-  padding: 2.4rem 1.25rem 2.6rem;
+  padding: 2.4rem var(--hero-gutter, 1rem) 2.6rem;
 }
 
 .home-ref .ref-expertise h2,
@@ -905,7 +909,7 @@
   }
 
   .home-ref .ref-hero {
-    --hero-gutter: max(2rem, calc((100vw - 76rem) / 2 + 2rem));
+    --hero-gutter: 2rem;
   }
 
   .home-ref .ref-hero-copy {
@@ -1032,7 +1036,7 @@
     display: flex;
     flex-direction: column;
     justify-content: center;
-    padding: 3.5rem max(2rem, calc((100vw - 76rem) / 2 + 2rem)) 3.5rem 3rem;
+    padding: 3.5rem 2rem 3.5rem 3rem;
   }
 
   .home-ref .ref-section {
@@ -1140,7 +1144,7 @@
 
 @media (min-width: 48rem) and (max-width: 63.99rem) {
   .home-ref .ref-hero-copy {
-    padding: 2.8rem 2rem 2.4rem;
+    padding: 2.8rem 1.5rem 2.4rem;
   }
 
   .home-ref .ref-hero-visual {

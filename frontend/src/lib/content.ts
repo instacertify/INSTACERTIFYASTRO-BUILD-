@@ -193,6 +193,8 @@ export async function getHome(): Promise<Home> {
     const base = home[key];
     home[key] = value && base && typeof value === 'object' && !Array.isArray(value) ? { ...(base as object), ...value } : value;
   }
+  // Builds without the API use the shipped page text. With the API, keep the live hero until Current page text is saved.
+  home.copySaved = API_URL ? (saved as { copySaved?: boolean }).copySaved === true : true;
   return home as unknown as Home;
 }
 

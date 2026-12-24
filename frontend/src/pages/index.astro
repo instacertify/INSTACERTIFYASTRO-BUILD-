@@ -12,7 +12,7 @@ import RichCopy from '../components/RichCopy.astro';
 import LogoMarquee from '../components/LogoMarquee.astro';
 import HeroGlobe, { type GlobeMarket } from '../components/HeroGlobe.astro';
 import SiteSearch from '../components/SiteSearch.astro';
-import { POST_TYPES, currentEvents, currentLatestPosts, eventPlace, formatDate, getHome, getIndustries, getPageCopy, getServices, getSite, getTestimonials, kinds, postFeaturedImage, postTypes, regions, serviceIcon } from '../lib/content';
+import { POST_TYPES, currentEvents, currentLatestPosts, eventPlace, formatDate, getContactBoxes, getHome, getIndustries, getPageCopy, getServices, getSite, getTestimonials, kinds, postFeaturedImage, postTypes, regions, serviceIcon } from '../lib/content';
 import { mediaKind, responsive } from '../lib/images';
 import { safeHref } from '../lib/safeHref';
 import { stepIcon } from '../lib/stepIcons';
@@ -40,14 +40,27 @@ import industryElectronics from '../assets/home/hero-electronics.jpg';
 
 const industryImages = import.meta.glob<{ default: ImageMetadata }>('../assets/industries/*.webp', { eager: true });
 
-const [site, home, services, industries, testimonials, copy] = await Promise.all([getSite(), getHome(), getServices(), getIndustries(), getTestimonials(), getPageCopy()]);
+const [site, home, services, industries, testimonials, copy, contactBoxes] = await Promise.all([getSite(), getHome(), getServices(), getIndustries(), getTestimonials(), getPageCopy(), getContactBoxes()]);
 const regionMeta = regions(copy);
 const kindMeta = kinds(copy);
 const typeMeta = postTypes(copy);
 
 const { hero, stats, marks: marksSection, popular, explore, whatWeDo, process, whyUs, promos, faq } = home;
 const copyWords = home.copy ?? {};
+const copySaved = home.copySaved === true;
 const word = (value: string | null | undefined, fallback: string) => value?.trim() || fallback;
+const heroKicker = copySaved ? word(copyWords.heroKicker, 'TIC, regulatory consultancy & quality solutions') : word(hero.badge, 'Making Certification Simple');
+const heroTitle = copySaved ? word(copyWords.heroTitle, 'Taking products further.') : word(hero.title, 'Be tested. Be certified.');
+const heroTitleLine2 = copySaved ? word(copyWords.heroTitleLine2, 'Across borders.') : (hero.highlight?.trim() || '');
+const heroIntro = copySaved ? word(copyWords.heroIntro, 'We bring together testing, inspection, certification and regulatory support through partner laboratories and certification bodies, so products can reach the market with confidence.') : word(hero.intro, 'Tell us your product and where you want to sell it. We handle the testing, the paperwork and the regulator for BIS, WPC, TEC, BEE, CE and 120+ more approvals.');
+const heroPrimaryLabel = copySaved ? word(copyWords.heroPrimaryLabel, 'Explore Our Services') : word(hero.buttonLabel, 'Get a free assessment');
+const heroPrimaryLink = copySaved ? (safeHref(copyWords.heroPrimaryLink) || '/services') : (safeHref(hero.buttonLink) || '/contact');
+const heroSecondaryLabel = word(copyWords.heroSecondaryLabel, 'Talk to an Expert');
+const heroSecondaryLink = safeHref(copyWords.heroSecondaryLink) || '/contact';
+const ctaHeading = copySaved ? word(copyWords.ctaHeading, 'Your next market starts with confidence.') : word(contactBoxes.cta.heading, 'Not sure which certification you need?');
+const ctaText = copySaved ? word(copyWords.ctaText, "Let's simplify your compliance journey.") : word(contactBoxes.cta.text, 'Send us the product name and the countries you sell in. A specialist replies with the standards that apply, the documents to prepare, the lab cost and the timeline. The assessment is free.');
+const ctaButton = copySaved ? word(copyWords.ctaButton, 'Talk to Our Experts') : word(contactBoxes.cta.button, 'Get a free assessment');
+const ctaLink = copySaved ? (safeHref(copyWords.ctaLink) || '/contact') : '/contact';
 const fill = (template: string, values: Record<string, string>) => Object.entries(values).reduce((text, [key, value]) => text.replaceAll(`{${key}}`, value), template);
 
 const heroKind = mediaKind(hero.image);
@@ -285,15 +298,15 @@ const eventName = (title: string) => {
 <Layout title={home.seo.title} description={home.seo.description} seo={home.seo} jsonLd={faq.visible !== false && faqSchema ? [faqSchema] : []} bodyClass="home-ref" preloadImage={heroImage ? { src: heroImage.src, srcset: heroImage.srcSet.attribute, sizes: '(min-width: 1024px) 56vw, 100vw' } : null}>
   <section class="ref-hero" aria-labelledby="home-hero-h">
     <div class="ref-hero-copy">
-      <p class="ref-kicker">{word(copyWords.heroKicker, 'TIC, regulatory consultancy & quality solutions')}</p>
+      <p class="ref-kicker">{heroKicker}</p>
       <h1 id="home-hero-h">
-        <span class="ref-h1-line">{word(copyWords.heroTitle, 'Taking products further.')}</span>
-        <span>{word(copyWords.heroTitleLine2, 'Across borders.')}</span>
+        <span class:list={[copySaved && 'ref-h1-line']}>{heroTitle}</span>
+        {heroTitleLine2 && <span>{heroTitleLine2}</span>}
       </h1>
-      <p class="ref-lead">{word(copyWords.heroIntro, 'We bring together testing, inspection, certification and regulatory support through partner laboratories and certification bodies, so products can reach the market with confidence.')}</p>
+      <RichCopy text={heroIntro} class="ref-lead" />
       <div class="ref-actions">
-        <a href={safeHref(copyWords.heroPrimaryLink) || '/services'} class="ref-btn ref-btn-primary">{word(copyWords.heroPrimaryLabel, 'Explore Our Services')} <Icon name="arrow-right" class="size-4" /></a>
-        <a href={safeHref(copyWords.heroSecondaryLink) || '/contact'} class="ref-btn ref-btn-secondary" data-track="quote" data-open-lead>{word(copyWords.heroSecondaryLabel, 'Talk to an Expert')}</a>
+        <a href={heroPrimaryLink} class="ref-btn ref-btn-primary" {...(heroPrimaryLink === '/contact' ? { 'data-track': 'quote', 'data-open-lead': '' } : {})}>{heroPrimaryLabel} <Icon name="arrow-right" class="size-4" /></a>
+        <a href={heroSecondaryLink} class="ref-btn ref-btn-secondary" data-track="quote" data-open-lead>{heroSecondaryLabel}</a>
       </div>
       {showStats && (
         <ul class="ref-stats">
@@ -820,9 +833,9 @@ const eventName = (title: string) => {
   {copyWords.ctaVisible !== false && (
   <section class="ref-cta" aria-labelledby="home-cta-h">
     <div class="container-page">
-      <h2 id="home-cta-h">{word(copyWords.ctaHeading, 'Your next market starts with confidence.')}</h2>
-      <p>{word(copyWords.ctaText, "Let's simplify your compliance journey.")}</p>
-      <a href={safeHref(copyWords.ctaLink) || '/contact'} class="ref-btn ref-btn-primary" data-track="quote" data-open-lead>{word(copyWords.ctaButton, 'Talk to Our Experts')} <Icon name="arrow-right" class="size-4" /></a>
+      <h2 id="home-cta-h">{ctaHeading}</h2>
+      <p>{ctaText}</p>
+      <a href={ctaLink} class="ref-btn ref-btn-primary" data-track="quote" data-open-lead>{ctaButton} <Icon name="arrow-right" class="size-4" /></a>
     </div>
   </section>
   )}

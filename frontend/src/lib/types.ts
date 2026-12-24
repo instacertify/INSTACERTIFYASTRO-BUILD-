@@ -263,6 +263,8 @@ export interface Home {
   faq: HomeSection & { intro?: string | null; items: { q: string; a: string }[] };
   /** Headings and lines on the current home page and header, edited under Website → Home page. */
   copy?: HomeCopy;
+  /** True after Current page text has been saved, or while that text is being previewed. */
+  copySaved?: boolean;
 }
 
 export interface HomeCopy {
