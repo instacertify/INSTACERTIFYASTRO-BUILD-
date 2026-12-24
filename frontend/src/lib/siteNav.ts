@@ -49,8 +49,50 @@ function group(label: string, href: string, description: string, icon: NavGroup[
   return links.length ? { label, href, description, icon, links } : null;
 }
 
+type NavCopy = {
+  nav?: { id: string; label: string }[];
+  navGroups?: { label: string; description?: string | null }[];
+  navLinks?: { href: string; label: string; description?: string | null }[];
+};
+
+const fixedLink = (copy: NavCopy | undefined, href: string, label: string, description: string): NavLink => {
+  const edited = copy?.navLinks?.find((item) => item.href === href);
+  return {
+    label: edited?.label?.trim() || label,
+    href,
+    description: edited?.description?.trim() || description,
+  };
+};
+
+const navLabel = (copy: NavCopy | undefined, id: string, fallback: string) =>
+  copy?.nav?.find((item) => item.id === id)?.label?.trim() || fallback;
+
+const groupCopy = (copy: NavCopy | undefined, label: string, description: string) => {
+  const index = [
+    'Product Certification',
+    'Testing Services',
+    'Wireless & Telecom',
+    'Regulatory Compliance',
+    'Approvals by industry',
+    'Product marks',
+    'Wireless approvals',
+    'Management systems',
+    'Market programmes',
+    'Responsible sourcing',
+    'Instrument categories',
+    'Guides and updates',
+    'Fieldwork and events',
+    'Company',
+  ].indexOf(label);
+  const edited = index >= 0 ? copy?.navGroups?.[index] : undefined;
+  return {
+    label: edited?.label?.trim() || label,
+    description: edited?.description?.trim() || description,
+  };
+};
+
 /** Header menu built only from published services, industries and existing site pages. */
-export function buildSiteNav(services: Service[], industries: Industry[], equipment?: { enabled: boolean; categories: { name: string; url: string; summary?: string | null }[] }): NavItem[] {
+export function buildSiteNav(services: Service[], industries: Industry[], equipment?: { enabled: boolean; categories: { name: string; url: string; summary?: string | null }[] }, copy?: NavCopy): NavItem[] {
   const byPath = indexServices(services);
   const indiaCerts = [...byPath.values()].filter((s) => s.kind === 'certification' && s.region === 'india');
   const wirelessPaths = [
@@ -91,14 +133,22 @@ export function buildSiteNav(services: Service[], industries: Industry[], equipm
   ];
 
   const serviceGroups = [
-    group('Product Certification', '/certification/india', 'Indian product approvals handled by our compliance team.', 'badge', productCerts),
-    group('Testing Services', '/services/testing', 'Laboratory testing for products, materials and regulated goods.', 'flask', linksFrom(byPath, testingHubs)),
-    group('Wireless & Telecom', '/certification/india/wpc-eta-approval', 'WPC, TEC, FCC and wireless testing support.', 'globe', linksFrom(byPath, wirelessPaths)),
-    group('Regulatory Compliance', '/services/indian-registration-compliances', 'Registrations, EPR filings and quality assurance services.', 'file', linksFrom(byPath, compliance)),
-  ].filter((item): item is NavGroup => !!item);
+    ['Product Certification', '/certification/india', 'Indian product approvals handled by our compliance team.', 'badge', productCerts],
+    ['Testing Services', '/services/testing', 'Laboratory testing for products, materials and regulated goods.', 'flask', linksFrom(byPath, testingHubs)],
+    ['Wireless & Telecom', '/certification/india/wpc-eta-approval', 'WPC, TEC, FCC and wireless testing support.', 'globe', linksFrom(byPath, wirelessPaths)],
+    ['Regulatory Compliance', '/services/indian-registration-compliances', 'Registrations, EPR filings and quality assurance services.', 'file', linksFrom(byPath, compliance)],
+  ].map(([label, href, description, icon, links]) => {
+    const words = groupCopy(copy, label as string, description as string);
+    return group(words.label, href as string, words.description, icon as NavGroup['icon'], links as NavLink[]);
+  }).filter((item): item is NavGroup => !!item);
+
+  const globalGroup = (label: string, href: string, description: string, icon: NavGroup['icon'], links: NavLink[]) => {
+    const words = groupCopy(copy, label, description);
+    return group(words.label, href, words.description, icon, links);
+  };
 
   const globalGroups = [
-    group(
+    globalGroup(
       'Product marks',
       '/certification',
       'Conformity marks used to place products on international markets.',
@@ -114,7 +164,7 @@ export function buildSiteNav(services: Service[], industries: Industry[], equipm
         'certification/emea/g-mark-lved',
       ]),
     ),
-    group(
+    globalGroup(
       'Wireless approvals',
       '/certification',
       'Radio, telecom and connected-device approvals for export markets.',
@@ -129,7 +179,7 @@ export function buildSiteNav(services: Service[], industries: Industry[], equipm
         'ipv6-ready-logo-test-lab',
       ]),
     ),
-    group(
+    globalGroup(
       'Management systems',
       '/certification/global-certifications',
       'International quality, safety and facility programmes.',
@@ -142,7 +192,7 @@ export function buildSiteNav(services: Service[], industries: Industry[], equipm
         'certification/global-certifications/esd-s20-20',
       ]),
     ),
-    group(
+    globalGroup(
       'Market programmes',
       '/certification',
       'Export, sector and documentation programmes for regulated goods.',
@@ -157,7 +207,7 @@ export function buildSiteNav(services: Service[], industries: Industry[], equipm
         'certification/global-certifications/msds-authoring',
       ]),
     ),
-    group(
+    globalGroup(
       'Responsible sourcing',
       '/certification/global-certifications',
       'Ethical, environmental and supply-chain programmes.',
@@ -178,16 +228,17 @@ export function buildSiteNav(services: Service[], industries: Industry[], equipm
     description: clip(industry.summary),
   }));
 
+  const equipmentWords = groupCopy(copy, 'Instrument categories', 'Testing, measurement and laboratory equipment sourced for quotation.');
   const equipmentItem: NavItem | null = equipment?.enabled
     ? {
         id: 'equipment',
-        label: 'Equipment',
+        label: navLabel(copy, 'equipment', 'Equipment'),
         href: '/equipment',
         groups: [
           {
-            label: 'Instrument categories',
+            label: equipmentWords.label,
             href: '/equipment',
-            description: 'Testing, measurement and laboratory equipment sourced for quotation.',
+            description: equipmentWords.description,
             icon: 'flask',
             links: (equipment.categories.length ? equipment.categories : [{ name: 'All equipment', url: '/equipment', summary: 'Browse categories and request a quotation.' }]).map((category) => ({
               label: category.name,
@@ -199,69 +250,74 @@ export function buildSiteNav(services: Service[], industries: Industry[], equipm
       }
     : null;
 
+  const industryWords = groupCopy(copy, 'Approvals by industry', 'Certification and testing support for the sectors we serve.');
+  const guidesWords = groupCopy(copy, 'Guides and updates', 'Practical articles, regulatory news and technical references.');
+  const fieldworkWords = groupCopy(copy, 'Fieldwork and events', 'Audit notes and trade fairs listed on the website.');
+  const companyWords = groupCopy(copy, 'Company', 'Who we are and how to reach the team.');
+
   return [
-    { id: 'services', label: 'Services', href: '/services', groups: serviceGroups },
+    { id: 'services', label: navLabel(copy, 'services', 'Services'), href: '/services', groups: serviceGroups },
     {
       id: 'industries',
-      label: 'Industries',
+      label: navLabel(copy, 'industries', 'Industries'),
       href: '/industries',
       groups: [
         {
-          label: 'Approvals by industry',
+          label: industryWords.label,
           href: '/industries',
-          description: 'Certification and testing support for the sectors we serve.',
+          description: industryWords.description,
           icon: 'building',
           links: industryLinks,
         },
       ],
     },
-    { id: 'global', label: 'Global Compliance', href: '/certification', groups: globalGroups },
+    { id: 'global', label: navLabel(copy, 'global', 'Global Compliance'), href: '/certification', groups: globalGroups },
     ...(equipmentItem ? [equipmentItem] : []),
     {
       id: 'resources',
-      label: 'Resources',
+      label: navLabel(copy, 'resources', 'Resources'),
       href: '/resources',
       groups: [
         {
-          label: 'Guides and updates',
+          label: guidesWords.label,
           href: '/resources',
-          description: 'Practical articles, regulatory news and technical references.',
+          description: guidesWords.description,
           icon: 'file',
           links: [
-            { label: 'Blog', href: '/resources/blogs', description: 'Certification and testing guides from our compliance team.' },
-            { label: 'Regulatory news', href: '/resources/news', description: 'New rules, QCOs and deadlines that affect products.' },
-            { label: 'Regulatory updates', href: '/resources/update', description: 'Short notes on changing requirements and procedures.' },
-            { label: 'Standards library', href: '/resources/standards', description: 'Search Indian and international standards we track.' },
+            fixedLink(copy, '/resources/blogs', 'Blog', 'Certification and testing guides from our compliance team.'),
+            fixedLink(copy, '/resources/news', 'Regulatory news', 'New rules, QCOs and deadlines that affect products.'),
+            fixedLink(copy, '/resources/update', 'Regulatory updates', 'Short notes on changing requirements and procedures.'),
+            fixedLink(copy, '/resources/standards', 'Standards library', 'Search Indian and international standards we track.'),
           ],
         },
         {
-          label: 'Fieldwork and events',
+          label: fieldworkWords.label,
           href: '/resources/audits',
-          description: 'Audit notes and trade fairs listed on the website.',
+          description: fieldworkWords.description,
           icon: 'building',
           links: [
-            { label: 'Audits & inspections', href: '/resources/audits', description: 'Factory audit and inspection case notes.' },
-            { label: 'Trade fairs & events', href: '/resources/events', description: 'Upcoming and recent industry exhibitions.' },
+            fixedLink(copy, '/resources/audits', 'Audits & inspections', 'Factory audit and inspection case notes.'),
+            fixedLink(copy, '/resources/events', 'Trade fairs & events', 'Upcoming and recent industry exhibitions.'),
           ],
         },
       ],
     },
     {
       id: 'about',
-      label: 'About Us',
+      label: navLabel(copy, 'about', 'About Us'),
       href: '/about',
       groups: [
         {
-          label: 'Company',
+          label: companyWords.label,
           href: '/about',
-          description: 'Who we are and how to reach the team.',
+          description: companyWords.description,
           icon: 'building',
           links: [
-            { label: 'About Instacertify', href: '/about', description: 'Company background, team and approach.' },
-            { label: 'Trust Center', href: '/trust', description: 'How we handle quality, security and client information.' },
-            { label: 'Careers', href: '/careers', description: 'Open roles at Instacertify.' },
-            { label: 'FAQ', href: '/faq', description: 'Answers to common certification questions.' },
-            { label: 'Contact', href: '/contact', description: 'Speak with a specialist about your product.' },
+            fixedLink(copy, '/about', 'About Instacertify', 'Company background, team and approach.'),
+            fixedLink(copy, '/trust', 'Trust Center', 'How we handle quality, security and client information.'),
+            fixedLink(copy, '/careers', 'Careers', 'Open roles at Instacertify.'),
+            fixedLink(copy, '/faq', 'FAQ', 'Answers to common certification questions.'),
+            fixedLink(copy, '/contact', 'Contact', 'Speak with a specialist about your product.'),
           ],
         },
       ],

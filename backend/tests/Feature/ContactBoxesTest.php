@@ -31,6 +31,8 @@ class ContactBoxesTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.contactBoxes.cta.heading', ContactBoxes::defaults()['cta']['heading'])
             ->assertJsonPath('data.contactBoxes.contactPage.points', ContactBoxes::defaults()['contactPage']['points'])
+            ->assertJsonPath('data.contactBoxes.contactPage.formHeading', ContactBoxes::defaults()['contactPage']['formHeading'])
+            ->assertJsonPath('data.contactBoxes.contactPage.internationalHeading', ContactBoxes::defaults()['contactPage']['internationalHeading'])
             ->assertJsonPath('data.contactBoxes.thankYou.steps.0.icon', 'mark_email_read');
     }
 

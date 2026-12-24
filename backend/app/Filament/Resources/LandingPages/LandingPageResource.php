@@ -180,6 +180,8 @@ class LandingPageResource extends Resource
                                 ->maxItems(4)->defaultItems(0)->reorderable()->columnSpanFull(),
                             TextInput::make('price_note')->label('Price line')->maxLength(120)
                                 ->placeholder('BIS fee from ₹7,000 for CRS')->helperText('Bold line under the ticks. Government fees only. Do not put consulting prices here.'),
+                            IconAlign::make('price_align')->label('Price line alignment')
+                                ->helperText('Use this when the page must mention a fee and the option cards are not showing a price.'),
                             TextInput::make('reply_note')->label('Response promise')->maxLength(80)
                                 ->placeholder('We reply within 30 minutes in office hours')->helperText('Small line under the buttons.'),
                             ImageUpload::make('image', 'landing/hero', maxWidth: 1400)->label('Hero photo')->columnSpanFull()
@@ -212,8 +214,9 @@ class LandingPageResource extends Resource
                                     TextInput::make('phone_label')->label('Phone field')->maxLength(40)->placeholder('Phone / WhatsApp'),
                                     TextInput::make('email_label')->label('Email field')->maxLength(40)->placeholder('Email'),
                                     TextInput::make('product_label')->label('Product field')->maxLength(40)->placeholder('Product or requirement'),
-                                    TextInput::make('product_placeholder')->label('Product field hint')->maxLength(80)->columnSpanFull()
-                                        ->placeholder('e.g. Bluetooth speaker, BIS + WPC'),
+                                    TextInput::make('product_placeholder')->label('Hint in the requirement field')->maxLength(80)->columnSpanFull()
+                                        ->placeholder('Describe your requirement.')
+                                        ->helperText('Leave empty to use the site-wide hint from Website → Contact boxes.'),
                                     TextInput::make('optional_label')->label('Word beside an optional field')->maxLength(20)->placeholder('(optional)'),
                                     Toggle::make('email_required')->label('Email is required'),
                                     Toggle::make('show_company')->label('Ask for the company name')->live(),
@@ -329,6 +332,10 @@ class LandingPageResource extends Resource
                             TextInput::make('price_label')->label('Price column heading')->maxLength(30)->placeholder('Consulting')
                                 ->helperText('E.g. "All inclusive" when the price covers government charges too.'),
                             TextInput::make('timeline_label')->label('Timeline column heading')->maxLength(30)->placeholder('Timeline'),
+                            Toggle::make('show_price')->label('Show the price on option cards')->default(true)
+                                ->helperText('Turn this off when a consulting price cannot be offered. The timeline then uses the alignment below.'),
+                            IconAlign::make('meta_align')->label('Alignment when no price is shown')
+                                ->helperText('Aligns the timeline, or the price, when a card shows only one of them.'),
                             IconAlign::make('icon_align'),
                             IconSize::make('icon_size'),
                             Repeater::make('items')->label('Option cards')->columns(2)->maxItems(12)->defaultItems(0)->reorderable()

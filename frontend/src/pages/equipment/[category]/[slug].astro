@@ -6,7 +6,7 @@ import EquipmentQuoteDialog from '../../../components/EquipmentQuoteDialog.astro
 import EquipmentShowcase from '../../../components/EquipmentShowcase.astro';
 import { getEquipment, getEquipmentInstrument, getSite } from '../../../lib/content';
 import { breadcrumbSchema } from '../../../lib/breadcrumbs';
-import { responsiveHtml } from '../../../lib/images';
+import { responsive, responsiveHtml } from '../../../lib/images';
 import { absoluteUrl } from '../../../lib/schema';
 import '../../../styles/equipment.css';
 
@@ -45,6 +45,13 @@ const featured = (catalogue?.instruments ?? [])
   .filter((item) => item.featured && item.slug !== instrument.slug && !relatedUrls.has(item.url))
   .slice(0, 6);
 const descriptionHtml = await responsiveHtml(instrument.description, '(min-width: 1024px) 760px, 100vw');
+const gallery = await Promise.all(images.map(async (src) => ({
+  full: src,
+  photo: await responsive(src, [480, 800, 1200]),
+  thumb: await responsive(src, [160, 240]),
+})));
+const mainPhoto = gallery[0]?.photo ?? null;
+const gallerySizes = '(min-width: 1024px) 36rem, calc(100vw - 2rem)';
 const pageUrl = `${site.url}${instrument.url}`;
 const productImages = images.map((src) => absoluteUrl(site.url, src)).filter((src): src is string => Boolean(src));
 const productLd = {
@@ -68,6 +75,7 @@ const productLd = {
   title={instrument.seo?.title || `${instrument.name} | Instacertify Equipment`}
   description={instrument.seo?.description || instrument.summary || `${instrument.name} is available on request.`}
   image={images[0] || undefined}
+  preloadImage={mainPhoto ? { src: mainPhoto.src, srcset: mainPhoto.srcset, sizes: gallerySizes } : null}
   jsonLd={[breadcrumbSchema(site.url, trail, `equipment/${category}/${slug}`), productLd]}
 >
   <section class="eq-hero">
@@ -79,7 +87,7 @@ const productLd = {
   <section class="eq-section">
     <div class="container-page eq-detail">
       <div class="eq-gallery">
-        {images[0] ? <img data-eq-main src={images[0]} alt={instrument.imageAlt} /> : <div class="eq-ph" style="height:18rem;">{instrument.name}</div>}
+        {mainPhoto ? <img data-eq-main data-eq-full={gallery[0].full} src={mainPhoto.src} srcset={mainPhoto.srcset} sizes={gallerySizes} width={mainPhoto.width} height={mainPhoto.height} alt={instrument.imageAlt} fetchpriority="high" decoding="async" /> : <div class="eq-ph" style="height:18rem;">{instrument.name}</div>}
         {images.length > 1 && (
           <>
             <div class="eq-gallery-bar">
@@ -91,9 +99,9 @@ const productLd = {
               </button>
             </div>
             <div class="eq-thumbs">
-              {images.map((src, index) => (
-                <button type="button" class:list={[index === 0 && 'is-active']} data-eq-thumb={src} aria-label={`Show image ${index + 1} of ${instrument.name}`}>
-                  <img src={src} alt="" />
+              {gallery.map((item, index) => (
+                <button type="button" class:list={[index === 0 && 'is-active']} data-eq-thumb={item.photo?.src || item.full} data-eq-srcset={item.photo?.srcset} data-eq-full={item.full} aria-label={`Show image ${index + 1} of ${instrument.name}`}>
+                  <img src={item.thumb?.src || item.full} srcset={item.thumb?.srcset} width={item.thumb?.width} height={item.thumb?.height} alt="" loading="lazy" decoding="async" />
                 </button>
               ))}
             </div>
@@ -240,7 +248,12 @@ const productLd = {
     if (!thumbs.length) return;
     const next = (index + thumbs.length) % thumbs.length;
     const button = thumbs[next];
-    if (main && button?.dataset.eqThumb) main.src = button.dataset.eqThumb;
+    if (main && button?.dataset.eqThumb) {
+      main.src = button.dataset.eqThumb;
+      if (button.dataset.eqSrcset) main.srcset = button.dataset.eqSrcset;
+      else main.removeAttribute('srcset');
+      if (button.dataset.eqFull) main.dataset.eqFull = button.dataset.eqFull;
+    }
     thumbs.forEach((thumb) => thumb.classList.toggle('is-active', thumb === button));
   };
   thumbs.forEach((button, index) => {
@@ -267,6 +280,7 @@ const productLd = {
     }
   });
   main?.addEventListener('click', () => {
-    if (main.src) window.open(main.src, '_blank', 'noopener');
+    const full = main.dataset.eqFull || main.src;
+    if (full) window.open(full, '_blank', 'noopener');
   });
 </script>

@@ -1,4 +1,5 @@
 ---
+import { getImage } from 'astro:assets';
 import Layout from '../../../layouts/Layout.astro';
 import Breadcrumbs from '../../../components/Breadcrumbs.astro';
 import EquipmentMissing from '../../../components/EquipmentMissing.astro';
@@ -7,6 +8,7 @@ import EquipmentQuoteForm from '../../../components/EquipmentQuoteForm.astro';
 import EquipmentShowcase from '../../../components/EquipmentShowcase.astro';
 import { getEquipment, getEquipmentCategory, getSite } from '../../../lib/content';
 import { breadcrumbSchema } from '../../../lib/breadcrumbs';
+import { responsive } from '../../../lib/images';
 import heroLab from '../../../assets/home/hero-lab.jpg';
 import '../../../styles/equipment.css';
 
@@ -33,8 +35,25 @@ const ranges = unique(instruments.map((item) => item.measurementRange));
 const standards = unique(instruments.flatMap((item) => item.standards ?? []));
 const availability = unique(instruments.map((item) => item.availability));
 const subcategories = unique(instruments.map((item) => item.subcategory));
-const heroImage = category.image || instruments.find((item) => item.image)?.image || heroLab.src;
+const heroSource = category.image || instruments.find((item) => item.image)?.image || null;
 const heroAlt = category.imageAlt || category.name;
+const heroSizes = '(min-width: 1024px) 36rem, calc(100vw - 2rem)';
+const fallbackHero = heroSource ? null : await getImage({
+  src: heroLab,
+  width: 1280,
+  height: Math.round((1280 * heroLab.height) / heroLab.width),
+  widths: [640, 960, 1280],
+  sizes: heroSizes,
+  format: 'webp',
+  quality: 72,
+});
+const heroPhoto = heroSource
+  ? await responsive(heroSource, [640, 960, 1280])
+  : fallbackHero
+    ? { src: fallbackHero.src, srcset: fallbackHero.srcSet.attribute, width: fallbackHero.attributes.width, height: fallbackHero.attributes.height }
+    : null;
+const instrumentPhotos = await Promise.all(instruments.map((item) => responsive(item.image, [320, 480, 640])));
+const otherCategoryPhotos = await Promise.all(otherCategories.map((item) => responsive(item.image, [320, 480, 640])));
 const page = catalogue.page;
 const industries = catalogue.industries?.length ? catalogue.industries : ['Electronics', 'Automotive', 'Construction', 'Chemicals', 'Plastics and Polymers', 'Manufacturing', 'Research and Development', 'Testing Laboratories', 'Electrical Equipment', 'Consumer Products'];
 const reasons = page?.why?.length ? page.why : [
@@ -52,6 +71,7 @@ const calibrations = unique(instruments.map((item) => item.calibrationStatus));
   title={category.seo?.title || `${category.name} Instruments | Instacertify`}
   description={category.seo?.description || category.summary || `${category.name} instruments available on request.`}
   image={category.image || instruments[0]?.image || undefined}
+  preloadImage={heroPhoto ? { src: heroPhoto.src, srcset: heroPhoto.srcset, sizes: heroSizes } : null}
   jsonLd={[
     breadcrumbSchema(site.url, trail, `equipment/${category.slug}`),
     ...(instruments.length ? [{
@@ -79,7 +99,7 @@ const calibrations = unique(instruments.map((item) => item.calibrationStatus));
           <button type="button" class="btn-ghost" data-eq-quote>Request a Quote</button>
         </div>
       </div>
-      <img src={heroImage} alt={heroAlt} />
+      {heroPhoto ? <img src={heroPhoto.src} srcset={heroPhoto.srcset} sizes={heroSizes} width={heroPhoto.width} height={heroPhoto.height} alt={heroAlt} fetchpriority="high" decoding="async" /> : <img src={heroLab.src} alt={heroAlt} width={heroLab.width} height={heroLab.height} fetchpriority="high" decoding="async" />}
     </div>
   </section>
 
@@ -169,7 +189,7 @@ const calibrations = unique(instruments.map((item) => item.calibrationStatus));
       </aside>
       <div>
           <div class="eq-grid products" data-eq-list>
-            {instruments.map((item) => (
+            {instruments.map((item, index) => (
               <article
                 class="eq-card"
                 data-eq-item
@@ -186,7 +206,7 @@ const calibrations = unique(instruments.map((item) => item.calibrationStatus));
                 data-subcategory={item.subcategory ?? ''}
                 data-search={[item.name, item.brand, item.modelNumber, item.summary, item.category?.name, item.productType, item.subcategory, item.calibrationStatus, item.calibrationSource, ...industryTags(item), ...(item.applications ?? []), ...(item.standards ?? [])].filter(Boolean).join(' ')}
               >
-                {item.image ? <img src={item.image} alt={item.imageAlt} /> : <div class="eq-ph">{item.name.slice(0, 1)}</div>}
+                {instrumentPhotos[index] ? <img src={instrumentPhotos[index]!.src} srcset={instrumentPhotos[index]!.srcset} sizes="(min-width: 1024px) 280px, (min-width: 640px) 45vw, 100vw" width={instrumentPhotos[index]!.width} height={instrumentPhotos[index]!.height} alt={item.imageAlt} loading="lazy" decoding="async" /> : <div class="eq-ph">{item.name.slice(0, 1)}</div>}
                 <div class="eq-card-body">
                   <p class="eq-meta">{[item.brand, item.modelNumber, item.productType, ...industryTags(item)].filter(Boolean).join(' · ')}</p>
                   <h3>{item.name}</h3>
@@ -227,9 +247,9 @@ const calibrations = unique(instruments.map((item) => item.calibrationStatus));
       <h2>Browse by category</h2>
       <p class="eq-copy">All categories are listed here. Open a category to see published instruments and request pricing.</p>
       <div class="eq-grid cats">
-        {otherCategories.map((item) => (
+        {otherCategories.map((item, index) => (
           <a class="eq-card" href={item.url}>
-            {item.image ? <img src={item.image} alt={item.imageAlt || item.name} /> : <div class="eq-ph">{item.name.slice(0, 1)}</div>}
+            {otherCategoryPhotos[index] ? <img src={otherCategoryPhotos[index]!.src} srcset={otherCategoryPhotos[index]!.srcset} sizes="(min-width: 1024px) 280px, (min-width: 640px) 45vw, 100vw" width={otherCategoryPhotos[index]!.width} height={otherCategoryPhotos[index]!.height} alt={item.imageAlt || item.name} loading="lazy" decoding="async" /> : <div class="eq-ph">{item.name.slice(0, 1)}</div>}
             <div class="eq-card-body">
               <h3>{item.name}</h3>
               <p>{item.summary}</p>

@@ -96,11 +96,19 @@ export const getStaticPaths = (async () => {
   // The old site served industries at the root (/toys-industry) and those URLs are still in Google's index.
   industries.forEach((industry) => add(industry.slug, { kind: 'industry', industry }));
 
+  // Live /emi-emc-testing is the indexable landing now stored as lp/emi-emc-testingi.
+  // The similarly named lp/emi-emc-testing page is a different noindex ad and must not take that URL.
+  if (landingPages.some((p) => p.path === 'lp/emi-emc-testingi')) {
+    add('emi-emc-testing', { kind: 'ad', path: 'lp/emi-emc-testingi' });
+  }
+
   // Some live ad URLs were later moved under lp/ in the admin. Keep the original root URL answering
   // when that slug is still free, so a rebuild does not drop a page Google already has.
   landingPages.forEach((p) => {
     if (!p.path.startsWith('lp/')) return;
     const alias = p.path.slice(3);
+    // The live indexed URL is /emi-emc-testing, not the typo slug /emi-emc-testingi.
+    if (alias === 'emi-emc-testingi') return;
     if (alias && !alias.includes('/')) add(alias, { kind: 'ad', path: p.path });
   });
 

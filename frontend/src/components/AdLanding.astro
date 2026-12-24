@@ -49,7 +49,7 @@ const disclaimer =
   `${mainEntity(site).name} is a private TIC and regulatory consultancy for quality-related solutions. We are not a government body, laboratory or certification body, and we are not affiliated with, endorsed by or acting for any government department, regulator or certification authority. Testing is carried out by independent accredited partner laboratories; we coordinate it on your behalf. Certificates, registrations and licences are issued only by the relevant authority or certification body. Government and laboratory fees are charged at actuals unless your quote says they are included.`;
 const telHref = `tel:${site.contact.phoneE164}`;
 /* 48px tall: Google's minimum comfortable tap target. */
-const ctaClass = 'btn min-h-12 bg-accent-600 px-6 text-base font-semibold text-white shadow-sm hover:bg-accent-700 sm:text-[1.0625rem]';
+const ctaClass = 'btn-primary min-h-12 px-6 text-base sm:text-[1.0625rem]';
 /* Same title, section and lead scale as the homepage, so landing pages read as the same site. */
 const h2Size = 'page-h2';
 const h2Class = `${h2Size} text-brand-700`;
@@ -137,9 +137,11 @@ const reviews = c.reviews?.hidden ? [] : testimonials;
 
 const offices = c.offices?.hidden ? [] : (site.offices ?? []).filter((o) => o.address);
 
+const showOptionPrice = c.options?.show_price !== false;
 const align = {
   stats: iconAlign(c.stats_icon_align),
   options: iconAlign(c.options?.icon_align),
+  meta: iconAlign(c.options?.meta_align),
   steps: iconAlign(c.steps?.icon_align),
   benefits: iconAlign(c.benefits?.icon_align),
 };
@@ -239,6 +241,7 @@ const benefitsStacked = benefitsAlign === 'center';
 const checklistStacked = checklistAlign === 'center';
 const workSize = photoSize(null, photos, 'large');
 
+const publicPath = Astro.url.pathname.replace(/\.html$/, '').replace(/\/index$/, '').replace(/\/$/, '') || page.url;
 const jsonLd: Record<string, unknown>[] = [
   {
     '@context': 'https://schema.org',
@@ -248,7 +251,7 @@ const jsonLd: Record<string, unknown>[] = [
     serviceType: seo.keyword ?? headline,
     provider: { '@id': `${site.url}/#organization` },
     areaServed: 'IN',
-    url: `${site.url}${page.url}`,
+    url: `${site.url}${publicPath}`,
   },
 ];
 const faqsVisible = rows.some((row) => row.type === 'faqs' && shown(row));
@@ -264,7 +267,7 @@ jsonLd.push({
   '@type': 'BreadcrumbList',
   itemListElement: [
     { '@type': 'ListItem', position: 1, name: 'Home', item: site.url },
-    { '@type': 'ListItem', position: 2, name: headline, item: `${site.url}${Astro.url.pathname.replace(/\/$/, '') || page.url}` },
+    { '@type': 'ListItem', position: 2, name: headline, item: `${site.url}${publicPath}` },
   ],
 });
 ---
@@ -286,7 +289,7 @@ jsonLd.push({
   whatsappText={waText}
   preloadImage={backdropPhoto ? { src: backdropPhoto.src, srcset: backdropPhoto.srcset, sizes: '100vw' } : heroPhoto ? { src: heroPhoto.src, srcset: heroPhoto.srcset, sizes: heroBleed ? '100vw' : '(min-width: 1024px) 36rem, calc(100vw - 2rem)' } : null}
 >
-  <section class:list={['lp-angle-end relative isolate overflow-hidden text-slate-800', !heroBleed && !backdropPhoto && heroHueValue == null && 'bg-[linear-gradient(165deg,#d7ebf4_0%,#f4f8fb_48%,#ffe6d2_100%)]']} style={`${!heroBleed && !backdropPhoto && heroHueValue != null ? `background:${heroFillCss};` : ''}--lp-angle-fill: ${logos.length ? '#fff' : c.stats?.length ? 'var(--color-brand-700)' : '#fff'}`}>
+  <section class:list={['lp-angle-end relative isolate overflow-hidden text-slate-800', !heroBleed && !backdropPhoto && heroHueValue == null && 'page-hero']} style={`${!heroBleed && !backdropPhoto && heroHueValue != null ? `background:${heroFillCss};` : ''}--lp-angle-fill: ${logos.length ? '#fff' : c.stats?.length ? 'var(--color-brand-700)' : '#fff'}`}>
     {backdropPhoto ? (
       <>
         <img
@@ -300,7 +303,11 @@ jsonLd.push({
           decoding="async"
           class="absolute inset-0 -z-20 size-full object-cover"
         />
-        <div aria-hidden="true" class="absolute inset-0 -z-10" style={`background:${heroWashCss}`}></div>
+        {heroHueValue == null ? (
+          <div aria-hidden="true" class="absolute inset-0 -z-10 bg-white/88"></div>
+        ) : (
+          <div aria-hidden="true" class="absolute inset-0 -z-10" style={`background:${heroWashCss}`}></div>
+        )}
       </>
     ) : heroBleed ? (
       <>
@@ -315,7 +322,11 @@ jsonLd.push({
           decoding="async"
           class:list={['absolute inset-0 -z-20 size-full object-cover', heroFocus]}
         />
-        <div aria-hidden="true" class="absolute inset-0 -z-10" style={`background:${heroWashCss}`}></div>
+        {heroHueValue == null ? (
+          <div aria-hidden="true" class="absolute inset-0 -z-10 bg-white/88"></div>
+        ) : (
+          <div aria-hidden="true" class="absolute inset-0 -z-10" style={`background:${heroWashCss}`}></div>
+        )}
       </>
     ) : (
       <div class="absolute inset-0 -z-10" style={backdropShift ? `filter:${backdropShift}` : undefined}>
@@ -332,13 +343,13 @@ jsonLd.push({
           <ul class="mt-2 space-y-1.5 text-[0.9375rem] text-slate-800 sm:mt-5 sm:space-y-2 sm:text-base">
             {hero.points.map((point) => (
               <li class="flex items-start gap-2.5">
-                <span class="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-accent-500 text-white"><Icon name="check" class="size-3.5" /></span>
+                <Icon name="check" class="mt-0.5 size-5 shrink-0 text-emerald-600" />
                 {point}
               </li>
             ))}
           </ul>
         ) : null}
-        {hero.price_note && <p class="mt-2 font-semibold text-brand-700 sm:mt-5">{hero.price_note}</p>}
+        {hero.price_note && <p class:list={['mt-2 font-semibold text-brand-700 sm:mt-5', textClass[iconAlign(hero.price_align)]]}>{hero.price_note}</p>}
         <div class="mt-3 flex flex-wrap gap-3 sm:mt-6">
           <a href="#quote" class={ctaClass} data-track="quote" data-focus-quote>{cta}<Icon name="arrow-right" class="size-5" /></a>
         </div>
@@ -448,7 +459,7 @@ jsonLd.push({
         return finder && <BisFeeFinder finder={{ ...finder, heading: headingOf(row, finder.heading) || finder.heading }} site={site} servicePath={page.servicePath} />;
       case 'intro':
         return intro && (
-          <section id="about" class={sectionClass}>
+          <section id="about" class:list={[sectionClass, 'surface-tint']}>
             <div class:list={['container-page', introImage && !introStacked && 'grid items-center gap-8 lg:grid-cols-2 lg:gap-12', introImage && introStacked && 'grid justify-items-center gap-8']}>
               <div class:list={[!introImage && 'max-w-3xl', introImage && introLeft && 'lg:order-2', introStacked && 'w-full max-w-3xl']}>
                 <h2 class={h2Class}>{headingOf(row, intro.heading) || 'About the service'}</h2>
@@ -481,7 +492,7 @@ jsonLd.push({
         );
       case 'scope':
         return c.scope?.items?.length ? (
-          <section id="scope" class:list={[sectionClass, 'border-t border-slate-200']}>
+          <section id="scope" class:list={[sectionClass, 'border-t border-slate-200 surface-tint']}>
             <div class="container-page">
               <div class="max-w-2xl">
                 <h2 class={h2Class}>{headingOf(row, c.scope.heading) || 'What we handle'}</h2>
@@ -500,7 +511,7 @@ jsonLd.push({
         ) : null;
       case 'options':
         return c.options?.items?.length ? (
-          <section id="options" class:list={[sectionClass, 'border-t border-slate-200']}>
+          <section id="options" class:list={[sectionClass, 'border-t border-slate-200 surface-tint']}>
             <div class="container-page">
               <div class="max-w-2xl">
                 <h2 class={h2Class}>{headingOf(row, c.options.heading) || 'Which option do you need?'}</h2>
@@ -525,15 +536,15 @@ jsonLd.push({
                       </div>
                     </div>
                     {o.image && o.image_caption && <p class:list={['mt-4 leading-relaxed text-slate-500', smallClass, textClass[align.options]]}>{o.image_caption}</p>}
-                    {(o.timeline || o.price) && (
-                      <dl class="mt-5 grid grid-cols-1 gap-3 border-y border-slate-200 py-4 min-[380px]:grid-cols-2 min-[380px]:gap-4">
+                    {(o.timeline || (showOptionPrice && o.price)) && (
+                      <dl class:list={['mt-5 grid grid-cols-1 gap-3 border-y border-slate-200 py-4', o.timeline && showOptionPrice && o.price ? 'min-[380px]:grid-cols-2 min-[380px]:gap-4' : textClass[align.meta]]}>
                         {o.timeline && (
                           <div>
                             <dt class="text-sm font-semibold text-slate-600">{c.options.timeline_label ?? 'Timeline'}</dt>
                             <dd class="mt-1 font-semibold text-slate-900">{o.timeline}</dd>
                           </div>
                         )}
-                        {o.price && (
+                        {showOptionPrice && o.price && (
                           <div>
                             <dt class="text-sm font-semibold text-slate-600">{c.options.price_label ?? 'Consulting'}</dt>
                             <dd class="mt-1 font-semibold text-slate-900">{o.price}</dd>
@@ -567,7 +578,7 @@ jsonLd.push({
         ) : null;
       case 'compare':
         return c.compare?.good?.length ? (
-          <section id="compare" class:list={[sectionClass, 'border-t border-slate-200']}>
+          <section id="compare" class:list={[sectionClass, 'border-t border-slate-200 surface-tint']}>
             <div class="container-page">
               <div class="max-w-3xl">
                 <h2 class={h2Class}>{headingOf(row, c.compare.heading) || 'What we do differently'}</h2>
@@ -598,19 +609,19 @@ jsonLd.push({
         ) : null;
       case 'steps':
         return c.steps?.items?.length ? (
-          <section id="how-it-works" class:list={[sectionClass, 'lp-angle-start lp-angle-end bg-brand-700 pb-16 sm:pb-20 [--lp-angle-fill:#fff]']}>
+          <section id="how-it-works" class:list={[sectionClass, 'lp-angle-start lp-angle-end bg-brand-700 pb-16 sm:pb-20 [--lp-angle-fill:var(--color-tint)]']}>
             <div class="container-page">
               <h2 class={h2OnDark}>{headingOf(row, c.steps.heading) || 'How it works'}</h2>
-              <ol class:list={['mt-10 grid gap-8 sm:grid-cols-2 sm:gap-8', c.steps.items.length >= 4 && 'lg:grid-cols-4', c.steps.items.length === 3 && 'lg:grid-cols-3']}>
+              <ol class:list={['mt-10 grid gap-8 sm:grid-cols-2 sm:gap-8', c.steps.items.length === 2 && 'lg:grid-cols-2', c.steps.items.length === 3 && 'lg:grid-cols-3', c.steps.items.length === 4 && 'lg:grid-cols-4', c.steps.items.length >= 5 && 'lg:grid-cols-5 lg:gap-5']}>
                 {c.steps.items.map((s, i) => (
                   <li class:list={['relative flex gap-5 sm:block', stepsClass.li]}>
                     {i < c.steps.items.length - 1 && <span aria-hidden="true" class="absolute top-16 -bottom-8 left-6 w-px bg-white/25 sm:hidden" />}
                     <span class:list={['relative flex size-12 shrink-0 items-center justify-center rounded-xl bg-white text-brand-700', stepsClass.box]}>
                       <MaterialIcon name={s.icon || stepIcon(s.title)} src={s.iconImage} class="size-7" />
-                      <span class="absolute -top-1.5 -right-1.5 flex size-6 items-center justify-center rounded-full bg-accent-600 text-xs font-bold text-white ring-2 ring-brand-700">{i + 1}</span>
+                      <span class="absolute -top-1.5 -right-1.5 flex size-6 items-center justify-center rounded-full bg-cta text-xs font-bold text-white ring-2 ring-brand-700">{i + 1}</span>
                     </span>
                     <div class="min-w-0 pt-1 sm:pt-0">
-                      <h3 class:list={[h3OnDark, 'sm:mt-6']}>{s.title}</h3>
+                      <h3 class:list={[h3OnDark, 'sm:mt-6 lg:min-h-[2.75rem]']}>{s.title}</h3>
                       {s.text && <p class="mt-2.5 text-brand-100">{s.text}</p>}
                     </div>
                   </li>
@@ -621,7 +632,7 @@ jsonLd.push({
         ) : null;
       case 'work':
         return workItems.length > 0 && (
-          <section id="work" class:list={[sectionClass, 'border-t border-slate-200']}>
+          <section id="work" class:list={[sectionClass, 'border-t border-slate-200 surface-tint']}>
             <div class="container-page">
               <div class="max-w-2xl">
                 <h2 class={h2Class}>{headingOf(row, work.heading) || 'Recent work by our team'}</h2>
@@ -659,7 +670,7 @@ jsonLd.push({
         );
       case 'reviews':
         return reviews.length ? (
-          <section id="reviews" class:list={[sectionClass, 'border-t border-slate-200']}>
+          <section id="reviews" class:list={[sectionClass, 'border-t border-slate-200 surface-tint']}>
             <div class="container-page">
               <div class="flex flex-wrap items-end justify-between gap-x-10 gap-y-4">
                 <h2 class={h2Class}>{headingOf(row, c.reviews?.heading) || 'What clients say'}</h2>
@@ -679,7 +690,7 @@ jsonLd.push({
         ) : null;
       case 'benefits':
         return c.benefits?.items?.length ? (
-          <section id="why-us" class:list={[sectionClass, 'border-t border-slate-200']}>
+          <section id="why-us" class:list={[sectionClass, 'border-t border-slate-200 surface-tint']}>
             <div class:list={['container-page', benefitsImage && !benefitsStacked && 'grid items-center gap-8 lg:grid-cols-2 lg:gap-12', benefitsImage && benefitsStacked && 'grid justify-items-center gap-8']}>
               {benefitsImage && (
                 <img src={benefitsImage.src} srcset={benefitsImage.srcset} sizes="(min-width: 1024px) 34rem, calc(100vw - 2rem)" width={benefitsImage.width} height={benefitsImage.height} alt={altText(c.benefits.image_alt, headingOf(row, c.benefits.heading) || 'Why choose Instacertify')} loading="lazy" decoding="async" class:list={[photoClass(c.benefits, 'left'), photoFrame(c.benefits, photos, 'left'), !benefitsStacked && (benefitsLeft ? 'lg:order-1' : 'lg:order-2')]} />
@@ -732,7 +743,7 @@ jsonLd.push({
         ) : null;
       case 'related':
         return relatedTiles.length ? (
-          <section id="products" class:list={[sectionClass, 'border-t border-slate-200']}>
+          <section id="products" class:list={[sectionClass, 'border-t border-slate-200 surface-tint']}>
             <div class="container-page">
               <h2 class={h2Class}>{headingOf(row, c.related.heading) || 'Related products'}</h2>
               {c.related.intro && <RichCopy text={c.related.intro} class={`${leadClass} max-w-2xl`} />}
@@ -777,7 +788,7 @@ jsonLd.push({
                 {c.faqs.items.map((f, i) => (
                   <details name="lp-faq" open={i === 0} class="group rounded-2xl border border-slate-200 bg-white transition-colors open:border-brand-300 open:shadow-sm">
                     <summary class="flex cursor-pointer list-none items-start gap-3 p-4 leading-snug font-semibold text-slate-950 sm:gap-4 [&::-webkit-details-marker]:hidden">
-                      <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-sm text-brand-700 tabular-nums transition-colors group-open:bg-brand-700 group-open:text-white" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+                      <span class="lp-faq-num flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-sm tabular-nums transition-colors group-open:bg-brand-700" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
                       <span class="flex-1 pt-0.5">{f.question}</span>
                       <Icon name="chevron-down" class="mt-1 size-5 shrink-0 text-slate-500 transition group-open:rotate-180" />
                     </summary>
@@ -790,7 +801,7 @@ jsonLd.push({
         ) : null;
       case 'offices':
         return offices.length > 0 && (
-          <section id="offices" class:list={[sectionClass, 'border-t border-slate-200']} aria-labelledby="offices-h">
+          <section id="offices" class:list={[sectionClass, 'border-t border-slate-200 surface-tint']} aria-labelledby="offices-h">
             <div class="container-page">
               <div class="max-w-2xl">
                 <h2 id="offices-h" class={h2Class}>{headingOf(row, c.offices?.heading) || 'Our offices'}</h2>
@@ -818,10 +829,10 @@ jsonLd.push({
         );
       case 'closing':
         return (
-          <section id="closing" class="lp-angle-start relative scroll-mt-20 bg-brand-700 [--lp-angle-fill:#fff]">
+          <section id="closing" class="lp-angle-start relative scroll-mt-20 bg-brand-700 [--lp-angle-fill:var(--color-tint)]">
             <div class="container-page py-14 text-center sm:py-16">
               <h2 class:list={[h2Size, 'text-white']}>{headingOf(row, c.closing?.heading) || 'Start with a free check'}</h2>
-              {c.closing?.text && <RichCopy text={c.closing.text} class="page-lead mx-auto mt-2.5 max-w-2xl text-brand-100" />}
+              {c.closing?.text && <RichCopy text={c.closing.text} class="page-lead mx-auto mt-2.5 max-w-2xl text-white" />}
               <div class="mt-6 flex flex-wrap justify-center gap-3">
                 <a href="#quote" class={ctaClass} data-track="quote" data-focus-quote>{cta}<Icon name="arrow-right" class="size-5" /></a>
                 {c.closing?.show_call !== false && (
@@ -837,7 +848,7 @@ jsonLd.push({
         const left = align === 'left';
         const stacked = align === 'center';
         return (
-          <section id={`block-${row.id}`} class:list={[sectionClass, 'border-t border-slate-200']}>
+          <section id={`block-${row.id}`} class:list={[sectionClass, 'border-t border-slate-200 surface-tint']}>
             <div class:list={['container-page', pic && !stacked && 'grid items-center gap-8 lg:grid-cols-2 lg:gap-12', pic && stacked && 'grid justify-items-center gap-8']}>
               <div class:list={[!pic && 'max-w-3xl', pic && left && 'lg:order-2', stacked && 'w-full max-w-3xl']}>
                 {headingOf(row) && <h2 class={h2Class}>{headingOf(row)}</h2>}
@@ -865,7 +876,7 @@ jsonLd.push({
       case 'tiles': {
         const tiles = (row.items ?? []).flatMap((item, i) => (item.title || item.image ? [{ item, i }] : []));
         return tiles.length ? (
-          <section id={`tiles-${row.id}`} class:list={[sectionClass, 'border-t border-slate-200']}>
+          <section id={`tiles-${row.id}`} class:list={[sectionClass, 'border-t border-slate-200 surface-tint']}>
             <div class="container-page">
               {(headingOf(row) || row.intro) && (
                 <div class="max-w-2xl">
@@ -909,7 +920,7 @@ jsonLd.push({
           return pic ? [{ ...item, pic }] : [];
         });
         return photosInGallery.length ? (
-          <section id={`gallery-${row.id}`} class:list={[sectionClass, 'border-t border-slate-200']}>
+          <section id={`gallery-${row.id}`} class:list={[sectionClass, 'border-t border-slate-200 surface-tint']}>
             <div class="container-page">
               {(headingOf(row) || row.intro) && (
                 <div class="max-w-2xl">
@@ -962,7 +973,7 @@ jsonLd.push({
           <section id={`cta-${row.id}`} class="lp-angle-start relative scroll-mt-20 bg-brand-700 [--lp-angle-fill:#fff]">
             <div class="container-page py-16 text-center sm:py-20">
               {headingOf(row) && <h2 class:list={[h2Size, 'text-white']}>{headingOf(row)}</h2>}
-              {row.text && <RichCopy text={row.text} class="page-lead mx-auto mt-3 max-w-2xl text-brand-100" />}
+              {row.text && <RichCopy text={row.text} class="page-lead mx-auto mt-3 max-w-2xl text-white" />}
               <div class="mt-6 flex flex-wrap justify-center gap-3">
                 <a href="#quote" class={ctaClass} data-track="quote" data-focus-quote>{row.button || cta}<Icon name="arrow-right" class="size-5" /></a>
               </div>
@@ -974,7 +985,7 @@ jsonLd.push({
     }
   })}
 
-  <section class="border-y border-slate-200 bg-[#f7f5f1]" aria-labelledby="declaration-h">
+  <section class="border-y border-slate-200 surface-tint" aria-labelledby="declaration-h">
     <div class="container-page py-8 sm:py-10">
       <div class="rounded-2xl border border-slate-200 bg-white px-5 py-6 shadow-[0_14px_36px_-28px_rgb(34_81_117/0.5)] sm:px-8 sm:py-7">
         <h2 id="declaration-h" class="flex items-center gap-2 text-sm font-semibold text-brand-800 sm:text-[0.9375rem]"><Icon name="shield" class="size-4 shrink-0 text-brand-700" />{c.disclaimer_heading || 'Declaration'}</h2>
@@ -993,6 +1004,14 @@ jsonLd.push({
 </script>
 
 <style>
+  /* Closed numbers stay ocean blue; the open badge is dark blue, so the number turns white. */
+  .lp-faq-num {
+    color: #075477;
+  }
+  details[open] > summary > .lp-faq-num {
+    color: #fff;
+  }
+
   /* 12% more space above the How it works heading than the current section padding. */
   #how-it-works {
     padding-top: 5.6rem;

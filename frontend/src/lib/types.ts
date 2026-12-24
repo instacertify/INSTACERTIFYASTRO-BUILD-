@@ -236,7 +236,7 @@ export interface Home {
   clientLogosTitle?: string | null;
   clientLogos: { name: string; image: string | null; url?: string | null }[];
   stats: { visible: boolean; iconAlign?: IconAlign | null; items: { value: string; label: string; icon?: IconName; iconImage?: IconImage }[] };
-  marks: { visible: boolean; title?: string | null };
+  marks: { visible: boolean; title?: string | null; items?: { id: string; label: string; href: string }[] };
   popular: HomeSection & { items: { path: string; icon?: IconName; iconImage?: IconImage }[] };
   explore: HomeSection & { items: HomeTile[] };
   industries: HomeSection;
@@ -261,6 +261,70 @@ export interface Home {
   latest?: HomeSection & { intro?: string | null; types?: PostType[]; perType?: number | string | null };
   promos: { visible: boolean; items: (HomeTile & { eyebrow?: string | null; image?: string | null; imageAlt?: string | null })[] };
   faq: HomeSection & { intro?: string | null; items: { q: string; a: string }[] };
+  /** Headings and lines on the current home page and header, edited under Website → Home page. */
+  copy?: HomeCopy;
+}
+
+export interface HomeCopy {
+  heroKicker?: string | null;
+  heroTitle?: string | null;
+  heroTitleLine2?: string | null;
+  heroIntro?: string | null;
+  heroPrimaryLabel?: string | null;
+  heroPrimaryLink?: string | null;
+  heroSecondaryLabel?: string | null;
+  heroSecondaryLink?: string | null;
+  stripVisible?: boolean;
+  strip?: { label: string; href: string }[];
+  expertiseVisible?: boolean;
+  expertiseKicker?: string | null;
+  expertiseHeading?: string | null;
+  expertiseText?: string | null;
+  expertiseLink?: string | null;
+  expertiseLinkUrl?: string | null;
+  tickerVisible?: boolean;
+  tickerLive?: string | null;
+  tickerLabel?: string | null;
+  tickerNewsKind?: string | null;
+  tickerTipKind?: string | null;
+  viewDetails?: string | null;
+  industriesKicker?: string | null;
+  industriesLinkHint?: string | null;
+  whyKicker?: string | null;
+  processKicker?: string | null;
+  reachVisible?: boolean;
+  reachKicker?: string | null;
+  reachHeading?: string | null;
+  reachText?: string | null;
+  reachLink?: string | null;
+  reachLinkUrl?: string | null;
+  markets?: { path: string; mark: string; country: string }[];
+  auditsHeading?: string | null;
+  auditsLink?: string | null;
+  eventsLink?: string | null;
+  pastEvent?: string | null;
+  eventsNote?: string | null;
+  eventsNoteLink?: string | null;
+  exploreIntro?: string | null;
+  exploreSeeAll?: string | null;
+  exploreMore?: string | null;
+  latestKicker?: string | null;
+  faqLink?: string | null;
+  ctaVisible?: boolean;
+  ctaHeading?: string | null;
+  ctaText?: string | null;
+  ctaButton?: string | null;
+  ctaLink?: string | null;
+  subscribed?: string | null;
+  unsubscribed?: string | null;
+  headerTalk?: string | null;
+  headerSearch?: string | null;
+  headerCall?: string | null;
+  headerViewAll?: string | null;
+  headerAll?: string | null;
+  nav?: { id: string; label: string }[];
+  navGroups?: { label: string; description?: string | null }[];
+  navLinks?: { href: string; label: string; description?: string | null }[];
 }
 
 export type ServiceKind = 'certification' | 'testing' | 'registration' | 'quality';
@@ -615,6 +679,7 @@ export interface LandingPageRecord {
       subheadline?: string;
       points?: string[];
       price_note?: string;
+      price_align?: IconAlign | null;
       reply_note?: string;
       cta?: string;
       form_title?: string;
@@ -656,6 +721,10 @@ export interface LandingPageRecord {
       intro?: string;
       price_label?: string;
       timeline_label?: string;
+      /** When false, option cards hide the price column. Empty keeps the price column. */
+      show_price?: boolean | null;
+      /** Alignment of the timeline or price row when only one of them is shown. */
+      meta_align?: IconAlign | null;
       icon_align?: IconAlign;
       icon_size?: IconSize;
       items?: ({ title: string; audience?: string; timeline?: string; price?: string; button?: string; link?: string; link_label?: string; points?: string[]; icon?: string; iconImage?: string; icon_size?: IconSize; image?: string; image_alt?: string; image_caption?: string } & PhotoLayout)[];
@@ -806,6 +875,20 @@ export interface EquipmentPageCopy {
   missingTitle: string;
   missingCopy: string;
   missingButton: string;
+  quoteProductName: string;
+  quoteProductModel: string;
+  quoteName: string;
+  quoteCompany: string;
+  quoteEmail: string;
+  quotePhone: string;
+  quoteCountry: string;
+  quoteLocation: string;
+  quoteQuantity: string;
+  quoteRequirements: string;
+  quoteAttachment: string;
+  quoteButton: string;
+  quoteDialogKicker: string;
+  quoteDialogTitle: string;
   seoTitle: string;
   seoDescription: string;
 }

@@ -62,12 +62,39 @@
 }
 
 .contact-top h1 {
-  max-width: 14ch;
+  max-width: 18ch;
   margin: 0;
   font-size: clamp(2.15rem, 5.4vw, 3.7rem);
   line-height: 1.08;
   font-weight: 700;
   letter-spacing: -0.035em;
+}
+
+.contact-points {
+  display: grid;
+  gap: 0.45rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.contact-points li {
+  position: relative;
+  padding-left: 1.15rem;
+  color: var(--ink);
+  font-size: 0.98rem;
+  line-height: 1.5;
+}
+
+.contact-points li::before {
+  content: "";
+  position: absolute;
+  top: 0.55rem;
+  left: 0;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 999px;
+  background: var(--orange);
 }
 
 .contact-lead,

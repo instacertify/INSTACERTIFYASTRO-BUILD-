@@ -19,7 +19,7 @@ const { title = cta.heading, text = cta.text, formAnchor } = Astro.props;
   <div class="container-page grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-12">
     <div>
       <h2 id="cta-band-h" class="page-h2 font-bold text-white">{title}</h2>
-      <p class="page-lead mt-3 max-w-xl text-brand-100">{text}</p>
+      <p class="page-lead mt-3 max-w-xl text-white">{text}</p>
       {cta.points.length > 0 && (
         <ul class="mt-6 space-y-2.5 text-sm text-brand-50">
           {cta.points.map((p) => (

@@ -1,4 +1,5 @@
 ---
+import { getImage } from 'astro:assets';
 import Layout from '../../layouts/Layout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import EquipmentMissing from '../../components/EquipmentMissing.astro';
@@ -7,6 +8,7 @@ import EquipmentQuoteForm from '../../components/EquipmentQuoteForm.astro';
 import EquipmentShowcase from '../../components/EquipmentShowcase.astro';
 import { getEquipment, getSite } from '../../lib/content';
 import { breadcrumbSchema } from '../../lib/breadcrumbs';
+import { atHeight, responsive } from '../../lib/images';
 import heroLab from '../../assets/home/hero-lab.jpg';
 import '../../styles/equipment.css';
 
@@ -18,6 +20,32 @@ const trail = [{ label: 'Equipment' }];
 const featured = catalogue.instruments.filter((item) => item.featured).slice(0, 6);
 const page = catalogue.page;
 const industries = catalogue.industries?.length ? catalogue.industries : ['Electronics', 'Automotive', 'Construction', 'Chemicals', 'Plastics and Polymers', 'Manufacturing', 'Research and Development', 'Testing Laboratories', 'Electrical Equipment', 'Consumer Products'];
+const heroSizes = '(min-width: 1024px) 36rem, calc(100vw - 2rem)';
+const heroPhoto = await getImage({
+  src: heroLab,
+  width: 1280,
+  height: Math.round((1280 * heroLab.height) / heroLab.width),
+  widths: [640, 960, 1280],
+  sizes: heroSizes,
+  format: 'webp',
+  quality: 72,
+});
+const categoryPhotos = await Promise.all(catalogue.categories.map((category) => responsive(category.image, [320, 480, 640])));
+const brandLogos = await Promise.all(catalogue.brands.map((brand) => atHeight(brand.logo, 36)));
+const searchItems = await Promise.all(catalogue.instruments.map(async (item) => {
+  const photo = item.image ? await responsive(item.image, [320, 480]) : null;
+  return {
+    name: item.name,
+    url: item.url,
+    brand: item.brand,
+    model: item.modelNumber,
+    summary: item.summary,
+    category: item.category?.name,
+    image: photo?.src ?? item.image,
+    imageAlt: item.imageAlt || item.name,
+    search: [item.name, item.brand, item.modelNumber, item.summary, item.category?.name, item.productType, ...(item.industries?.length ? item.industries : item.industry ? [item.industry] : [])].filter(Boolean).join(' '),
+  };
+}));
 const reasons = page?.why?.length ? page.why : [
   { title: 'Global Manufacturer Network', text: 'We identify suitable instruments through domestic and international supplier networks.' },
   { title: 'Multiple Product Categories', text: 'Testing, measurement, calibration and laboratory equipment can be sourced in one place.' },
@@ -31,6 +59,7 @@ const reasons = page?.why?.length ? page.why : [
 <Layout
   title={page?.seoTitle || 'Testing Instruments and Laboratory Equipment | Instacertify'}
   description={page?.seoDescription || 'Browse testing, measurement and laboratory instruments by category. Request a quotation. Prices are not published.'}
+  preloadImage={{ src: heroPhoto.src, srcset: heroPhoto.srcSet.attribute, sizes: heroSizes }}
   jsonLd={[
     breadcrumbSchema(site.url, trail, 'equipment'),
     {
@@ -58,7 +87,7 @@ const reasons = page?.why?.length ? page.why : [
           <a class="btn-ghost" href="/equipment/quote">Request a Quote</a>
         </div>
       </div>
-      <img src={heroLab.src} alt="Laboratory testing equipment" width={heroLab.width} height={heroLab.height} />
+      <img src={heroPhoto.src} srcset={heroPhoto.srcSet.attribute} sizes={heroSizes} alt="Laboratory testing equipment" width={heroPhoto.attributes.width} height={heroPhoto.attributes.height} fetchpriority="high" decoding="async" />
     </div>
   </section>
 
@@ -72,17 +101,7 @@ const reasons = page?.why?.length ? page.why : [
       </form>
       <div class="eq-grid products" data-eq-home-results hidden></div>
       <EquipmentMissing hidden title={page?.missingTitle} copy={page?.missingCopy} button={page?.missingButton} />
-      <script type="application/json" data-eq-home-data set:html={JSON.stringify(catalogue.instruments.map((item) => ({
-        name: item.name,
-        url: item.url,
-        brand: item.brand,
-        model: item.modelNumber,
-        summary: item.summary,
-        category: item.category?.name,
-        image: item.image,
-        imageAlt: item.imageAlt || item.name,
-        search: [item.name, item.brand, item.modelNumber, item.summary, item.category?.name, item.productType, ...(item.industries?.length ? item.industries : item.industry ? [item.industry] : [])].filter(Boolean).join(' '),
-      }))).replace(/</g, '\\u003c')} />
+      <script type="application/json" data-eq-home-data set:html={JSON.stringify(searchItems).replace(/</g, '\\u003c')} />
     </div>
   </section>
 
@@ -98,9 +117,9 @@ const reasons = page?.why?.length ? page.why : [
       <h2>{page?.categoriesHeading || 'Browse by category'}</h2>
       <p class="eq-copy">{page?.categoriesCopy || 'All categories are listed here. Open a category to see published instruments and request pricing.'}</p>
       <div class="eq-grid cats">
-        {catalogue.categories.map((category) => (
+        {catalogue.categories.map((category, index) => (
           <a class="eq-card" href={category.url}>
-            {category.image ? <img src={category.image} alt={category.imageAlt || category.name} /> : <div class="eq-ph">{category.name.slice(0, 1)}</div>}
+            {categoryPhotos[index] ? <img src={categoryPhotos[index]!.src} srcset={categoryPhotos[index]!.srcset} sizes="(min-width: 1024px) 280px, (min-width: 640px) 45vw, 100vw" width={categoryPhotos[index]!.width} height={categoryPhotos[index]!.height} alt={category.imageAlt || category.name} loading="lazy" decoding="async" /> : <div class="eq-ph">{category.name.slice(0, 1)}</div>}
             <div class="eq-card-body">
               <h3>{category.name}</h3>
               <p>{category.summary}</p>
@@ -116,7 +135,7 @@ const reasons = page?.why?.length ? page.why : [
       <div class="container-page">
         <h2>Brands</h2>
         <div class="eq-pills">
-          {catalogue.brands.map((brand) => brand.logo ? <img src={brand.logo} alt={brand.name} height="36" /> : <span>{brand.name}</span>)}
+          {catalogue.brands.map((brand, index) => brandLogos[index] ? <img src={brandLogos[index]!.src} alt={brand.name} width={brandLogos[index]!.width} height={brandLogos[index]!.height ?? 36} loading="lazy" decoding="async" /> : <span>{brand.name}</span>)}
         </div>
       </div>
     </section>
@@ -184,7 +203,7 @@ const reasons = page?.why?.length ? page.why : [
     results.innerHTML = hits.map((item) => {
       const image = safeUrl(item.image);
       const href = safeUrl(item.url) || '/equipment';
-      const media = image ? `<img src="${esc(image)}" alt="${esc(item.imageAlt || item.name)}" />` : `<div class="eq-ph">${esc(item.name.slice(0, 1))}</div>`;
+      const media = image ? `<img src="${esc(image)}" alt="${esc(item.imageAlt || item.name)}" loading="lazy" decoding="async" />` : `<div class="eq-ph">${esc(item.name.slice(0, 1))}</div>`;
       return `<a class="eq-card" href="${esc(href)}">${media}<div class="eq-card-body"><p class="eq-meta">${esc([item.brand, item.model, item.category].filter(Boolean).join(' · '))}</p><h3>${esc(item.name)}</h3><p>${esc(item.summary)}</p></div></a>`;
     }).join('');
     if (missing) missing.hidden = hits.length > 0;

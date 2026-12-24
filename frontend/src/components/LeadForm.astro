@@ -82,12 +82,29 @@ const labels = {
   phone: fields.phone || copy.phoneLabel || 'Phone / WhatsApp',
   email: fields.email || copy.emailLabel || (full ? 'Work email' : 'Email'),
   product: fields.product || copy.productLabel || (full ? 'Product' : 'Product or requirement'),
-  productPlaceholder: fields.productPlaceholder || copy.productPlaceholder || (full ? 'e.g. 20W USB-C charger' : 'e.g. Bluetooth speaker, BIS + WPC'),
+  productPlaceholder: fields.productPlaceholder || copy.productPlaceholder || 'Describe your requirement.',
   company: fields.company || 'Company name',
   certification: fields.certification || 'Required certification',
 };
-const optionalLabel = fields.optional || '(optional)';
-const requirements = { testing: 'Testing', certification: 'Certification', inspection: 'Inspection', other: 'Other' };
+const optionalLabel = fields.optional || form.optional || '(optional)';
+const requirements = {
+  testing: page.requirementTesting || 'Testing',
+  certification: page.requirementCertification || 'Certification',
+  inspection: page.requirementInspection || 'Inspection',
+  other: page.requirementOther || 'Other',
+};
+const manufacturers = {
+  indian: page.manufacturerIndian || 'Indian manufacturer',
+  foreign: page.manufacturerForeign || 'Foreign manufacturer',
+  importer: page.manufacturerImporter || 'Importer / brand owner',
+  other: page.manufacturerOther || 'Other',
+};
+const timelines = {
+  urgent: page.timelineUrgent || 'Urgent (under 1 month)',
+  '1-3-months': page.timelineShort || '1–3 months',
+  '3-6-months': page.timelineMedium || '3–6 months',
+  exploring: page.timelineExploring || 'Just exploring',
+};
 const requirementFor = (s: Service) => (s.kind === 'testing' ? 'testing' : /inspection/i.test(s.path) ? 'inspection' : 'certification');
 // Lets "/contact?service=…" links keep the service and pre-pick what the visitor needs.
 const serviceRequirements = full && services.length ? JSON.stringify(Object.fromEntries(services.map((s) => [s.path, requirementFor(s)]))) : undefined;
@@ -132,7 +149,7 @@ const presetRequirement = services.find((s) => s.path === servicePath);
           <div>
             <label class="label" for={`${id}-requirement`}>{page.requirementLabel}</label>
             <select id={`${id}-requirement`} name="requirement" class="field" required>
-              <option value="">Select one</option>
+              <option value="">{page.selectOne || 'Select one'}</option>
               {Object.entries(requirements).map(([value, label]) => (
                 <option value={value} selected={presetRequirement && requirementFor(presetRequirement) === value}>{label}</option>
               ))}
@@ -148,19 +165,19 @@ const presetRequirement = services.find((s) => s.path === servicePath);
             <div>
               <label class="label" for={`${id}-mtype`}>{page.manufacturerLabel}</label>
               <select id={`${id}-mtype`} name="manufacturer_type" class="field">
-                <option value="indian">Indian manufacturer</option>
-                <option value="foreign">Foreign manufacturer</option>
-                <option value="importer">Importer / brand owner</option>
-                <option value="other">Other</option>
+                <option value="indian">{manufacturers.indian}</option>
+                <option value="foreign">{manufacturers.foreign}</option>
+                <option value="importer">{manufacturers.importer}</option>
+                <option value="other">{manufacturers.other}</option>
               </select>
             </div>
             <div>
               <label class="label" for={`${id}-timeline`}>{page.timelineLabel}</label>
               <select id={`${id}-timeline`} name="timeline" class="field">
-                <option value="urgent">Urgent (under 1 month)</option>
-                <option value="1-3-months" selected>1–3 months</option>
-                <option value="3-6-months">3–6 months</option>
-                <option value="exploring">Just exploring</option>
+                <option value="urgent">{timelines.urgent}</option>
+                <option value="1-3-months" selected>{timelines['1-3-months']}</option>
+                <option value="3-6-months">{timelines['3-6-months']}</option>
+                <option value="exploring">{timelines.exploring}</option>
               </select>
             </div>
           </div>
@@ -193,7 +210,7 @@ const presetRequirement = services.find((s) => s.path === servicePath);
             </div>
           </div>
           <div>
-            <label class="label" for={`${id}-message`}>{page.messageLabel} <span class="font-normal text-slate-500">(optional)</span></label>
+            <label class="label" for={`${id}-message`}>{page.messageLabel} <span class="font-normal text-slate-500">{optionalLabel}</span></label>
             <textarea id={`${id}-message`} name="message" rows="3" class="field py-2.5" maxlength="3000" placeholder={page.messagePlaceholder} />
           </div>
           <label class="flex items-start gap-2.5 text-sm text-slate-600">

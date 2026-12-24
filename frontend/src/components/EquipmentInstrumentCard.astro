@@ -1,4 +1,6 @@
 ---
+import { responsive } from '../lib/images';
+
 interface Props {
   item: {
     name: string;
@@ -19,10 +21,11 @@ interface Props {
 }
 
 const { item, showFeatured = false } = Astro.props;
+const photo = item.image ? await responsive(item.image, [320, 480, 640]) : null;
 ---
 
 <article class="eq-card">
-  {item.image ? <img src={item.image} alt={item.imageAlt || item.name} /> : <div class="eq-ph">{item.name.slice(0, 1)}</div>}
+  {photo ? <img src={photo.src} srcset={photo.srcset} sizes="(min-width: 1024px) 280px, (min-width: 640px) 45vw, 100vw" width={photo.width} height={photo.height} alt={item.imageAlt || item.name} loading="lazy" decoding="async" /> : <div class="eq-ph">{item.name.slice(0, 1)}</div>}
   <div class="eq-card-body">
     <p class="eq-meta">{[item.brand, item.modelNumber].filter(Boolean).join(' · ')}</p>
     <h3>{item.name}</h3>

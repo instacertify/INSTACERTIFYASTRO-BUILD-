@@ -3,7 +3,8 @@ import { Image } from 'astro:assets';
 import Icon from './Icon.astro';
 import logo from '../assets/brand/logo.png';
 import type { Site } from '../lib/types';
-import { getEquipment, getIndustries, getServiceIndex } from '../lib/content';
+import { getEquipment, getHome, getIndustries, getServiceIndex } from '../lib/content';
+import { atHeight } from '../lib/images';
 import { buildSiteNav } from '../lib/siteNav';
 import { safeHref } from '../lib/safeHref';
 
@@ -14,8 +15,14 @@ interface Props {
 const { site } = Astro.props;
 const current = Astro.url.pathname;
 const homeLook = true;
-const [services, industries, equipment] = await Promise.all([getServiceIndex(), getIndustries(), getEquipment()]);
-const nav = buildSiteNav(services, industries, equipment ? { enabled: true, categories: equipment.categories } : { enabled: false, categories: [] });
+const [services, industries, equipment, home, logoImg] = await Promise.all([getServiceIndex(), getIndustries(), getEquipment(), getHome(), site.logo ? atHeight(site.logo, 36) : Promise.resolve(null)]);
+const words = home.copy ?? {};
+const talkLabel = words.headerTalk?.trim() || "Let's Talk";
+const searchLabel = words.headerSearch?.trim() || 'Search';
+const callLabel = words.headerCall?.trim() || 'Call';
+const viewAll = (label: string) => (words.headerViewAll?.trim() || 'View all {label}').replaceAll('{label}', label.toLowerCase());
+const allLabel = (label: string) => (words.headerAll?.trim() || 'All {label}').replaceAll('{label}', label);
+const nav = buildSiteNav(services, industries, equipment ? { enabled: true, categories: equipment.categories } : { enabled: false, categories: [] }, words);
 const hrefOf = (href: string) => safeHref(href) ?? '/';
 const isActive = (href: string) => current === href || (href !== '/' && current.startsWith(`${href}/`));
 const itemActive = (item: (typeof nav)[number]) =>
@@ -38,8 +45,8 @@ const itemActive = (item: (typeof nav)[number]) =>
 <header class:list={['site-header sticky top-0 z-40 border-b border-[#DFE5E8] bg-white', homeLook && 'home-header']}>
   <div class="container-page flex h-16 items-center justify-between gap-2 sm:gap-4">
     <a href="/" class="tap site-logo shrink-0" aria-label="Instacertify home">
-      {site.logo ? (
-        <img src={site.logo} alt={site.name} loading="eager" class="h-8 w-auto max-w-56 object-contain sm:h-9" />
+      {logoImg ? (
+        <img src={logoImg.src} alt={site.name} width={logoImg.width} height={logoImg.height} loading="eager" decoding="async" class="h-8 w-auto max-w-56 object-contain sm:h-9" />
       ) : (
         <Image src={logo} alt="Instacertify" width={211} height={36} densities={[1, 2]} loading="eager" class="h-8 w-auto sm:h-9" />
       )}
@@ -83,7 +90,7 @@ const itemActive = (item: (typeof nav)[number]) =>
                   ))}
                 </div>
                 <div class="site-menu-foot">
-                  <a href={hrefOf(item.href)} class="site-menu-all">View all {item.label.toLowerCase()}</a>
+                  <a href={hrefOf(item.href)} class="site-menu-all">{viewAll(item.label)}</a>
                 </div>
               </div>
             </div>
@@ -94,11 +101,11 @@ const itemActive = (item: (typeof nav)[number]) =>
 
     <div class="flex items-center gap-2">
       {homeLook && (
-        <a href="/search" class="home-search" aria-label="Search">
+        <a href="/search" class="home-search" aria-label={searchLabel}>
           <Icon name="search" class="size-5" />
         </a>
       )}
-      <a href="/contact" class="site-talk hidden shrink-0 sm:inline-flex" data-track="quote" data-open-lead>Let's Talk</a>
+      <a href="/contact" class="site-talk hidden shrink-0 sm:inline-flex" data-track="quote" data-open-lead>{talkLabel}</a>
       <button
         type="button"
         class="inline-flex size-11 shrink-0 items-center justify-center text-[#28333B] hover:bg-[#EAF0F2] xl:hidden"
@@ -115,13 +122,13 @@ const itemActive = (item: (typeof nav)[number]) =>
 
 <dialog id="mobile-menu" class="site-mobile m-0 ml-auto h-dvh max-h-none w-full max-w-sm bg-white p-0 backdrop:bg-slate-950/40 xl:hidden">
   <div class="flex h-16 items-center justify-between border-b border-[#DFE5E8] px-4">
-    {site.logo ? <img src={site.logo} alt="" class="h-6 w-auto max-w-40 object-contain" /> : <Image src={logo} alt="" width={144} height={24} class="h-6 w-auto" />}
+    {logoImg ? <img src={logoImg.src} alt="" width={logoImg.width} height={logoImg.height} class="h-6 w-auto max-w-40 object-contain" /> : <Image src={logo} alt="" width={144} height={24} class="h-6 w-auto" />}
     <button type="button" class="inline-flex size-11 items-center justify-center hover:bg-[#EAF0F2]" aria-label="Close menu" data-menu-close>
       <Icon name="x" class="size-6" />
     </button>
   </div>
   <nav aria-label="Mobile" class="overflow-y-auto px-2 py-3" style="max-height: calc(100dvh - 9.5rem)">
-    <a href="/search" class="site-acc-all mb-1">Search</a>
+    <a href="/search" class="site-acc-all mb-1">{searchLabel}</a>
     {nav.map((item) => (
       <details class="site-acc">
         <summary>
@@ -140,18 +147,18 @@ const itemActive = (item: (typeof nav)[number]) =>
                 {group.links.map((link) => (
                   <li><a href={hrefOf(link.href)}>{link.label}</a></li>
                 ))}
-                <li><a href={hrefOf(group.href)} class="is-all">All {group.label}</a></li>
+                <li><a href={hrefOf(group.href)} class="is-all">{allLabel(group.label)}</a></li>
               </ul>
             </details>
           ))}
-          <a href={hrefOf(item.href)} class="site-acc-all">View all {item.label.toLowerCase()}</a>
+          <a href={hrefOf(item.href)} class="site-acc-all">{viewAll(item.label)}</a>
         </div>
       </details>
     ))}
   </nav>
   <div class="absolute inset-x-0 bottom-0 grid grid-cols-2 gap-2 border-t border-[#DFE5E8] bg-white p-4">
-    <a href={`tel:${site.contact.phoneE164}`} class="inline-flex min-h-11 items-center justify-center gap-1.5 border border-[#DFE5E8] text-sm font-semibold text-[#075477]"><Icon name="phone" class="size-4" />Call</a>
-    <a href="/contact" class="site-talk justify-center" data-track="quote" data-open-lead>Let's Talk</a>
+    <a href={`tel:${site.contact.phoneE164}`} class="inline-flex min-h-11 items-center justify-center gap-1.5 border border-[#DFE5E8] text-sm font-semibold text-[#075477]"><Icon name="phone" class="size-4" />{callLabel}</a>
+    <a href="/contact" class="site-talk justify-center" data-track="quote" data-open-lead>{talkLabel}</a>
   </div>
 </dialog>
 

@@ -204,6 +204,48 @@ class PrivacyTest extends TestCase
         $this->assertNull($open->ip);
     }
 
+    public function test_prune_anonymises_equipment_enquiries_when_the_linked_lead_is_closed(): void
+    {
+        Storage::fake('local');
+        Storage::disk('local')->put('equipment-enquiries/2026/01/quote.pdf', '%PDF-1.4 test');
+
+        $enquiry = EquipmentEnquiry::create([
+            'name' => 'Meera Iyer',
+            'email' => 'meera@example.com',
+            'phone' => '+919811122233',
+            'company' => 'South Lab',
+            'requirements' => 'Need a chamber',
+            'attachment_path' => 'equipment-enquiries/2026/01/quote.pdf',
+            'attachment_name' => 'quote.pdf',
+            'consent' => true,
+            'status' => 'new',
+            'ip' => '203.0.113.30',
+        ]);
+        $lead = Lead::create([
+            'type' => 'quote',
+            'status' => 'won',
+            'name' => 'Meera Iyer',
+            'email' => 'meera@example.com',
+            'phone' => '+919811122233',
+            'message' => "Need a chamber\nEquipment enquiry {$enquiry->uuid}",
+            'consent' => true,
+        ]);
+        Lead::whereKey($lead->id)->toBase()->update([
+            'created_at' => now()->subMonths(61),
+            'updated_at' => now()->subMonths(61),
+        ]);
+
+        $this->artisan('privacy:prune')->assertSuccessful();
+
+        $enquiry->refresh();
+        $this->assertSame('Anonymised', $enquiry->name);
+        $this->assertNull($enquiry->email);
+        $this->assertNull($enquiry->attachment_path);
+        $this->assertSame('closed', $enquiry->status);
+        Storage::disk('local')->assertMissing('equipment-enquiries/2026/01/quote.pdf');
+        $this->assertSame('Anonymised', $lead->fresh()->name);
+    }
+
     public function test_api_responses_send_security_headers(): void
     {
         $this->getJson('/api/v1/site')

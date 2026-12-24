@@ -129,7 +129,7 @@ const jsonLd = faqs.length
         const points = list<string>(c.fact_items ?? c.checklist_items ?? c.points ?? c.bullets);
         if (!has(c.heading) && paragraphs.length === 0) return null;
         return (
-          <section class="section-tight">
+          <section class="section-tight surface-tint">
             <div class:list={['container-page grid gap-10', (points.length || c.image) && 'lg:grid-cols-2 lg:items-center']}>
               <div>
                 {has(c.eyebrow) && <p class="eyebrow">{txt(c.eyebrow)}</p>}
@@ -188,7 +188,7 @@ const jsonLd = faqs.length
       case 'docs_lists': {
         const panels = list<any>(c.panels ?? c.columns, (p) => has(p.title) || list<string>(p.items).length > 0);
         return panels.length > 0 && (
-          <section class="section-tight">
+          <section class="section-tight surface-tint">
             <div class="container-page">
               {has(c.eyebrow) && <p class="eyebrow">{txt(c.eyebrow)}</p>}
               {has(c.heading) && <h2 class="mt-1 page-h2 section-title">{txt(c.heading)}</h2>}
@@ -231,7 +231,7 @@ const jsonLd = faqs.length
       case 'offices': {
         const offices = list<any>(c.offices, (o) => has(o.address));
         return offices.length > 0 && (
-          <section class="section-tight">
+          <section class="section-tight surface-tint">
             <div class="container-page">
               <h2 class="page-h2 section-title">{txt(c.heading) || 'Our offices'}</h2>
               <ul class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -256,7 +256,7 @@ const jsonLd = faqs.length
             <div class="container-page flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
               <div>
                 <h2 class="page-h2 font-bold text-white">{txt(c.heading) || `Start your ${page.title} today`}</h2>
-                {has(c.subtext) && <p class="page-lead mt-2 max-w-2xl text-brand-100">{txt(c.subtext)}</p>}
+                {has(c.subtext) && <p class="page-lead mt-2 max-w-2xl text-white">{txt(c.subtext)}</p>}
               </div>
               <div class="flex shrink-0 flex-col gap-3 sm:flex-row">
                 <a href={`tel:${site.contact.phoneE164}`} class="btn-primary" data-track="call"><Icon name="phone" class="size-4" />{site.contact.phone}</a>
@@ -279,7 +279,7 @@ const jsonLd = faqs.length
   })}
 
   {faqs.length > 0 && (
-    <section class="section-tight">
+    <section class="section-tight surface-tint">
       <div class="container-page">
         <div class="max-w-3xl">
           <h2 class="page-h2 section-title">{txt(blocks.find((b) => b.type === 'faq')?.config.heading) || 'Frequently asked questions'}</h2>

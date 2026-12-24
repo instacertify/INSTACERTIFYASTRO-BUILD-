@@ -1,6 +1,6 @@
 ---
 import ConsentText from './ConsentText.astro';
-import { getContactBoxes } from '../lib/content';
+import { getContactBoxes, getEquipment } from '../lib/content';
 
 interface Props {
   id: string;
@@ -12,7 +12,22 @@ interface Props {
 }
 
 const { id, productName, modelNumber, categorySlug, instrumentSlug, compact = false } = Astro.props;
-const boxes = await getContactBoxes();
+const [boxes, catalogue] = await Promise.all([getContactBoxes(), getEquipment()]);
+const page = catalogue?.page;
+const labels = {
+  productName: page?.quoteProductName || 'Product name',
+  productModel: page?.quoteProductModel || 'Product model',
+  name: page?.quoteName || 'Full name',
+  company: page?.quoteCompany || 'Company name',
+  email: page?.quoteEmail || 'Business email',
+  phone: page?.quotePhone || 'Contact number',
+  country: page?.quoteCountry || 'Country',
+  location: page?.quoteLocation || 'Delivery location',
+  quantity: page?.quoteQuantity || 'Required quantity',
+  requirements: page?.quoteRequirements || 'Technical requirements',
+  attachment: page?.quoteAttachment || 'Attachment (optional)',
+  button: page?.quoteButton || 'Request a Quote',
+};
 ---
 
 <form class="eq-form two" data-equipment-form id={id} novalidate>
@@ -26,42 +41,42 @@ const boxes = await getContactBoxes();
     </>
   ) : (
     <>
-      <label>Product name
+      <label>{labels.productName}
         <input name="product_name" value={productName ?? ''} readonly={Boolean(productName)} data-eq-product />
       </label>
-      <label>Product model
+      <label>{labels.productModel}
         <input name="model_number" value={modelNumber ?? ''} readonly={Boolean(modelNumber)} data-eq-model />
       </label>
     </>
   )}
-  <label>Full name *
+  <label>{labels.name} *
     <input name="name" required minlength="2" autocomplete="name" />
   </label>
-  <label>Company name
+  <label>{labels.company}
     <input name="company" autocomplete="organization" />
   </label>
-  <label>Business email
+  <label>{labels.email}
     <input name="email" type="email" autocomplete="email" />
   </label>
-  <label>Contact number
+  <label>{labels.phone}
     <input name="phone" type="tel" autocomplete="tel" />
   </label>
-  <label>Country
+  <label>{labels.country}
     <input name="country" value="India" autocomplete="country-name" />
   </label>
   {!compact && (
-    <label>Delivery location
+    <label>{labels.location}
       <input name="delivery_location" />
     </label>
   )}
-  <label class:list={[!compact && 'full']}>Required quantity
+  <label class:list={[!compact && 'full']}>{labels.quantity}
     <input name="quantity" />
   </label>
-  <label class="full">Technical requirements
+  <label class="full">{labels.requirements}
     <textarea name="requirements" rows={compact ? 3 : 4}></textarea>
   </label>
   {!compact && (
-    <label class="full">Attachment (optional)
+    <label class="full">{labels.attachment}
       <input name="attachment" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx" />
     </label>
   )}
@@ -72,7 +87,7 @@ const boxes = await getContactBoxes();
   <p class="eq-note full" data-equipment-error hidden></p>
   <div class="eq-success full" data-equipment-success hidden></div>
   <div class="full">
-    <button class="btn-primary" type="submit">Request a Quote</button>
+    <button class="btn-primary" type="submit">{labels.button}</button>
   </div>
 </form>
 

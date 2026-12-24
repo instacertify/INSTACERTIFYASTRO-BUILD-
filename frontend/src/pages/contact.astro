@@ -2,7 +2,7 @@
 import Layout from '../layouts/Layout.astro';
 import Breadcrumbs from '../components/Breadcrumbs.astro';
 import LeadForm from '../components/LeadForm.astro';
-import { getContactBoxes, getServices, getSite } from '../lib/content';
+import { fillCopy, getContactBoxes, getServices, getSite } from '../lib/content';
 import { breadcrumbSchema } from '../lib/breadcrumbs';
 import type { Office } from '../lib/types';
 import '../styles/home-ref.css';
@@ -10,6 +10,7 @@ import '../styles/contact-ref.css';
 
 const [site, services, boxes] = await Promise.all([getSite(), getServices(), getContactBoxes()]);
 const page = boxes.contactPage;
+const word = (value: string | null | undefined, fallback: string) => value?.trim() || fallback;
 const offices = site.offices ?? [];
 const primaryOffice = offices.find((office) => office.type === 'corporate')
   ?? offices.find((office) => office.type === 'head')
@@ -36,10 +37,18 @@ const groupedOffices = TYPE_ORDER
 
 const leftover = offices.filter((office) => !TYPE_ORDER.includes(office.type));
 if (leftover.length) {
-  groupedOffices.push({ type: 'other', label: 'Other offices', offices: leftover });
+  groupedOffices.push({ type: 'other', label: word(page.otherOffices, 'Other offices'), offices: leftover });
 }
 
-const officesHeading = 'Multiple Quality Solutions. One Connected Team.';
+const officeNames = offices
+  .map((office) => office.city || office.name)
+  .filter(Boolean)
+  .filter((name, index, list) => list.findIndex((other) => other.toLowerCase() === name.toLowerCase()) === index);
+const officesList = officeNames.length <= 1
+  ? (officeNames[0] ?? '')
+  : `${officeNames.slice(0, -1).join(', ')} and ${officeNames.at(-1)}`;
+const officesIntro = page.officesIntro ? fillCopy(page.officesIntro, { offices: officesList }) : '';
+const points = (page.points ?? []).map((point) => (typeof point === 'string' ? point : '')).filter(Boolean);
 
 const branchSchema = offices.filter((o) => o !== primaryOffice).map((o) => ({
   '@context': 'https://schema.org',
@@ -80,27 +89,32 @@ const contactPageSchema = {
     <div class="contact-wrap contact-top-grid">
       <div class="contact-top-copy">
         <Breadcrumbs items={[{ label: 'Contact' }]} />
-        <p class="contact-kicker">Contact Instacertify</p>
-        <h1 id="contact-hero-h">Let's start a conversation.</h1>
-        <p class="contact-lead">Whether you need product certification, testing support or regulatory guidance, our team is ready to help you move forward.</p>
+        <p class="contact-kicker">{word(page.kicker, 'Contact Instacertify')}</p>
+        <h1 id="contact-hero-h">{word(page.heading, "Let's start a conversation.")}</h1>
+        <p class="contact-lead">{word(page.intro, 'Whether you need product certification, testing support or regulatory guidance, our team is ready to help you move forward.')}</p>
+        {points.length > 0 && (
+          <ul class="contact-points">
+            {points.map((point) => <li>{point}</li>)}
+          </ul>
+        )}
         <p class="contact-note">{site.contact.responseTime}</p>
 
         <ul class="contact-channels">
           <li>
-            <span>Phone</span>
+            <span>{word(page.callLabel, 'Phone')}</span>
             <a href={`tel:${site.contact.phoneE164}`} data-track="call">{site.contact.phone}</a>
           </li>
           <li>
-            <span>Email</span>
+            <span>{word(page.emailLabel, 'Email')}</span>
             <a href={`mailto:${site.contact.email}`} data-track="email">{site.contact.email}</a>
           </li>
           <li>
-            <span>WhatsApp</span>
+            <span>{word(page.whatsappLabel, 'WhatsApp')}</span>
             <a href={`https://wa.me/${site.contact.whatsapp}`} target="_blank" rel="noopener" data-track="whatsapp">{page.whatsappText}</a>
           </li>
           {site.contact.hours && (
             <li>
-              <span>Office hours</span>
+              <span>{word(page.hoursLabel, 'Office hours')}</span>
               <strong>{site.contact.hours}</strong>
             </li>
           )}
@@ -108,8 +122,8 @@ const contactPageSchema = {
       </div>
 
       <div class="enquiry-form contact-top-form">
-        <p class="contact-kicker">Send a requirement</p>
-        <h2 id="enquiry-h">Tell us what you are working on.</h2>
+        <p class="contact-kicker">{word(page.formKicker, 'Send a requirement')}</p>
+        <h2 id="enquiry-h">{word(page.formHeading, 'Tell us what you are working on.')}</h2>
         <LeadForm id="contact" variant="full" services={services} redirect="/thank-you" />
       </div>
     </div>
@@ -119,8 +133,11 @@ const contactPageSchema = {
     <section class="contact-offices" aria-labelledby="offices-h" data-offices>
       <div class="contact-wrap">
         <div class="contact-section-head">
-          <p class="contact-kicker">Our offices</p>
-          <h2 id="offices-h">{officesHeading}</h2>
+          {word(page.officesKicker, 'Our offices') !== word(page.officesHeading, 'Multiple Quality Solutions. One Connected Team.') && (
+            <p class="contact-kicker">{word(page.officesKicker, 'Our offices')}</p>
+          )}
+          <h2 id="offices-h">{word(page.officesHeading, 'Multiple Quality Solutions. One Connected Team.')}</h2>
+          {officesIntro && <p>{officesIntro}</p>}
         </div>
 
         <div class="office-locator">
@@ -152,7 +169,7 @@ const contactPageSchema = {
                 const featured = office === primaryOffice;
                 return (
                   <article data-office-detail={index} hidden={index !== primaryIndex}>
-                    <p class="office-badge">{office.type === 'corporate' ? 'Main office' : office.type === 'head' ? 'Headquarters' : office.typeLabel || 'Office'}</p>
+                    <p class="office-badge">{office.type === 'corporate' ? word(page.mainOffice, 'Main office') : office.type === 'head' ? word(page.headquarters, 'Headquarters') : office.typeLabel || word(page.officeFallback, 'Office')}</p>
                     <h3>{placeOf(office)}</h3>
                     <p class="office-stage-name">{office.name}</p>
                     <address class="office-address">
@@ -160,12 +177,12 @@ const contactPageSchema = {
                     </address>
                     <dl class="office-meta">
                       <div>
-                        <dt>Call</dt>
+                        <dt>{word(page.callMeta, 'Call')}</dt>
                         <dd><a href={phoneHref(office)} data-track="call">{phoneOf(office)}</a></dd>
                       </div>
                       {featured && (
                         <div>
-                          <dt>{office.email ? 'Email' : 'General email'}</dt>
+                          <dt>{office.email ? word(page.officeEmail, 'Email') : word(page.generalEmail, 'General email')}</dt>
                           <dd>
                             {office.email
                               ? <a href={`mailto:${office.email}`} data-track="email">{office.email}</a>
@@ -174,13 +191,13 @@ const contactPageSchema = {
                         </div>
                       )}
                       <div>
-                        <dt>Business hours</dt>
-                        <dd>{office.hours || site.contact.hours || 'Hours to be confirmed'}</dd>
+                        <dt>{word(page.businessHours, 'Business hours')}</dt>
+                        <dd>{office.hours || site.contact.hours || word(page.hoursFallback, 'Hours to be confirmed')}</dd>
                       </div>
                     </dl>
                     <div class="office-actions">
-                      <a href={office.mapLink} class="contact-btn contact-btn-secondary" target="_blank" rel="noopener">Get Directions</a>
-                      {!featured && <a href={phoneHref(office)} class="contact-btn contact-btn-primary" data-track="call">Call This Office</a>}
+                      <a href={office.mapLink} class="contact-btn contact-btn-secondary" target="_blank" rel="noopener">{word(page.directions, 'Get Directions')}</a>
+                      {!featured && <a href={phoneHref(office)} class="contact-btn contact-btn-primary" data-track="call">{word(page.callOffice, 'Call This Office')}</a>}
                     </div>
                   </article>
                 );
@@ -192,7 +209,6 @@ const contactPageSchema = {
                   title={`Map of the Instacertify ${office.name} office`}
                   data-src={office.mapEmbed}
                   data-map={index}
-                  src={index === primaryIndex ? office.mapEmbed : undefined}
                   class:list={[index === primaryIndex ? 'is-active' : '']}
                   inert={index !== primaryIndex}
                   loading="lazy"
@@ -200,6 +216,17 @@ const contactPageSchema = {
                   allowfullscreen
                 ></iframe>
               ))}
+              {primaryOffice?.mapEmbed && (
+                <noscript>
+                  <iframe
+                    title={`Map of the Instacertify ${primaryOffice.name} office`}
+                    src={primaryOffice.mapEmbed}
+                    class="is-active"
+                    loading="lazy"
+                    referrerpolicy="no-referrer-when-downgrade"
+                  ></iframe>
+                </noscript>
+              )}
             </div>
           </div>
         </div>
@@ -210,11 +237,11 @@ const contactPageSchema = {
   <section class="contact-international" aria-labelledby="international-h">
     <div class="contact-wrap contact-international-inner">
       <div>
-        <p class="contact-kicker">International clients</p>
-        <h2 id="international-h">Working across borders?</h2>
-        <p>Connect with our team for product testing, certification and regulatory compliance requirements for international markets.</p>
+        <p class="contact-kicker">{word(page.internationalKicker, 'International clients')}</p>
+        <h2 id="international-h">{word(page.internationalHeading, 'Working across borders?')}</h2>
+        <p>{word(page.internationalText, 'Connect with our team for product testing, certification and regulatory compliance requirements for international markets.')}</p>
       </div>
-      <a href="#enquiry" class="contact-btn contact-btn-primary">Discuss Your Requirements</a>
+      <a href="#enquiry" class="contact-btn contact-btn-primary">{word(page.internationalButton, 'Discuss Your Requirements')}</a>
     </div>
   </section>
 </Layout>
@@ -226,6 +253,10 @@ const contactPageSchema = {
     const details = [...root.querySelectorAll<HTMLElement>('[data-office-detail]')];
     const maps = [...root.querySelectorAll<HTMLIFrameElement>('[data-map]')];
 
+    const loadMap = (map: HTMLIFrameElement | undefined) => {
+      if (map && !map.getAttribute('src') && map.dataset.src) map.src = map.dataset.src;
+    };
+
     const show = (index: number) => {
       buttons.forEach((button) => button.setAttribute('aria-pressed', String(Number(button.dataset.office) === index)));
       details.forEach((detail) => {
@@ -233,11 +264,24 @@ const contactPageSchema = {
       });
       maps.forEach((map) => {
         const active = Number(map.dataset.map) === index;
-        if (active && !map.getAttribute('src')) map.src = map.dataset.src!;
+        if (active) loadMap(map);
         map.classList.toggle('is-active', active);
         map.inert = !active;
       });
     };
+
+    const frame = document.querySelector<HTMLElement>('#office-map');
+    const activeMap = () => maps.find((map) => map.classList.contains('is-active')) ?? maps[0];
+    if (frame && 'IntersectionObserver' in window) {
+      const observer = new IntersectionObserver((entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        loadMap(activeMap());
+        observer.disconnect();
+      }, { rootMargin: '240px' });
+      observer.observe(frame);
+    } else {
+      loadMap(activeMap());
+    }
 
     buttons.forEach((button) => {
       const index = Number(button.dataset.office);

@@ -528,12 +528,35 @@
   font-weight: 600;
 }
 
+.home-ref .ref-industry-lead .diag-media,
+.home-ref .ref-industry-lead .diag-media-frame {
+  height: auto;
+}
+
+.home-ref .ref-industry-shot {
+  display: block;
+}
+
+.home-ref .ref-industry-shot[hidden] {
+  display: none;
+}
+
+.home-ref .ref-industry-shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
 .home-ref .ref-industry-lead strong {
   display: block;
   padding: 1rem 0 0;
   color: var(--ocean);
   font-family: var(--font-display);
   font-size: 1.35rem;
+}
+
+.home-ref .ref-industry-list a.is-active strong {
+  color: var(--teal);
 }
 
 .home-ref .ref-industry-list {
@@ -821,6 +844,11 @@
   color: var(--ink);
 }
 
+/* Dark closing bands keep their copy white. The site heading and lead colours otherwise match the band. */
+.home-ref .bg-brand-700 :is(h2, h3, .page-h2, .page-lead) {
+  color: #fff;
+}
+
 .home-ref .btn-primary,
 .home-ref .btn-secondary,
 .home-ref .btn-ghost,
@@ -843,6 +871,21 @@
 .home-ref a.text-brand-700,
 .home-ref .text-brand-700 {
   color: var(--ocean);
+}
+
+/* Selected explore tabs sit on ocean blue, so the icon turns white with the label. */
+.home-ref .explore-tab-icon {
+  color: var(--ocean);
+}
+
+.home-ref [role="tab"][aria-selected="true"] .explore-tab-icon {
+  color: #fff;
+}
+
+/* home-ref forces brand links to ocean; keep hover-to-white labels readable on dark fills. */
+.home-ref a.text-brand-700.hover\:text-white:hover,
+.home-ref a.text-brand-700.hover\:bg-brand-700:hover {
+  color: #fff;
 }
 
 @media (min-width: 64rem) {

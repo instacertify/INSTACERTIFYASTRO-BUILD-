@@ -58,7 +58,7 @@ const linkClass =
           <Icon name="phone" class="size-5" /><span class:list={['hidden', sections.length ? 'xl:inline' : 'sm:inline']}>{site.contact.phone}</span>
         </a>
       )}
-      {quote && <a href="#quote" class="btn hidden whitespace-nowrap bg-accent-600 text-white hover:bg-accent-700 sm:inline-flex" data-track="quote" data-focus-quote>{quoteLabel}</a>}
+      {quote && <a href="#quote" class="btn hidden whitespace-nowrap bg-cta text-white hover:bg-cta-hover sm:inline-flex" data-track="quote" data-focus-quote>{quoteLabel}</a>}
       {sections.length > 0 && (
         <button
           type="button"
@@ -88,7 +88,7 @@ const linkClass =
           ))}
         </ul>
         {quote && (
-          <a href="#quote" class="btn mt-2 mb-3 min-h-12 w-full bg-accent-600 text-base font-semibold text-white hover:bg-accent-700" data-track="quote" data-focus-quote>
+          <a href="#quote" class="btn mt-2 mb-3 min-h-12 w-full bg-cta text-base font-semibold text-white hover:bg-cta-hover" data-track="quote" data-focus-quote>
             {menuQuote}<Icon name="arrow-right" class="size-5" />
           </a>
         )}

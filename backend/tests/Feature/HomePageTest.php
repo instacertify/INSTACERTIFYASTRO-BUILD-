@@ -21,6 +21,9 @@ class HomePageTest extends TestCase
         $home = HomePage::settings();
 
         $this->assertSame('Be tested. Be certified.', $home['hero']['title']);
+        $this->assertSame('Taking products further.', $home['copy']['heroTitle']);
+        $this->assertSame('Let\'s Talk', $home['copy']['headerTalk']);
+        $this->assertSame('Services', $home['copy']['nav'][0]['label']);
         $this->assertFalse($home['hero']['showForm']);
         $this->assertSame(['Be tested', 'Be certified', 'Be audit-ready', 'Be unstoppable'], array_column($home['hero']['pillars'], 'title'));
         $this->assertSame('edit_note', $home['process']['items'][1]['icon']);
@@ -198,6 +201,26 @@ class HomePageTest extends TestCase
             ->assertJsonPath('data.home.latest.types', ['news', 'blog'])
             ->assertJsonPath('data.home.latest.perType', 4);
         $this->assertNotNull($this->getJson('/api/v1/events')->json('data.0.publishedAt'));
+    }
+
+    public function test_current_home_page_words_are_edited_in_the_admin_and_served_by_the_api(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'editor']));
+
+        Livewire::test(ManageHomePage::class)
+            ->assertSet('data.copy.heroTitle', 'Taking products further.')
+            ->assertSet('data.copy.headerTalk', 'Let\'s Talk')
+            ->set('data.copy.heroTitle', 'Ready for the next market.')
+            ->set('data.copy.headerTalk', 'Talk to us')
+            ->set('data.copy.ctaHeading', 'Start with a clear plan.')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->getJson('/api/v1/site')
+            ->assertJsonPath('data.home.copy.heroTitle', 'Ready for the next market.')
+            ->assertJsonPath('data.home.copy.headerTalk', 'Talk to us')
+            ->assertJsonPath('data.home.copy.ctaHeading', 'Start with a clear plan.')
+            ->assertJsonPath('data.home.hero.title', 'Be tested. Be certified.');
     }
 
     public function test_unknown_icons_are_rejected(): void

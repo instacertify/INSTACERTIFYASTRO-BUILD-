@@ -11,7 +11,7 @@ import { getPage, getSite } from '../lib/content';
 import { breadcrumbSchema, trailFor } from '../lib/breadcrumbs';
 import { createAutolinker } from '../lib/autolink';
 import { fixHeadings } from '../lib/outline';
-import { responsiveHtml } from '../lib/images';
+import { responsive, responsiveHtml } from '../lib/images';
 import { iconAlign, rowClass, stackClass } from '../lib/iconAlign';
 
 interface Props {
@@ -29,6 +29,7 @@ const stats = (blocks.stats ?? []).filter((s) => s.value && s.label);
 const values = (blocks.values ?? []).filter((v) => v.title);
 const reasons = (blocks.reasons ?? []).filter((r) => r.title);
 const quality = blocks.quality_standard?.trim() || null;
+const qualityPhoto = blocks.quality_image ? await responsive(blocks.quality_image, [320, 512]) : null;
 const qualityPoints = (blocks.quality_points ?? []).filter(Boolean);
 const valuesAlign = iconAlign(blocks.values_icon_align);
 const reasonsAlign = iconAlign(blocks.reasons_icon_align);
@@ -79,8 +80,8 @@ const reasonsAlign = iconAlign(blocks.reasons_icon_align);
       <div class="container-page">
         <div class="grid items-center gap-8 overflow-hidden rounded-2xl border border-brand-100 bg-brand-50/60 p-6 sm:p-10 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-12">
           <div class="mx-auto flex w-full max-w-[16rem] justify-center">
-            {blocks.quality_image ? (
-              <img src={blocks.quality_image} alt={`${quality} certificate of Instacertify`} class="max-h-72 w-auto rounded-xl bg-white object-contain p-2 shadow-sm" loading="lazy" decoding="async" />
+            {qualityPhoto ? (
+              <img src={qualityPhoto.src} srcset={qualityPhoto.srcset} sizes="16rem" width={qualityPhoto.width} height={qualityPhoto.height} alt={`${quality} certificate of Instacertify`} class="max-h-72 w-auto rounded-xl bg-white object-contain p-2 shadow-sm" loading="lazy" decoding="async" />
             ) : (
               <div class="flex aspect-square w-52 flex-col items-center justify-center rounded-full border-[6px] border-double border-brand-700 bg-white text-center shadow-sm" aria-hidden="true">
                 <Icon name="badge" class="size-10 text-brand-700" />

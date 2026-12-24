@@ -5,6 +5,7 @@ import Icon from './Icon.astro';
 import NewsletterForm from './NewsletterForm.astro';
 import type { Site } from '../lib/types';
 import { getContactBoxes } from '../lib/content';
+import { atHeight } from '../lib/images';
 import { socialLinks } from '../lib/social';
 import { shownEntities } from '../lib/entities';
 import { safeHref } from '../lib/safeHref';
@@ -15,6 +16,7 @@ interface Props {
 
 const { site } = Astro.props;
 const { footerLocation } = await getContactBoxes();
+const logoImg = site.logo ? await atHeight(site.logo, 36) : null;
 const social = socialLinks(site);
 const entities = shownEntities(site);
 const year = new Date().getFullYear();
@@ -63,13 +65,13 @@ const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURICompo
   <div class="container-page">
     <div class="grid gap-10 pt-12 pb-12 lg:grid-cols-[18rem_minmax(0,1fr)] lg:gap-0">
       <div class="lg:border-r lg:border-white/15 lg:pr-10">
-        {site.logo ? (
+        {logoImg ? (
           <a href="/" aria-label={`${site.name} home`} class="inline-flex rounded-xl bg-white px-4 py-3 ring-4 ring-white/15 transition hover:ring-white/30 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent-400">
-            <img src={site.logo} alt={site.name} loading="eager" class="h-8 w-auto max-w-56 object-contain sm:h-9" />
+            <img src={logoImg.src} alt={site.name} width={logoImg.width} height={logoImg.height} loading="lazy" decoding="async" class="h-8 w-auto max-w-56 object-contain sm:h-9" />
           </a>
         ) : (
           <a href="/" aria-label={`${site.name} home`} class="inline-flex rounded-md transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent-400">
-            <Image src={wordmark} alt={site.name} width={231} height={40} densities={[1, 2]} loading="eager" class="h-10 w-auto" />
+            <Image src={wordmark} alt={site.name} width={231} height={40} densities={[1, 2]} loading="lazy" class="h-10 w-auto" />
           </a>
         )}
         <p class="mt-5 text-sm leading-relaxed text-brand-200">{site.description}</p>

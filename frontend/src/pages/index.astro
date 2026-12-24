@@ -46,6 +46,9 @@ const kindMeta = kinds(copy);
 const typeMeta = postTypes(copy);
 
 const { hero, stats, marks: marksSection, popular, explore, whatWeDo, process, whyUs, promos, faq } = home;
+const copyWords = home.copy ?? {};
+const word = (value: string | null | undefined, fallback: string) => value?.trim() || fallback;
+const fill = (template: string, values: Record<string, string>) => Object.entries(values).reduce((text, [key, value]) => text.replaceAll(`{${key}}`, value), template);
 
 const heroKind = mediaKind(hero.image);
 let heroImage: Awaited<ReturnType<typeof getImage>> | null = null;
@@ -63,6 +66,7 @@ const heroAlt = hero.imageAlt ?? 'Container ship and port cranes moving products
 const dark = !!(heroImage || heroMediaSrc) && hero.overlay === 'dark';
 const heroForm = hero.showForm === true;
 // Markets on the hero globe; each shows only while its certification service is on the site.
+const marketWords = new Map((copyWords.markets ?? []).map((market) => [market.path, market]));
 const globeSpots: (GlobeMarket & { path: string })[] = [
   { path: 'certification/india/bis-crs-mark-certification', mark: 'BIS', country: 'India', lat: 22, lng: 79, home: true, side: 'bottom' },
   { path: 'certification/emea/ce-certification', mark: 'CE', country: 'European Union', lat: 49, lng: 10, side: 'right' },
@@ -75,7 +79,7 @@ const globeSpots: (GlobeMarket & { path: string })[] = [
   { path: 'certification/americas/fcc-certification', mark: 'FCC', country: 'United States', lat: 39, lng: -98 },
   { path: 'certification/americas/nom-certificate', mark: 'NOM', country: 'Mexico', lat: 23, lng: -102, side: 'bottom' },
   { path: 'certification/americas/anatel', mark: 'Anatel', country: 'Brazil', lat: -10, lng: -52, side: 'bottom' },
-];
+].map((spot) => ({ ...spot, mark: word(marketWords.get(spot.path)?.mark, spot.mark), country: word(marketWords.get(spot.path)?.country, spot.country) }));
 const servicePaths = new Set(services.map((s) => s.path));
 const globeMarkets = globeSpots.filter((m) => servicePaths.has(m.path));
 // Testing keywords that orbit the globe; each shows only while the testing page behind it is on the site.
@@ -110,19 +114,23 @@ const titleLines = hero.title.split(/(?<=[.!?])\s+/).filter(Boolean);
 const quoteLink = heroForm ? { href: '#quote' } : { href: '/contact', 'data-open-lead': '' };
 const objectPosition = { center: 'object-center', top: 'object-top', bottom: 'object-bottom', left: 'object-left', right: 'object-right' }[hero.position ?? 'center'];
 
-const marks = [
-  { src: crs, label: 'BIS CRS', href: '/certification/india/bis-crs-mark-certification' },
-  { src: isi, label: 'BIS ISI', href: '/certification/india/bis-isi-mark-domestic-manufacturers' },
-  { src: fmcs, label: 'BIS FMCS', href: '/certification/india/bis-isi-mark-fmcs' },
-  { src: wpc, label: 'WPC ETA', href: '/certification/india/wpc-eta-approval' },
-  { src: tec, label: 'TEC', href: '/certification/india/tec-approval' },
-  { src: bee, label: 'BEE', href: '/certification/india/bee-certification-services' },
-  { src: cdsco, label: 'CDSCO', href: '/certification/india/cdsco-medical-device' },
-  { src: peso, label: 'PESO', href: '/certification/india/peso-certification' },
-  { src: stqc, label: 'STQC', href: '/certification/india/stqc-certification' },
-  { src: imei, label: 'IMEI', href: '/certification/india/imei-icdr-registration' },
-  { src: schemeX, label: 'Scheme X', href: '/certification/india/scheme-x' },
-];
+const markImages = { crs, isi, fmcs, wpc, tec, bee, cdsco, peso, stqc, imei, schemeX };
+const marks = (marksSection.items?.length ? marksSection.items : [
+  { id: 'crs', label: 'BIS CRS', href: '/certification/india/bis-crs-mark-certification' },
+  { id: 'isi', label: 'BIS ISI', href: '/certification/india/bis-isi-mark-domestic-manufacturers' },
+  { id: 'fmcs', label: 'BIS FMCS', href: '/certification/india/bis-isi-mark-fmcs' },
+  { id: 'wpc', label: 'WPC ETA', href: '/certification/india/wpc-eta-approval' },
+  { id: 'tec', label: 'TEC', href: '/certification/india/tec-approval' },
+  { id: 'bee', label: 'BEE', href: '/certification/india/bee-certification-services' },
+  { id: 'cdsco', label: 'CDSCO', href: '/certification/india/cdsco-medical-device' },
+  { id: 'peso', label: 'PESO', href: '/certification/india/peso-certification' },
+  { id: 'stqc', label: 'STQC', href: '/certification/india/stqc-certification' },
+  { id: 'imei', label: 'IMEI', href: '/certification/india/imei-icdr-registration' },
+  { id: 'schemeX', label: 'Scheme X', href: '/certification/india/scheme-x' },
+]).flatMap((mark) => {
+  const src = markImages[mark.id as keyof typeof markImages];
+  return src ? [{ src, label: mark.label, href: mark.href }] : [];
+});
 
 // Admin-picked services keep their order; with none picked, the services marked "featured" are shown.
 type PopularCard = { service: Service; icon: string; iconImage?: string | null };
@@ -191,13 +199,20 @@ const shown = (section: { visible?: boolean } | undefined) => section?.visible !
 const showLogos = home.clientLogosEnabled !== false && (home.clientLogos ?? []).some((l) => l.image);
 const showStats = shown(stats) && (stats.items?.length ?? 0) > 0;
 const equipmentOn = site.equipment?.enabled !== false;
-const serviceStrip = [
-  { label: 'Regulatory Filing', href: '/certification', icon: 'filing' },
-  { label: 'Testing', href: '/services/testing', icon: 'testing' },
-  { label: 'Audit and Inspection', href: '/services/qualitiy/i-assurance', icon: 'audit' },
-  { label: 'Equipment', href: equipmentOn ? '/equipment' : '/services', icon: 'equipment' },
-  { label: 'Quality Management Solutions', href: '/services/qualitiy', icon: 'quality' },
-];
+const stripIcons = ['filing', 'testing', 'audit', 'equipment', 'quality'] as const;
+const serviceStrip = (copyWords.strip?.length ? copyWords.strip : [
+  { label: 'Regulatory Filing', href: '/certification' },
+  { label: 'Testing', href: '/services/testing' },
+  { label: 'Audit and Inspection', href: '/services/qualitiy/i-assurance' },
+  { label: 'Equipment', href: '/equipment' },
+  { label: 'Quality Management Solutions', href: '/services/qualitiy' },
+]).map((item, i) => ({
+  label: item.label,
+  href: item.href === '/equipment' && !equipmentOn ? '/services' : item.href,
+  icon: stripIcons[i] ?? 'quality',
+}));
+const viewDetails = word(copyWords.viewDetails, 'View details');
+const countries = stats.items?.find((s) => /countr/i.test(s.label))?.value || '40+';
 const fieldwork = home.fieldwork;
 const latest = home.latest;
 const latestTypes = shown(latest) ? (latest?.types ?? []).filter((t) => t in POST_TYPES) : [];
@@ -210,8 +225,8 @@ const [audits, events, latestPosts, tickerNews, tickerTips] = await Promise.all(
   currentLatestPosts('blog', 4),
 ]);
 const tickerItems = Array.from({ length: Math.max(tickerNews.length, tickerTips.length) }, (_, i) => [
-  tickerNews[i] ? { ...tickerNews[i], kind: 'Regulatory' } : null,
-  tickerTips[i] ? { ...tickerTips[i], kind: 'Tip' } : null,
+  tickerNews[i] ? { ...tickerNews[i], kind: word(copyWords.tickerNewsKind, 'Regulatory') } : null,
+  tickerTips[i] ? { ...tickerTips[i], kind: word(copyWords.tickerTipKind, 'Tip') } : null,
 ]).flat().filter((item): item is Post & { kind: string } => !!item);
 const [leadAudit, ...moreAudits] = audits;
 const [leadAuditImage, moreAuditImages, industryPhotos, latestImages] = await Promise.all([
@@ -231,8 +246,14 @@ const insightLeadImage = insightLeadMedia ? await responsive(insightLeadMedia.im
 const insightSideMedia = await Promise.all(insightSide.map((post) => postFeaturedImage(post)));
 const insightRestImages = await Promise.all(insightSideMedia.map((media) => responsive(media?.image, [240, 480])));
 const industryLead = industries[0];
-const industryLeadPhoto = industryPhotos[0];
-const industryLeadBundled = industryLead ? industryImages[`../assets/industries/${industryLead.slug}.webp`]?.default : undefined;
+const industryCards = industries.map((ind, i) => ({
+  slug: ind.slug,
+  url: ind.url,
+  name: ind.name,
+  summary: ind.summary,
+  photo: industryPhotos[i],
+  bundled: industryImages[`../assets/industries/${ind.slug}.webp`]?.default,
+}));
 const postTypeIcon: Record<PostType, string> = { blog: 'article', news: 'newspaper', update: 'campaign', audit: 'factory' };
 /** Banners often carry text, so only images close to the 2.2:1 frame are cropped to fill it. */
 const croppable = (p: Post) => !p.imageWidth || !p.imageHeight || Math.abs(p.imageWidth / p.imageHeight - 2.2) < 0.25;
@@ -264,15 +285,15 @@ const eventName = (title: string) => {
 <Layout title={home.seo.title} description={home.seo.description} seo={home.seo} jsonLd={faq.visible !== false && faqSchema ? [faqSchema] : []} bodyClass="home-ref" preloadImage={heroImage ? { src: heroImage.src, srcset: heroImage.srcSet.attribute, sizes: '(min-width: 1024px) 56vw, 100vw' } : null}>
   <section class="ref-hero" aria-labelledby="home-hero-h">
     <div class="ref-hero-copy">
-      <p class="ref-kicker">TIC, regulatory consultancy & quality solutions</p>
+      <p class="ref-kicker">{word(copyWords.heroKicker, 'TIC, regulatory consultancy & quality solutions')}</p>
       <h1 id="home-hero-h">
-        <span class="ref-h1-line">Taking products further.</span>
-        <span>Across borders.</span>
+        <span class="ref-h1-line">{word(copyWords.heroTitle, 'Taking products further.')}</span>
+        <span>{word(copyWords.heroTitleLine2, 'Across borders.')}</span>
       </h1>
-      <p class="ref-lead">We bring together testing, inspection, certification and regulatory support through partner laboratories and certification bodies, so products can reach the market with confidence.</p>
+      <p class="ref-lead">{word(copyWords.heroIntro, 'We bring together testing, inspection, certification and regulatory support through partner laboratories and certification bodies, so products can reach the market with confidence.')}</p>
       <div class="ref-actions">
-        <a href="/services" class="ref-btn ref-btn-primary">Explore Our Services <Icon name="arrow-right" class="size-4" /></a>
-        <a href="/contact" class="ref-btn ref-btn-secondary" data-track="quote" data-open-lead>Talk to an Expert</a>
+        <a href={safeHref(copyWords.heroPrimaryLink) || '/services'} class="ref-btn ref-btn-primary">{word(copyWords.heroPrimaryLabel, 'Explore Our Services')} <Icon name="arrow-right" class="size-4" /></a>
+        <a href={safeHref(copyWords.heroSecondaryLink) || '/contact'} class="ref-btn ref-btn-secondary" data-track="quote" data-open-lead>{word(copyWords.heroSecondaryLabel, 'Talk to an Expert')}</a>
       </div>
       {showStats && (
         <ul class="ref-stats">
@@ -321,6 +342,7 @@ const eventName = (title: string) => {
     </section>
   )}
 
+  {copyWords.stripVisible !== false && (
   <nav class="ref-strip" aria-label="Service categories">
     <div class="container-page">
       <div class="ref-strip-inner">
@@ -337,6 +359,7 @@ const eventName = (title: string) => {
       </div>
     </div>
   </nav>
+  )}
 
   {showLogos && (
     <section class="border-b border-slate-200 bg-white py-8" aria-label="Our clients">
@@ -344,25 +367,27 @@ const eventName = (title: string) => {
     </section>
   )}
 
+  {copyWords.expertiseVisible !== false && (
   <section class="ref-expertise" aria-labelledby="expertise-h">
     <div class="ref-expertise-photo">
       <DiagonalMedia variant="expertise" overlay="teal">
-        <Image src={expertiseElectronics} alt="Engineer working on an electronics manufacturing line" widths={[640, 960, 1280, 1600]} sizes="(min-width: 1024px) 54vw, 100vw" />
+        <Image src={expertiseElectronics} alt="Engineer working on an electronics manufacturing line" widths={[640, 960, 1280, 1600]} sizes="(min-width: 1024px) 54vw, 100vw" loading="lazy" />
       </DiagonalMedia>
     </div>
     <div class="ref-expertise-copy">
-      <p class="ref-kicker">Our expertise</p>
-      <h2 id="expertise-h">Compliance solutions throughout the product lifecycle.</h2>
-        <p class="mt-4">From testing and inspection to certification, regulatory filings and quality systems, we coordinate the work through partner laboratories and certification bodies.</p>
-      <a href="/services" class="ref-text-link">Explore Our Expertise <Icon name="arrow-right" class="size-4" /></a>
+      <p class="ref-kicker">{word(copyWords.expertiseKicker, 'Our expertise')}</p>
+      <h2 id="expertise-h">{word(copyWords.expertiseHeading, 'Compliance solutions throughout the product lifecycle.')}</h2>
+        <p class="mt-4">{word(copyWords.expertiseText, 'From testing and inspection to certification, regulatory filings and quality systems, we coordinate the work through partner laboratories and certification bodies.')}</p>
+      <a href={safeHref(copyWords.expertiseLinkUrl) || '/services'} class="ref-text-link">{word(copyWords.expertiseLink, 'Explore Our Expertise')} <Icon name="arrow-right" class="size-4" /></a>
     </div>
   </section>
+  )}
 
-  {tickerItems.length > 0 && (
+  {copyWords.tickerVisible !== false && tickerItems.length > 0 && (
     <section class="ref-ticker" aria-label="New regulatory news and tips" style={`--ticker-duration: ${Math.max(28, tickerItems.length * 4.5)}s`}>
       <p class="ref-ticker-label">
-        <span class="ref-ticker-live">New</span>
-        <span>Regulatory and tips</span>
+        <span class="ref-ticker-live">{word(copyWords.tickerLive, 'New')}</span>
+        <span>{word(copyWords.tickerLabel, 'Regulatory and tips')}</span>
       </p>
       <div class="ref-ticker-viewport">
         {[0, 1].map((copy) => (
@@ -397,7 +422,7 @@ const eventName = (title: string) => {
               <a href={safeHref(item.href) || undefined}>
                 <h3>{item.title}</h3>
                 {item.text && <p>{item.text}</p>}
-                {item.href && <span>View details</span>}
+                {item.href && <span>{viewDetails}</span>}
               </a>
             </li>
           ))}
@@ -409,26 +434,30 @@ const eventName = (title: string) => {
   {shown(home.industries) && industries.length > 0 && industryLead && (
     <section class="ref-section ivory" aria-labelledby="industries-h">
       <div class="container-page">
-        <p class="ref-kicker">Industries we serve</p>
+        <p class="ref-kicker">{word(home.industries.eyebrow, word(copyWords.industriesKicker, 'Industries we serve'))}</p>
         <h2 id="industries-h">{home.industries.heading || 'Approvals by industry'}</h2>
-        <div class="ref-industries">
-          <a href={industryLead.url} class="ref-industry-lead">
+        <div class="ref-industries" data-industry-showcase>
+          <a href={industryLead.url} class="ref-industry-lead" data-industry-lead>
             <DiagonalMedia variant="industry" overlay="teal">
-              {industryLeadPhoto ? (
-                <img src={industryLeadPhoto.src} srcset={industryLeadPhoto.srcset} sizes="(min-width: 1024px) 560px, 100vw" alt={industryLead.name} width="960" height="600" loading="lazy" decoding="async" />
-              ) : industryLeadBundled ? (
-                <Image src={industryLeadBundled} alt={industryLead.name} widths={[640, 960]} sizes="(min-width: 1024px) 560px, 100vw" />
-              ) : (
-                <Image src={industryElectronics} alt="Engineer working at an electronics manufacturing and testing station" widths={[640, 960]} sizes="(min-width: 1024px) 560px, 100vw" />
-              )}
+              {industryCards.map((card, i) => (
+                <span class="ref-industry-shot" data-industry-photo={card.slug} hidden={i !== 0}>
+                  {card.photo ? (
+                    <img src={card.photo.src} srcset={card.photo.srcset} sizes="(min-width: 1024px) 560px, 100vw" alt={card.name} width="960" height="600" loading="lazy" decoding="async" />
+                  ) : card.bundled ? (
+                    <Image src={card.bundled} alt={card.name} widths={[640, 960]} sizes="(min-width: 1024px) 560px, 100vw" loading="lazy" />
+                  ) : (
+                    <Image src={industryElectronics} alt={card.name} widths={[640, 960]} sizes="(min-width: 1024px) 560px, 100vw" loading="lazy" />
+                  )}
+                </span>
+              ))}
             </DiagonalMedia>
-            <strong>{industryLead.name}</strong>
-            {industryLead.summary && <p class="mt-2">{industryLead.summary}</p>}
+            <strong data-industry-name>{industryLead.name}</strong>
+            <p class="mt-2" data-industry-summary hidden={!industryLead.summary}>{industryLead.summary}</p>
           </a>
           <ul class="ref-industry-list">
             {industries.slice(1).map((ind) => (
               <li>
-                <a href={ind.url}>
+                <a href={ind.url} data-industry-item={ind.slug}>
                   <strong>{ind.name}</strong>
                   <span>{ind.summary}</span>
                 </a>
@@ -437,7 +466,7 @@ const eventName = (title: string) => {
             <li>
               <a href={safeHref(home.industries.linkUrl) || '/industries'}>
                 <strong>{home.industries.linkLabel || 'All industries'}</strong>
-                <span>See every sector we support</span>
+                <span>{word(copyWords.industriesLinkHint, 'See every sector we support')}</span>
               </a>
             </li>
           </ul>
@@ -446,10 +475,10 @@ const eventName = (title: string) => {
     </section>
   )}
 
-  {whyUs.items?.length > 0 && (
+  {shown(whyUs) && whyUs.items?.length > 0 && (
     <section class="ref-section" aria-labelledby="why-h">
       <div class="container-page">
-        <p class="ref-kicker">Why Instacertify</p>
+        <p class="ref-kicker">{word(whyUs.eyebrow, word(copyWords.whyKicker, 'Why Instacertify'))}</p>
         <h2 id="why-h">{whyUs.heading}</h2>
         {whyUs.intro && <p class="mt-4 max-w-3xl">{whyUs.intro}</p>}
         <div class="ref-why">
@@ -468,7 +497,7 @@ const eventName = (title: string) => {
   {shown(process) && process.items?.length > 0 && (
     <section id="how-it-works" class="ref-section ivory scroll-mt-16" aria-labelledby="how-it-works-h">
       <div class="container-page">
-        <p class="ref-kicker">Our approach</p>
+        <p class="ref-kicker">{word(process.eyebrow, word(copyWords.processKicker, 'Our approach'))}</p>
         <h2 id="how-it-works-h">{process.heading}</h2>
         {process.intro && <p class="mt-4 max-w-3xl">{process.intro}</p>}
         <ol class="ref-steps">
@@ -483,15 +512,16 @@ const eventName = (title: string) => {
     </section>
   )}
 
+  {copyWords.reachVisible !== false && (
   <section class="ref-section" aria-labelledby="reach-h">
     <div class="container-page ref-reach">
       <div class="ref-map">
         <img src={worldDots.src} alt="" width="1440" height="540" loading="lazy" decoding="async" />
       </div>
       <div>
-        <p class="ref-kicker">Global reach</p>
-        <h2 id="reach-h">Market access across {stats.items?.find((s) => /countr/i.test(s.label))?.value || '40+'} countries.</h2>
-        <p class="mt-4">We coordinate testing, inspection, documentation and filings for India and international markets through partner laboratories and certification bodies.</p>
+        <p class="ref-kicker">{word(copyWords.reachKicker, 'Global reach')}</p>
+        <h2 id="reach-h">{fill(word(copyWords.reachHeading, 'Market access across {countries} countries.'), { countries })}</h2>
+        <p class="mt-4">{word(copyWords.reachText, 'We coordinate testing, inspection, documentation and filings for India and international markets through partner laboratories and certification bodies.')}</p>
         {globeMarkets.length > 0 && (
           <ul class="ref-markets">
             {globeMarkets.map((m) => (
@@ -499,10 +529,11 @@ const eventName = (title: string) => {
             ))}
           </ul>
         )}
-        <a href="/certification" class="ref-text-link">View global certifications <Icon name="arrow-right" class="size-4" /></a>
+        <a href={safeHref(copyWords.reachLinkUrl) || '/certification'} class="ref-text-link">{word(copyWords.reachLink, 'View global certifications')} <Icon name="arrow-right" class="size-4" /></a>
       </div>
     </div>
   </section>
+  )}
 
   {fieldwork && shown(fieldwork) && (leadAudit || homeEvents.length > 0) && (
     <section class="section-tight defer-render surface-tint" aria-labelledby="fieldwork-h">
@@ -516,8 +547,8 @@ const eventName = (title: string) => {
           {leadAudit && (
             <div>
               <div class="flex items-center justify-between gap-4 border-b border-slate-200 pb-3">
-                <h3 class="home-card-title flex min-w-0 items-center gap-2 font-bold text-slate-950"><MaterialIcon name="factory" class="size-5 shrink-0 text-brand-700" />Recent audits & inspections</h3>
-                <a href="/resources/audits" class="tap inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-brand-700 hover:text-brand-800">All audits <Icon name="arrow-right" class="size-4" /></a>
+                <h3 class="home-card-title flex min-w-0 items-center gap-2 font-bold text-slate-950"><MaterialIcon name="factory" class="size-5 shrink-0 text-brand-700" />{word(copyWords.auditsHeading, 'Recent audits & inspections')}</h3>
+                <a href="/resources/audits" class="tap inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-brand-700 hover:text-brand-800">{word(copyWords.auditsLink, 'All audits')} <Icon name="arrow-right" class="size-4" /></a>
               </div>
               <a href={leadAudit.url} class="group mt-6 grid gap-5 sm:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] sm:items-center">
                 {leadAuditImage && (
@@ -550,7 +581,7 @@ const eventName = (title: string) => {
             <div>
               <div class="flex items-center justify-between gap-4 border-b border-slate-200 pb-3">
                 <h3 class="home-card-title flex min-w-0 items-center gap-2 font-bold text-slate-950"><MaterialIcon name="event" class="size-5 shrink-0 text-brand-700" />{eventsHeading}</h3>
-                <a href="/resources/events" class="-my-3 inline-flex min-h-11 shrink-0 items-center gap-1 text-sm font-semibold text-brand-700 hover:text-brand-800">All events <Icon name="arrow-right" class="size-4" /></a>
+                <a href="/resources/events" class="-my-3 inline-flex min-h-11 shrink-0 items-center gap-1 text-sm font-semibold text-brand-700 hover:text-brand-800">{word(copyWords.eventsLink, 'All events')} <Icon name="arrow-right" class="size-4" /></a>
               </div>
               <ul class="divide-y divide-slate-200">
                 {homeEvents.map((e) => {
@@ -566,7 +597,7 @@ const eventName = (title: string) => {
                         <span class="min-w-0 pt-0.5">
                           <span class="block font-semibold text-slate-900 group-hover:text-brand-700">
                             {name}
-                            {isPast(e) && <span class="ml-1.5 rounded bg-slate-100 px-1.5 py-0.5 align-middle text-xs font-medium text-slate-600">Past event</span>}
+                            {isPast(e) && <span class="ml-1.5 rounded bg-slate-100 px-1.5 py-0.5 align-middle text-xs font-medium text-slate-600">{word(copyWords.pastEvent, 'Past event')}</span>}
                           </span>
                           {tagline && <span class="mt-0.5 block line-clamp-1 text-sm text-slate-600">{tagline}</span>}
                           {eventPlace(e) && <span class="mt-0.5 flex items-center gap-1 text-sm text-slate-500"><Icon name="map-pin" class="size-3.5 shrink-0" /><span class="truncate">{eventPlace(e)}</span></span>}
@@ -577,7 +608,7 @@ const eventName = (title: string) => {
                 })}
               </ul>
               <p class="mt-4 border-t border-slate-200 pt-4 text-sm text-slate-600">
-                Exhibiting abroad or launching at a fair? <a {...quoteLink} class="font-semibold text-brand-700 hover:underline" data-track="quote">Ask which approvals your product needs first</a>.
+                {word(copyWords.eventsNote, 'Exhibiting abroad or launching at a fair?')} <a {...quoteLink} class="font-semibold text-brand-700 hover:underline" data-track="quote">{word(copyWords.eventsNoteLink, 'Ask which approvals your product needs first')}</a>.
               </p>
             </div>
           )}
@@ -624,7 +655,7 @@ const eventName = (title: string) => {
                 <h3 class="home-card-title mt-4 font-bold text-slate-950 group-hover:text-brand-700">{c.service.title}</h3>
                 {c.service.summary && <p class="home-card-copy mt-2 line-clamp-3 text-slate-600">{c.service.summary}</p>}
                 <span class:list={['mt-auto inline-flex items-center gap-1 pt-4 text-sm font-semibold text-brand-700', selfClass[align.popular]]}>
-                  View details <Icon name="arrow-right" class="size-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" />
+                  {viewDetails} <Icon name="arrow-right" class="size-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" />
                 </span>
               </a>
             </li>
@@ -641,7 +672,7 @@ const eventName = (title: string) => {
         <div class="max-w-2xl">
           {explore.eyebrow && <p class="eyebrow mb-2">{explore.eyebrow}</p>}
           <h2 id="explore-h" class="page-h2 section-title">{explore.heading}</h2>
-          <p class="page-lead mt-3 text-slate-600">Pick a market or a service to see the approvals we handle for it.</p>
+          <p class="page-lead mt-3 text-slate-600">{word(copyWords.exploreIntro, 'Pick a market or a service to see the approvals we handle for it.')}</p>
         </div>
         <div data-explore class="mt-8 grid gap-4 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-6">
           <div role="tablist" aria-label={explore.heading} class="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0 lg:flex-col lg:overflow-visible lg:pb-0">
@@ -655,7 +686,7 @@ const eventName = (title: string) => {
                 tabindex={i === 0 ? 0 : -1}
                 class="group flex min-h-12 shrink-0 items-center gap-3 border border-slate-200 bg-white px-4 text-left text-base font-semibold whitespace-nowrap text-slate-800 transition-colors hover:border-brand-700 aria-selected:border-brand-700 aria-selected:bg-brand-700 aria-selected:text-white lg:whitespace-normal"
               >
-                <MaterialIcon name={t.icon} src={t.iconImage} fallback="public" class="size-5 shrink-0 text-brand-700 group-aria-selected:text-white" />
+                <MaterialIcon name={t.icon} src={t.iconImage} fallback="public" class="explore-tab-icon size-5 shrink-0" />
                 <span class="flex-1">{t.title}</span>
                 {t.count > 0 && <span class="text-sm font-medium text-slate-500 tabular-nums group-aria-selected:text-brand-100">{t.count}</span>}
               </button>
@@ -681,7 +712,7 @@ const eventName = (title: string) => {
               )}
               {t.href && (
                 <a href={safeHref(t.href) || '/services'} class="btn-secondary mt-6">
-                  {t.count > t.services.length ? `See all ${t.count} in ${t.title}` : `More about ${t.title}`} <Icon name="arrow-right" class="size-4" />
+                  {t.count > t.services.length ? fill(word(copyWords.exploreSeeAll, 'See all {count} in {title}'), { count: String(t.count), title: t.title }) : fill(word(copyWords.exploreMore, 'More about {title}'), { title: t.title })} <Icon name="arrow-right" class="size-4" />
                 </a>
               )}
             </div>
@@ -694,7 +725,7 @@ const eventName = (title: string) => {
   {insightLead && (
     <section class="ref-section ivory" aria-labelledby="latest-h">
       <div class="container-page">
-        <p class="ref-kicker">Knowledge and insights</p>
+        <p class="ref-kicker">{word(copyWords.latestKicker, 'Knowledge and insights')}</p>
         <h2 id="latest-h">{latest?.heading || 'Regulatory updates and technical articles'}</h2>
         {latest?.intro && <p class="mt-4 max-w-3xl">{latest.intro}</p>}
         <div class="ref-insights">
@@ -779,22 +810,24 @@ const eventName = (title: string) => {
           <div class:list={[faq.items.length > 1 && 'max-lg:[&>div]:rounded-b-none max-lg:[&>div]:border-b-0']}><Faq items={faq.items.slice(0, Math.ceil(faq.items.length / 2))} openFirst={false} /></div>
           <div class="max-lg:[&>div]:rounded-t-none">
             {faq.items.length > 1 && <Faq items={faq.items.slice(Math.ceil(faq.items.length / 2))} openFirst={false} />}
-            {faq.intro && <p class="mt-5 px-5 text-slate-700">{faq.intro} <a href="/contact" class="font-semibold text-brand-700 underline-offset-2 hover:underline">Ask a specialist</a>.</p>}
+            {faq.intro && <p class="mt-5 px-5 text-slate-700">{faq.intro} <a href="/contact" class="font-semibold text-brand-700 underline-offset-2 hover:underline">{word(copyWords.faqLink, 'Ask a specialist')}</a>.</p>}
           </div>
         </div>
       </div>
     </section>
   )}
 
+  {copyWords.ctaVisible !== false && (
   <section class="ref-cta" aria-labelledby="home-cta-h">
     <div class="container-page">
-      <h2 id="home-cta-h">Your next market starts with confidence.</h2>
-      <p>Let's simplify your compliance journey.</p>
-      <a href="/contact" class="ref-btn ref-btn-primary" data-track="quote" data-open-lead>Talk to Our Experts <Icon name="arrow-right" class="size-4" /></a>
+      <h2 id="home-cta-h">{word(copyWords.ctaHeading, 'Your next market starts with confidence.')}</h2>
+      <p>{word(copyWords.ctaText, "Let's simplify your compliance journey.")}</p>
+      <a href={safeHref(copyWords.ctaLink) || '/contact'} class="ref-btn ref-btn-primary" data-track="quote" data-open-lead>{word(copyWords.ctaButton, 'Talk to Our Experts')} <Icon name="arrow-right" class="size-4" /></a>
     </div>
   </section>
+  )}
 
-  <div data-subscribe-notice hidden role="status" class="fixed inset-x-4 top-4 z-50 mx-auto flex max-w-md items-start gap-3 rounded-xl border border-emerald-200 bg-white p-4 text-sm text-slate-800 shadow-lg">
+  <div data-subscribe-notice hidden role="status" data-subscribed={word(copyWords.subscribed, 'You’re subscribed. Thanks for confirming your email.')} data-unsubscribed={word(copyWords.unsubscribed, 'You’ve been unsubscribed. We won’t send you any more updates.')} class="fixed inset-x-4 top-4 z-50 mx-auto flex max-w-md items-start gap-3 rounded-xl border border-emerald-200 bg-white p-4 text-sm text-slate-800 shadow-lg">
     <Icon name="check-circle" class="mt-px size-5 shrink-0 text-emerald-600" />
     <p data-subscribe-text class="flex-1 font-medium"></p>
     <button type="button" data-subscribe-close class="-m-2 flex size-9 shrink-0 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100" aria-label="Close"><Icon name="x" class="size-4" /></button>
@@ -808,7 +841,7 @@ const eventName = (title: string) => {
   const subscription = params.has('subscribed') ? 'subscribed' : params.has('unsubscribed') ? 'unsubscribed' : null;
   if (notice && subscription) {
     notice.querySelector('[data-subscribe-text]')!.textContent =
-      subscription === 'subscribed' ? 'You’re subscribed. Thanks for confirming your email.' : 'You’ve been unsubscribed. We won’t send you any more updates.';
+      subscription === 'subscribed' ? (notice.dataset.subscribed ?? '') : (notice.dataset.unsubscribed ?? '');
     notice.hidden = false;
     notice.querySelector('[data-subscribe-close]')!.addEventListener('click', () => (notice.hidden = true));
     setTimeout(() => (notice.hidden = true), 10_000);
@@ -840,6 +873,79 @@ const eventName = (title: string) => {
       });
     });
   });
+
+  // Industry showcase: hover or focus a sector to swap the photo and write-up; otherwise rotate gently.
+  const industryShowcase = document.querySelector<HTMLElement>('[data-industry-showcase]');
+  if (industryShowcase) {
+    const lead = industryShowcase.querySelector<HTMLAnchorElement>('[data-industry-lead]');
+    const nameEl = industryShowcase.querySelector<HTMLElement>('[data-industry-name]');
+    const summaryEl = industryShowcase.querySelector<HTMLElement>('[data-industry-summary]');
+    const shots = [...industryShowcase.querySelectorAll<HTMLElement>('[data-industry-photo]')];
+    const items = [...industryShowcase.querySelectorAll<HTMLAnchorElement>('[data-industry-item]')];
+    const cards = [
+      lead && nameEl ? { slug: shots[0]?.dataset.industryPhoto ?? '', url: lead.getAttribute('href') ?? '', name: nameEl.textContent ?? '', summary: summaryEl?.textContent ?? '' } : null,
+      ...items.map((item) => ({
+        slug: item.dataset.industryItem ?? '',
+        url: item.getAttribute('href') ?? '',
+        name: item.querySelector('strong')?.textContent ?? '',
+        summary: item.querySelector('span')?.textContent ?? '',
+      })),
+    ].filter((card): card is { slug: string; url: string; name: string; summary: string } => !!card?.slug);
+
+    const showIndustry = (slug: string) => {
+      const card = cards.find((entry) => entry.slug === slug);
+      if (!card || !lead || !nameEl) return;
+      lead.href = card.url;
+      nameEl.textContent = card.name;
+      if (summaryEl) {
+        summaryEl.textContent = card.summary;
+        summaryEl.hidden = !card.summary;
+      }
+      shots.forEach((shot) => {
+        shot.hidden = shot.dataset.industryPhoto !== slug;
+      });
+      items.forEach((item) => item.classList.toggle('is-active', item.dataset.industryItem === slug));
+    };
+
+    let index = 0;
+    let timer = 0;
+    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const stopRotate = () => {
+      window.clearInterval(timer);
+      timer = 0;
+    };
+    const startRotate = () => {
+      if (reduceMotion || cards.length < 2 || timer) return;
+      timer = window.setInterval(() => {
+        index = (index + 1) % cards.length;
+        showIndustry(cards[index].slug);
+      }, 4200);
+    };
+
+    items.forEach((item) => {
+      const preview = () => {
+        stopRotate();
+        const slug = item.dataset.industryItem ?? '';
+        index = Math.max(0, cards.findIndex((card) => card.slug === slug));
+        showIndustry(slug);
+      };
+      item.addEventListener('mouseenter', preview);
+      item.addEventListener('focus', preview);
+    });
+    industryShowcase.addEventListener('mouseleave', startRotate);
+    industryShowcase.addEventListener('focusout', (event) => {
+      if (!industryShowcase.contains(event.relatedTarget as Node | null)) startRotate();
+    });
+
+    if ('IntersectionObserver' in window) {
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => (entry.isIntersecting ? startRotate() : stopRotate()));
+      }, { threshold: 0.35 });
+      observer.observe(industryShowcase);
+    } else {
+      startRotate();
+    }
+  }
 
   // Numbers count up once when they scroll into view.
   const counters = [...document.querySelectorAll<HTMLElement>('[data-count]')];

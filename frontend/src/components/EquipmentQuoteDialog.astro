@@ -1,12 +1,15 @@
 ---
 import EquipmentQuoteForm from './EquipmentQuoteForm.astro';
+import { getEquipment } from '../lib/content';
+
+const page = (await getEquipment())?.page;
 ---
 
 <dialog id="eq-quote-dialog" class="eq-quote-dialog" aria-labelledby="eq-quote-title">
   <div class="eq-quote-panel">
     <button type="button" class="eq-quote-close" data-eq-quote-close aria-label="Close">×</button>
-    <p class="eq-kicker">Request a quote</p>
-    <h2 id="eq-quote-title">Tell us what you need</h2>
+    <p class="eq-kicker">{page?.quoteDialogKicker || 'Request a quote'}</p>
+    <h2 id="eq-quote-title">{page?.quoteDialogTitle || 'Tell us what you need'}</h2>
     <p class="eq-quote-product" data-eq-quote-label>Tell us about your equipment requirement. Our team will ensure the availability.</p>
     <EquipmentQuoteForm id="equipment-popup-quote" compact />
   </div>

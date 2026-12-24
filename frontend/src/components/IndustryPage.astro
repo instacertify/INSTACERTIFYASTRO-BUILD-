@@ -44,13 +44,14 @@ const PER_PAGE = 6;
   canonical={seo.canonical ?? `/industries/${industry.slug}`}
   seo={seo}
   jsonLd={[breadcrumbSchema(site.url, trail, `industries/${industry.slug}`)]}
+  preloadImage={photo ? { src: photo.src, srcset: photo.srcset, sizes: '100vw' } : null}
 >
   <section class:list={['relative isolate overflow-hidden border-b border-slate-200', photo || img ? 'bg-white' : 'page-hero']}>
     {(photo || img) && (
       <>
         {photo ? (
-          <img src={photo.src} srcset={photo.srcset} sizes="100vw" alt="" loading="eager" decoding="async" class="absolute inset-0 -z-20 size-full object-cover" />
-        ) : img && <Image src={img} alt="" widths={[768, 1280, 1920]} sizes="100vw" loading="eager" class="absolute inset-0 -z-20 size-full object-cover" />}
+          <img src={photo.src} srcset={photo.srcset} sizes="100vw" width={photo.width} height={photo.height} alt="" loading="eager" fetchpriority="high" decoding="async" class="absolute inset-0 -z-20 size-full object-cover" />
+        ) : img && <Image src={img} alt="" widths={[768, 1280, 1920]} sizes="100vw" loading="eager" fetchpriority="high" class="absolute inset-0 -z-20 size-full object-cover" />}
         <div aria-hidden="true" class="absolute inset-0 -z-10 bg-white/85 lg:bg-gradient-to-r lg:from-white/95 lg:via-white/80 lg:to-white/20"></div>
       </>
     )}
