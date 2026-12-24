@@ -9,7 +9,7 @@ interface Props {
 }
 
 const { logos: all, title } = Astro.props;
-const logos = await Promise.all(all.filter((l) => l.image).map(async (l) => ({ ...l, img: (await atArea(l.image, 2788, 21, 39))! })));
+const logos = (await Promise.all(all.filter((l) => l.image).map(async (l) => ({ ...l, img: await atArea(l.image, 2788, 21, 39) })))).flatMap((l) => (l.img ? [{ ...l, img: l.img }] : []));
 // The track holds the list twice and slides by half its width, so the loop is seamless.
 const duration = `${Math.max(20, logos.length * 3.5)}s`;
 ---

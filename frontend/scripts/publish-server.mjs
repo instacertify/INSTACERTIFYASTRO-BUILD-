@@ -98,6 +98,18 @@ function builtPathExists(path) {
   return existsSync(`dist${path}.html`) || existsSync(`dist${path}/index.html`);
 }
 
+async function leakedInternalMedia() {
+  const hits = [];
+  for (const entry of await readdir('dist', { withFileTypes: true, recursive: true })) {
+    if (!entry.isFile() || !/\.(html|json|xml|css|js)$/i.test(entry.name)) continue;
+    const file = join(entry.parentPath ?? entry.path, entry.name);
+    const text = await readFile(file, 'utf8');
+    if (/https?:\/\/app(?::\d+)?\//i.test(text)) hits.push(file.replace(/^dist[\\/]/, ''));
+    if (hits.length >= 8) break;
+  }
+  return hits;
+}
+
 async function missingLiveUrls() {
   const live = await liveSitemapPaths();
   if (!live.length) return [];
@@ -122,6 +134,10 @@ async function publish() {
   const missing = await missingLiveUrls();
   if (missing.length) {
     throw new Error(`The build dropped ${missing.length} live URL(s), starting with ${missing.slice(0, 8).join(', ')}; not published so existing pages and redirects stay in place.`);
+  }
+  const leaked = await leakedInternalMedia();
+  if (leaked.length) {
+    throw new Error(`The build wrote internal image URLs into ${leaked.length} file(s), starting with ${leaked.slice(0, 8).join(', ')}; not published so browsers are not sent to http://app.`);
   }
 
   // Only the live release is kept while the new one is copied; it stays as the previous version afterwards.

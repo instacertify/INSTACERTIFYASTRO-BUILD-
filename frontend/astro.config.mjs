@@ -32,7 +32,7 @@ export default defineConfig({
   image: {
     responsiveStyles: true,
     // CMS uploads (hero etc.) are optimised at build time from the API's media host.
-    remotePatterns: [{ protocol: 'https' }, { protocol: 'http', hostname: 'localhost' }, { protocol: 'http', hostname: '127.0.0.1' }],
+    remotePatterns: [{ protocol: 'https' }, { protocol: 'http', hostname: 'localhost' }, { protocol: 'http', hostname: '127.0.0.1' }, { protocol: 'http', hostname: 'app' }],
   },
   vite: {
     plugins: [tailwindcss()],

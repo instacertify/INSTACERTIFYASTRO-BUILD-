@@ -12,7 +12,7 @@ import RichCopy from './RichCopy.astro';
 import Testimonials from './Testimonials.astro';
 import { getHome, getLandingPage, getLatestPosts, getSite, getTestimonials } from '../lib/content';
 import { mainEntity } from '../lib/entities';
-import { atHeight, responsive, type Responsive } from '../lib/images';
+import { atHeight, currentMediaUrl, responsive, type Responsive } from '../lib/images';
 import { isRich } from '../lib/richCopy';
 import { schemaText } from '../lib/schema';
 import { statIcon, stepIcon } from '../lib/stepIcons';
@@ -93,7 +93,7 @@ const benefitsImage = c.benefits?.items?.length && c.benefits.image ? await resp
 const checklistImage = c.checklist?.groups?.length && c.checklist.image ? await responsive(c.checklist.image, [480, 760, 1140]) : null;
 /** Option marks follow the chosen icon size, up to extra large. */
 const optionImages = new Map(await Promise.all((c.options?.items ?? []).flatMap((o) => (o.image ? [o.image] : [])).map(async (src) => [src, await atHeight(src, 112)] as const)));
-const optionImage = (src: string): Responsive => optionImages.get(src) ?? { src };
+const optionImage = (src: string): Responsive => optionImages.get(src) ?? { src: currentMediaUrl(src) };
 
 /*
  * Only audits relevant to the page are shown: those tagged with the page's certifications (and work types) when the

@@ -14,7 +14,7 @@ import { socialLinks } from '../lib/social';
 import { getSite, linkResolver } from '../lib/content';
 import { themeColor, themeStyle } from '../lib/theme';
 import { hasHeroWatermark, heroWatermarkStyle } from '../lib/heroWatermark';
-import { DEFAULT_SHARE_IMAGE, atHeight } from '../lib/images';
+import { DEFAULT_SHARE_IMAGE, atHeight, currentMediaUrl } from '../lib/images';
 import type { Link, Seo } from '../lib/types';
 
 interface Props {
@@ -102,11 +102,11 @@ const socialDescription = ogDescription || seo?.ogDescription || description;
 const hidden = noindex || /noindex/i.test(seo?.robots ?? '');
 const follow = /nofollow/i.test(seo?.robots ?? '') ? 'nofollow' : 'follow';
 const robots = hidden ? `noindex, ${follow}` : `index, ${follow}, max-image-preview:large, max-snippet:-1, max-video-preview:-1`;
-const faviconSource = site.favicon || '/favicon.png';
+const faviconSource = site.favicon ? currentMediaUrl(site.favicon) : '/favicon.png';
 const faviconType = /\.svg$/i.test(faviconSource) ? 'image/svg+xml' : /\.ico$/i.test(faviconSource) ? 'image/x-icon' : 'image/png';
 const uploadedIcon = site.favicon && faviconType === 'image/png';
-const favicon = uploadedIcon ? (await atHeight(site.favicon, 24, 'png'))!.src : faviconSource;
-const touchIcon = uploadedIcon ? (await atHeight(site.favicon, 90, 'png'))!.src : faviconSource;
+const favicon = uploadedIcon ? (await atHeight(site.favicon, 24, 'png'))?.src ?? faviconSource : faviconSource;
+const touchIcon = uploadedIcon ? (await atHeight(site.favicon, 90, 'png'))?.src ?? faviconSource : faviconSource;
 const matomoUrl = import.meta.env.PUBLIC_MATOMO_URL;
 const matomoSiteId = String(site.integrations?.matomoSiteId || import.meta.env.PUBLIC_MATOMO_SITE_ID || '1');
 const verification = Object.entries({

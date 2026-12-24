@@ -13,7 +13,7 @@ import LogoMarquee from '../components/LogoMarquee.astro';
 import HeroGlobe, { type GlobeMarket } from '../components/HeroGlobe.astro';
 import SiteSearch from '../components/SiteSearch.astro';
 import { POST_TYPES, currentEvents, currentLatestPosts, eventPlace, formatDate, getContactBoxes, getHome, getIndustries, getPageCopy, getServices, getSite, getTestimonials, kinds, postFeaturedImage, postTypes, regions, serviceIcon } from '../lib/content';
-import { mediaKind, responsive } from '../lib/images';
+import { mediaKind, resolveMedia, responsive } from '../lib/images';
 import { safeHref } from '../lib/safeHref';
 import { stepIcon } from '../lib/stepIcons';
 import { boxClass, iconAlign, rowClass, selfClass, stackClass, textClass } from '../lib/iconAlign';
@@ -63,18 +63,19 @@ const ctaButton = copySaved ? word(copyWords.ctaButton, 'Talk to Our Experts') :
 const ctaLink = copySaved ? (safeHref(copyWords.ctaLink) || '/contact') : '/contact';
 const fill = (template: string, values: Record<string, string>) => Object.entries(values).reduce((text, [key, value]) => text.replaceAll(`{${key}}`, value), template);
 
-const heroKind = mediaKind(hero.image);
+const heroSource = hero.image ? await resolveMedia(hero.image) : null;
+const heroKind = mediaKind(heroSource);
 let heroImage: Awaited<ReturnType<typeof getImage>> | null = null;
-if (hero.image && heroKind === 'image') {
+if (heroSource && heroKind === 'image') {
   try {
-    const { width, height } = await inferRemoteSize(hero.image);
+    const { width, height } = await inferRemoteSize(heroSource);
     const widths = [640, 960, 1280, 1920, 2400].filter((w) => w < width).concat(Math.min(width, 2400));
-    heroImage = await getImage({ src: hero.image, width: Math.min(width, 2400), height: Math.round((Math.min(width, 2400) / width) * height), widths, format: 'webp', quality: 70 });
+    heroImage = await getImage({ src: heroSource, width: Math.min(width, 2400), height: Math.round((Math.min(width, 2400) / width) * height), widths, format: 'webp', quality: 70 });
   } catch (error) {
-    console.warn(`Hero image skipped (${hero.image}): ${error}`);
+    console.warn(`Hero image skipped (${heroSource}): ${error}`);
   }
 }
-const heroMediaSrc = heroKind === 'image' ? heroImage?.src ?? hero.image : hero.image;
+const heroMediaSrc = heroKind === 'image' ? heroImage?.src ?? heroSource : heroSource;
 const heroAlt = hero.imageAlt ?? 'Container ship and port cranes moving products to international markets';
 const dark = !!(heroImage || heroMediaSrc) && hero.overlay === 'dark';
 const heroForm = hero.showForm === true;
@@ -189,14 +190,7 @@ const stepAlign = {
 const bundledPromos = [electronica, audit];
 const promoCards = await Promise.all(
   (promos.items ?? []).map(async (p, i) => {
-    let remote: Awaited<ReturnType<typeof getImage>> | null = null;
-    if (p.image) {
-      try {
-        remote = await getImage({ src: p.image, inferSize: true, width: 320, format: 'webp', quality: 75 });
-      } catch (error) {
-        console.warn(`Promo image skipped (${p.image}): ${error}`);
-      }
-    }
+    const remote = p.image ? await responsive(p.image, [320]) : null;
     return { ...p, remote, bundled: !p.image ? bundledPromos[i] : undefined };
   }),
 );

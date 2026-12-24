@@ -12,7 +12,7 @@ import { breadcrumbSchema } from '../lib/breadcrumbs';
 import { faqSchema, reviewerPerson } from '../lib/schema';
 import { createAutolinker } from '../lib/autolink';
 import { fixHeadings } from '../lib/outline';
-import { responsive, responsiveHtml } from '../lib/images';
+import { currentMediaUrl, responsive, responsiveHtml } from '../lib/images';
 import { CONSULTING_NOTE, ISI_OTHER_CHARGES, SCHEME, STATUS, isLabel, range, relatedStandards, rowStatusLine, rupees, statusLine } from '../lib/standards';
 import type { StandardProduct } from '../lib/types';
 
@@ -228,9 +228,9 @@ if (standard.faqs?.length) {
                     </td>
                     <td class="px-4 py-3 text-slate-600 max-sm:mt-2 max-sm:block max-sm:p-0">
                       <div class={hasImages ? 'flex items-center gap-4' : undefined}>
-                        {p.image ? (
-                          <a href={p.image} target="_blank" rel="noopener" class="shrink-0" aria-label={`Photo of ${p.name} (opens full size)`}>
-                            <img src={thumbs[pi]!.src} srcset={thumbs[pi]!.srcset} sizes="80px" alt={p.name} width="80" height="80" loading="lazy" decoding="async" class="size-20 rounded-lg border border-slate-200 bg-white object-contain p-1" />
+                        {p.image && thumbs[pi] ? (
+                          <a href={currentMediaUrl(p.image)} target="_blank" rel="noopener" class="shrink-0" aria-label={`Photo of ${p.name} (opens full size)`}>
+                            <img src={thumbs[pi].src} srcset={thumbs[pi].srcset} sizes="80px" alt={p.name} width="80" height="80" loading="lazy" decoding="async" class="size-20 rounded-lg border border-slate-200 bg-white object-contain p-1" />
                           </a>
                         ) : hasImages && <span class="size-20 shrink-0" aria-hidden="true" />}
                         <span>

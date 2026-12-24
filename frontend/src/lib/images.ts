@@ -1,5 +1,6 @@
 import { getImage, inferRemoteSize } from 'astro:assets';
 import { linkResolver } from './content';
+import { mediaOrigins } from './media-url';
 import { sanitizeHtml } from './sanitize';
 
 export interface Responsive {
@@ -26,12 +27,11 @@ export function mediaKind(src: string | null | undefined): 'video' | 'animated' 
 const done = new Map<string, Promise<Responsive>>();
 const natural = new Map<string, ReturnType<typeof inferRemoteSize>>();
 const reachable = new Map<string, Promise<boolean>>();
-const API_URL = (import.meta.env.API_URL ?? '').replace(/\/$/, '');
-const LEGACY_MEDIA = /^https?:\/\/(?:www\.)?(?:api|cms)\.instacertify\.com(?=\/storage\/)/i;
+const media = mediaOrigins(import.meta.env.API_URL ?? '', import.meta.env.PUBLIC_API_URL ?? '');
 
-/** Point retired CMS image hosts at the current media origin. Admin records stay unchanged. */
+/** Point retired CMS image hosts at the public media origin. Admin records stay unchanged. */
 export function currentMediaUrl(src: string): string {
-  return API_URL ? src.replace(LEGACY_MEDIA, API_URL) : src;
+  return media.currentMediaUrl(src);
 }
 
 async function mediaOk(src: string): Promise<boolean> {
@@ -49,14 +49,24 @@ async function mediaOk(src: string): Promise<boolean> {
 /** Use a reachable copy of a CMS image. Missing legacy files are dropped so pages do not hotlink a dead host. */
 export async function resolveMedia(src: string | null | undefined): Promise<string | null> {
   if (!src) return null;
-  if (!LEGACY_MEDIA.test(src) && !/^https?:\/\/(?:www\.)?(?:api|cms)\.instacertify\.com\//i.test(src)) return src;
-  const current = currentMediaUrl(src);
-  if (await mediaOk(current)) return current;
-  if (current !== src && (await mediaOk(src))) return src;
+  if (!media.isManagedMedia(src)) return src;
+  const publicUrl = media.currentMediaUrl(src);
+  const fetchUrl = media.fetchMediaUrl(src);
+  if (await mediaOk(fetchUrl)) return publicUrl;
+  if (fetchUrl !== publicUrl && (await mediaOk(publicUrl))) return publicUrl;
+  if (publicUrl !== src && src !== fetchUrl && (await mediaOk(src))) return media.currentMediaUrl(src) || src;
   return null;
 }
 
+/** Download from the in-network API when that host is reachable; keep the public URL for HTML. */
+async function readableSrc(src: string): Promise<string> {
+  const fetchUrl = media.fetchMediaUrl(src);
+  if (fetchUrl !== src && (await mediaOk(fetchUrl))) return fetchUrl;
+  return src;
+}
+
 async function build(src: string, widths: number[], quality: number): Promise<Responsive> {
+  src = await readableSrc(src);
   if (!natural.has(src)) natural.set(src, inferRemoteSize(src));
   const size = await natural.get(src)!;
   // A width above the original would only be labelled bigger, not made bigger.
@@ -106,7 +116,7 @@ export async function atHeight(src: string | null | undefined, height: number, f
   const resolved = await resolveMedia(src);
   if (!resolved) return null;
   if (!RASTER.test(resolved)) return { src: resolved, height };
-  src = resolved;
+  src = await readableSrc(resolved);
   try {
     if (!natural.has(src)) natural.set(src, inferRemoteSize(src));
     const size = await natural.get(src)!;
@@ -114,8 +124,8 @@ export async function atHeight(src: string | null | undefined, height: number, f
     const image = await getImage({ src, height: stored, width: Math.round((size.width * stored) / size.height), format, quality: 80 });
     return { src: image.src, width: Math.round((size.width * height) / size.height), height };
   } catch (error) {
-    console.warn(`Image not optimised (${src}): ${error}`);
-    return { src, height };
+    console.warn(`Image not optimised (${resolved}): ${error}`);
+    return { src: resolved, height };
   }
 }
 
@@ -129,8 +139,9 @@ export async function atArea(src: string | null | undefined, area: number, min: 
   src = resolved;
   if (!RASTER.test(src)) return { src, height: Math.round((min + max) / 2) };
   try {
-    if (!natural.has(src)) natural.set(src, inferRemoteSize(src));
-    const size = await natural.get(src)!;
+    const sized = await readableSrc(src);
+    if (!natural.has(sized)) natural.set(sized, inferRemoteSize(sized));
+    const size = await natural.get(sized)!;
     const height = Math.round(Math.min(max, Math.max(min, Math.sqrt(area / (size.width / size.height)))));
     return atHeight(src, height);
   } catch {
@@ -164,9 +175,10 @@ export async function responsiveHtml(input: string | null | undefined, sizes: st
       if (/\ssrcset=/i.test(tag)) return tag;
       const src = tag.match(/\ssrc="([^"]+)"/i)?.[1];
       if (!src || !src.includes('/storage/')) return tag;
-      const image = await responsive(src.replace(/&amp;/g, '&'), BODY_WIDTHS);
+      const original = src.replace(/&amp;/g, '&');
+      const image = await responsive(original, BODY_WIDTHS);
       if (!image) return '';
-      if (!image.srcset) return tag;
+      if (!image.srcset) return tag.replace(/\ssrc="[^"]+"/i, ` src="${currentMediaUrl(original)}"`);
       const declared = Number(tag.match(/\swidth="(\d+)"/i)?.[1]) || 0;
       const sized = declared || /\sheight="/i.test(tag);
       // Without a width, srcset alone would stretch a small original to the column width.
