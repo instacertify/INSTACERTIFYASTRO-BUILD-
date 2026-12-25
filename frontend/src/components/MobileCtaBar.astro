@@ -10,13 +10,14 @@ interface Props {
   callLabel?: string;
   whatsappLabel?: string;
   quoteLabel?: string;
+  whatsappAria?: string;
 }
 
-const { site, quoteHref, whatsappText = 'Hi Instacertify, I need help with a certification.', callLabel = 'Call', whatsappLabel = 'WhatsApp', quoteLabel = 'Free quote' } = Astro.props;
+const { site, quoteHref, whatsappText = 'Hi Instacertify, I need help with a certification.', callLabel = 'Call', whatsappLabel = 'WhatsApp', quoteLabel = 'Free quote', whatsappAria = 'Chat on WhatsApp' } = Astro.props;
 const waText = encodeURIComponent(whatsappText);
 ---
 
-<div class="fixed inset-x-0 bottom-0 z-40 grid grid-cols-3 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgba(15,23,42,0.06)] lg:hidden" data-mobile-cta>
+<div class="fixed inset-x-0 bottom-0 z-40 grid grid-cols-3 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgba(15,23,42,0.06)] md:hidden" data-mobile-cta>
   <a href={`tel:${site.contact.phoneE164}`} class="flex h-16 flex-col items-center justify-center gap-0.5 text-xs font-medium text-slate-700" data-track="call">
     <Icon name="phone" class="size-5 text-brand-700" />{callLabel}
   </a>
@@ -33,7 +34,7 @@ const waText = encodeURIComponent(whatsappText);
   target="_blank"
   rel="noopener"
   class="fixed right-6 bottom-6 z-40 hidden size-14 items-center justify-center rounded-full bg-[#128C4B] text-white shadow-lg shadow-emerald-900/20 transition-colors hover:bg-[#0e733d] lg:flex"
-  aria-label="Chat on WhatsApp"
+  aria-label={whatsappAria}
   data-track="whatsapp"
 >
   <Icon name="whatsapp" class="size-7" />

@@ -1,5 +1,5 @@
 .eq-hero {
-  background: #fff;
+  background: var(--hero-color, #d7ebf4);
   border-bottom: 1px solid #dfe5e8;
 }
 .eq-hero-grid {
@@ -7,7 +7,7 @@
   gap: 2rem;
   align-items: center;
 }
-@media (min-width: 64rem) {
+@media (min-width: 48rem) {
   .eq-hero-grid { grid-template-columns: 1.05fr 0.95fr; }
 }
 .eq-kicker {
@@ -20,15 +20,17 @@
 }
 .eq-hero h1 {
   margin: 0;
+  max-width: none;
   color: #075477;
   font-size: clamp(2rem, 4vw, 3.2rem);
   line-height: 1.1;
   letter-spacing: -0.03em;
+  text-wrap: pretty;
 }
 .eq-lead { margin: 1rem 0 0; max-width: none; color: #3d4a52; font-size: 1.05rem; line-height: 1.6; }
 .eq-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.5rem; }
 .eq-hero img { width: 100%; height: 18rem; object-fit: cover; }
-@media (min-width: 64rem) { .eq-hero img { height: 22rem; } }
+@media (min-width: 48rem) { .eq-hero img { height: 22rem; } }
 .eq-section { padding: 3rem 0; }
 .eq-section h2 { margin: 0; color: #075477; font-size: 1.6rem; }
 .eq-section p.eq-copy { margin: 0.7rem 0 0; max-width: 42rem; color: #4b5961; line-height: 1.6; }

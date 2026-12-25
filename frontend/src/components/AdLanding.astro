@@ -22,6 +22,7 @@ import { heroFill, heroHue, heroHueShift, heroWash } from '../lib/heroHue';
 
 interface Props {
   path: string;
+  canonical?: string;
 }
 
 const [page, site, home, testimonials, audits] = await Promise.all([
@@ -277,7 +278,7 @@ jsonLd.push({
   description={seo.description ?? hero.subheadline ?? headline}
   image={seo.image ?? hero.image ?? intro?.image}
   jsonLd={jsonLd}
-  canonical={seo.canonical}
+  canonical={seo.canonical ?? Astro.props.canonical}
   seo={seo}
   modified={page.updatedAt}
   ogTitle={seo.ogTitle}
@@ -289,7 +290,7 @@ jsonLd.push({
   whatsappText={waText}
   preloadImage={backdropPhoto ? { src: backdropPhoto.src, srcset: backdropPhoto.srcset, sizes: '100vw' } : heroPhoto ? { src: heroPhoto.src, srcset: heroPhoto.srcset, sizes: heroBleed ? '100vw' : '(min-width: 1024px) 36rem, calc(100vw - 2rem)' } : null}
 >
-  <section class:list={['lp-angle-end relative isolate overflow-hidden text-slate-800', !heroBleed && !backdropPhoto && heroHueValue == null && 'page-hero']} style={`${!heroBleed && !backdropPhoto && heroHueValue != null ? `background:${heroFillCss};` : ''}--lp-angle-fill: ${logos.length ? '#fff' : c.stats?.length ? 'var(--color-brand-700)' : '#fff'}`}>
+  <section class:list={['lp-angle-end relative isolate overflow-hidden text-slate-800 page-hero']} style={`${!heroBleed && !backdropPhoto ? `background:${heroHueValue != null ? heroFillCss : 'var(--hero-color, #d7ebf4)'};` : ''}--lp-angle-fill: ${logos.length ? 'var(--hero-color, #d7ebf4)' : c.stats?.length ? 'var(--color-brand-700)' : 'var(--hero-color, #d7ebf4)'}`}>
     {backdropPhoto ? (
       <>
         <img
@@ -304,7 +305,7 @@ jsonLd.push({
           class="absolute inset-0 -z-20 size-full object-cover"
         />
         {heroHueValue == null ? (
-          <div aria-hidden="true" class="absolute inset-0 -z-10 bg-white/88"></div>
+          <div aria-hidden="true" class="absolute inset-0 -z-10" style="background:color-mix(in srgb, var(--hero-color, #d7ebf4) 88%, transparent)"></div>
         ) : (
           <div aria-hidden="true" class="absolute inset-0 -z-10" style={`background:${heroWashCss}`}></div>
         )}
@@ -323,7 +324,7 @@ jsonLd.push({
           class:list={['absolute inset-0 -z-20 size-full object-cover', heroFocus]}
         />
         {heroHueValue == null ? (
-          <div aria-hidden="true" class="absolute inset-0 -z-10 bg-white/88"></div>
+          <div aria-hidden="true" class="absolute inset-0 -z-10" style="background:color-mix(in srgb, var(--hero-color, #d7ebf4) 88%, transparent)"></div>
         ) : (
           <div aria-hidden="true" class="absolute inset-0 -z-10" style={`background:${heroWashCss}`}></div>
         )}

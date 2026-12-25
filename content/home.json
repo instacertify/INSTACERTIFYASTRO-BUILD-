@@ -362,6 +362,8 @@
     "heroPrimaryLink": "/services",
     "heroSecondaryLabel": "Talk to an Expert",
     "heroSecondaryLink": "/contact",
+    "heroSecondaryVisible": true,
+    "heroImageVisible": true,
     "stripVisible": true,
     "strip": [
       { "label": "Regulatory Filing", "href": "/certification" },

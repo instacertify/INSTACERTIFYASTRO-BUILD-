@@ -105,7 +105,9 @@ export interface Site {
   favicon?: string | null;
   /** Uploaded header logo (absolute URL); the bundled logo is used when empty. */
   logo?: string | null;
-  /** Light watermark image behind every page hero. Empty keeps the current plain heroes. */
+  /** Light blue wash behind every page hero. Empty keeps the default light blue. */
+  heroColor?: string | null;
+  /** Watermark image, animated GIF or short video behind every page hero. */
   heroWatermark?: string | null;
   /** Hue applied to the hero watermark. Defaults to ocean blue. */
   heroWatermarkHue?: string | null;
@@ -301,6 +303,8 @@ export interface HomeCopy {
   heroPrimaryLink?: string | null;
   heroSecondaryLabel?: string | null;
   heroSecondaryLink?: string | null;
+  heroSecondaryVisible?: boolean;
+  heroImageVisible?: boolean;
   stripVisible?: boolean;
   strip?: { label: string; href: string }[];
   expertiseVisible?: boolean;
@@ -827,6 +831,7 @@ export interface EquipmentCategory {
   name: string;
   slug: string;
   url: string;
+  heading?: string | null;
   summary: string | null;
   intro?: string | null;
   image: string | null;
@@ -884,12 +889,18 @@ export interface EquipmentPageCopy {
   kicker: string;
   heading: string;
   lead: string;
+  heroImage?: string | null;
+  heroImageAlt?: string | null;
+  exploreButton?: string;
+  heroQuoteButton?: string;
   searchHeading: string;
   searchCopy: string;
+  searchButton?: string;
   featuredHeading: string;
   featuredCopy: string;
   categoriesHeading: string;
   categoriesCopy: string;
+  brandsHeading?: string;
   industriesHeading: string;
   partnerHeading: string;
   partnerCopy: string;
@@ -899,6 +910,33 @@ export interface EquipmentPageCopy {
   quoteCopy: string;
   quotePageHeading: string;
   quotePageCopy: string;
+  quoteHeroImage?: string | null;
+  quoteHeroImageAlt?: string | null;
+  quoteSeoTitle?: string;
+  quoteSeoDescription?: string;
+  categorySearchCopy?: string;
+  categoryFeaturedHeading?: string;
+  categoryFeaturedCopy?: string;
+  categoryInstrumentsHeading?: string;
+  categoryInstrumentsCopy?: string;
+  filterHeading?: string;
+  requestPricingLabel?: string;
+  viewDetailsButton?: string;
+  requestQuoteButton?: string;
+  instrumentDescriptionHeading?: string;
+  instrumentFeaturesHeading?: string;
+  instrumentCalibrationHeading?: string;
+  instrumentSpecsHeading?: string;
+  instrumentIndustriesHeading?: string;
+  instrumentApplicationsHeading?: string;
+  instrumentStandardsHeading?: string;
+  instrumentDownloadsHeading?: string;
+  instrumentRelatedHeading?: string;
+  instrumentRelatedCopy?: string;
+  instrumentFeaturedHeading?: string;
+  instrumentFeaturedCopy?: string;
+  instrumentQuoteButton?: string;
+  instrumentAskButton?: string;
   missingTitle: string;
   missingCopy: string;
   missingButton: string;

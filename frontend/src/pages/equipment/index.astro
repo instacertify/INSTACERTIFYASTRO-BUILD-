@@ -21,7 +21,8 @@ const featured = catalogue.instruments.filter((item) => item.featured).slice(0, 
 const page = catalogue.page;
 const industries = catalogue.industries?.length ? catalogue.industries : ['Electronics', 'Automotive', 'Construction', 'Chemicals', 'Plastics and Polymers', 'Manufacturing', 'Research and Development', 'Testing Laboratories', 'Electrical Equipment', 'Consumer Products'];
 const heroSizes = '(min-width: 1024px) 36rem, calc(100vw - 2rem)';
-const heroPhoto = await getImage({
+const cmsHero = page?.heroImage ? await responsive(page.heroImage, [640, 960, 1280]) : null;
+const fallbackHero = cmsHero ? null : await getImage({
   src: heroLab,
   width: 1280,
   height: Math.round((1280 * heroLab.height) / heroLab.width),
@@ -30,6 +31,10 @@ const heroPhoto = await getImage({
   format: 'webp',
   quality: 72,
 });
+const heroPhoto = cmsHero
+  ? { src: cmsHero.src, srcset: cmsHero.srcset, width: cmsHero.width, height: cmsHero.height }
+  : { src: fallbackHero!.src, srcset: fallbackHero!.srcSet.attribute, width: fallbackHero!.attributes.width, height: fallbackHero!.attributes.height };
+const heroAlt = page?.heroImageAlt || 'Laboratory testing equipment';
 const categoryPhotos = await Promise.all(catalogue.categories.map((category) => responsive(category.image, [320, 480, 640])));
 const brandLogos = await Promise.all(catalogue.brands.map((brand) => atHeight(brand.logo, 36)));
 const searchItems = await Promise.all(catalogue.instruments.map(async (item) => {
@@ -59,7 +64,7 @@ const reasons = page?.why?.length ? page.why : [
 <Layout
   title={page?.seoTitle || 'Testing Instruments and Laboratory Equipment | Instacertify'}
   description={page?.seoDescription || 'Browse testing, measurement and laboratory instruments by category. Request a quotation. Prices are not published.'}
-  preloadImage={{ src: heroPhoto.src, srcset: heroPhoto.srcSet.attribute, sizes: heroSizes }}
+  preloadImage={{ src: heroPhoto.src, srcset: heroPhoto.srcset, sizes: heroSizes }}
   jsonLd={[
     breadcrumbSchema(site.url, trail, 'equipment'),
     {
@@ -83,11 +88,11 @@ const reasons = page?.why?.length ? page.why : [
         <h1>{page?.heading || 'Precision Testing. Reliable Instruments.'}</h1>
         <p class="eq-lead">{page?.lead || 'Explore a comprehensive range of testing, measurement and laboratory instruments sourced from trusted manufacturers worldwide.'}</p>
         <div class="eq-actions">
-          <a class="btn-primary" href="#categories">Explore Instruments</a>
-          <a class="btn-ghost" href="/equipment/quote">Request a Quote</a>
+          <a class="btn-primary" href="#categories">{page?.exploreButton || 'Explore Instruments'}</a>
+          <a class="btn-ghost" href="/equipment/quote">{page?.heroQuoteButton || 'Request a Quote'}</a>
         </div>
       </div>
-      <img src={heroPhoto.src} srcset={heroPhoto.srcSet.attribute} sizes={heroSizes} alt="Laboratory testing equipment" width={heroPhoto.attributes.width} height={heroPhoto.attributes.height} fetchpriority="high" decoding="async" />
+      <img src={heroPhoto.src} srcset={heroPhoto.srcset} sizes={heroSizes} alt={heroAlt} width={heroPhoto.width} height={heroPhoto.height} fetchpriority="high" decoding="async" />
     </div>
   </section>
 
@@ -97,7 +102,7 @@ const reasons = page?.why?.length ? page.why : [
       <p class="eq-copy">{page?.searchCopy || 'Search by instrument name, category, brand, model number or application.'}</p>
       <form class="eq-search" action="/equipment" method="get" data-eq-home-search>
         <input type="search" name="q" placeholder="Search instruments" />
-        <button class="btn-primary" type="submit">Search</button>
+        <button class="btn-primary" type="submit">{page?.searchButton || 'Search'}</button>
       </form>
       <div class="eq-grid products" data-eq-home-results hidden></div>
       <EquipmentMissing hidden title={page?.missingTitle} copy={page?.missingCopy} button={page?.missingButton} />
@@ -110,6 +115,8 @@ const reasons = page?.why?.length ? page.why : [
     intro={page?.featuredCopy || 'Selected instruments from the catalogue. Request a quotation for pricing.'}
     items={featured}
     showFeatured
+    viewLabel={page?.viewDetailsButton}
+    quoteLabel={page?.requestQuoteButton}
   />
 
   <section class="eq-section" id="categories">
@@ -132,7 +139,7 @@ const reasons = page?.why?.length ? page.why : [
   {catalogue.brands.length > 0 && (
     <section class="eq-section">
       <div class="container-page">
-        <h2>Brands</h2>
+        <h2>{page?.brandsHeading || 'Brands'}</h2>
         <div class="eq-pills">
           {catalogue.brands.map((brand, index) => brandLogos[index] ? <img src={brandLogos[index]!.src} alt={brand.name} width={brandLogos[index]!.width} height={brandLogos[index]!.height ?? 36} loading="lazy" decoding="async" /> : <span>{brand.name}</span>)}
         </div>

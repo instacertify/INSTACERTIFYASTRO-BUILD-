@@ -18,6 +18,7 @@ class EquipmentCategoryResource extends JsonResource
             'name' => $this->name,
             'slug' => $this->slug,
             'url' => $this->url(),
+            'heading' => $this->heading ?: $this->name,
             'summary' => $this->summary,
             'intro' => $this->when($full, $this->intro),
             'image' => Images::url($this->image),

@@ -99,6 +99,8 @@ const heroMediaSrc = heroSlides[0]?.src ?? null;
 const heroSlideSeconds = Math.min(15, Math.max(3, Number(hero.slideSeconds) || 5));
 const dark = !!(heroImage || heroMediaSrc) && hero.overlay === 'dark';
 const heroForm = hero.showForm === true;
+const showHeroSecondary = copyWords.heroSecondaryVisible !== false;
+const showHeroImage = copyWords.heroImageVisible !== false;
 // Markets on the hero globe; each shows only while its certification service is on the site.
 const marketWords = new Map((copyWords.markets ?? []).map((market) => [market.path, market]));
 const globeSpots: (GlobeMarket & { path: string })[] = [
@@ -308,8 +310,8 @@ const eventName = (title: string) => {
 };
 ---
 
-<Layout title={home.seo.title} description={home.seo.description} seo={home.seo} jsonLd={faq.visible !== false && faqSchema ? [faqSchema] : []} bodyClass="home-ref" preloadImage={heroImage ? { src: heroImage.src, srcset: heroImage.srcSet.attribute, sizes: '(min-width: 1024px) 56vw, 100vw' } : null}>
-  <section class="ref-hero" aria-labelledby="home-hero-h">
+<Layout title={home.seo.title} description={home.seo.description} seo={home.seo} jsonLd={faq.visible !== false && faqSchema ? [faqSchema] : []} bodyClass="home-ref" preloadImage={heroImage ? { src: heroImage.src, srcset: heroImage.srcSet.attribute, sizes: '(min-width: 768px) 56vw, 100vw' } : null}>
+  <section class:list={['ref-hero', !showHeroImage && 'ref-hero-copy-only']} aria-labelledby="home-hero-h">
     <div class="ref-hero-copy">
       <p class="ref-kicker">{heroKicker}</p>
       <h1 id="home-hero-h">
@@ -319,7 +321,7 @@ const eventName = (title: string) => {
       <RichCopy text={heroIntro} class="ref-lead" />
       <div class="ref-actions">
         <a href={heroPrimaryLink} class="ref-btn ref-btn-primary" {...(heroPrimaryLink === '/contact' ? { 'data-track': 'quote', 'data-open-lead': '' } : {})}>{heroPrimaryLabel} <Icon name="arrow-right" class="size-4" /></a>
-        <a href={heroSecondaryLink} class="ref-btn ref-btn-secondary" data-track="quote" data-open-lead>{heroSecondaryLabel}</a>
+        {showHeroSecondary && <a href={heroSecondaryLink} class="ref-btn ref-btn-secondary" data-track="quote" data-open-lead>{heroSecondaryLabel}</a>}
       </div>
       {showStats && (
         <ul class="ref-stats">
@@ -332,6 +334,7 @@ const eventName = (title: string) => {
         </ul>
       )}
     </div>
+    {showHeroImage && (
     <div class="ref-hero-visual">
       <DiagonalMedia variant="hero" overlay="teal">
         {heroSlides.length > 1 ? (
@@ -348,7 +351,7 @@ const eventName = (title: string) => {
                   <img
                     src={slide.image.src}
                     srcset={slide.image.srcSet.attribute}
-                    sizes="(min-width: 1024px) 56vw, 100vw"
+                    sizes="(min-width: 768px) 56vw, 100vw"
                     alt={slide.alt}
                     width={slide.image.attributes.width}
                     height={slide.image.attributes.height}
@@ -369,7 +372,7 @@ const eventName = (title: string) => {
           <img
             src={heroImage.src}
             srcset={heroImage.srcSet.attribute}
-            sizes="(min-width: 1024px) 56vw, 100vw"
+            sizes="(min-width: 768px) 56vw, 100vw"
             alt={heroSlides[0]?.alt ?? heroAlt}
             width={heroImage.attributes.width}
             height={heroImage.attributes.height}
@@ -379,10 +382,11 @@ const eventName = (title: string) => {
         ) : heroMediaSrc ? (
           <img src={heroMediaSrc} alt={heroSlides[0]?.alt ?? heroAlt} fetchpriority="high" decoding="async" />
         ) : (
-          <Image src={heroPort} alt="Container ship and port cranes moving products to international markets" widths={[640, 960, 1280, 1600]} sizes="(min-width: 1024px) 58vw, 100vw" fetchpriority="high" />
+          <Image src={heroPort} alt="Container ship and port cranes moving products to international markets" widths={[640, 960, 1280, 1600]} sizes="(min-width: 768px) 58vw, 100vw" fetchpriority="high" />
         )}
       </DiagonalMedia>
     </div>
+    )}
   </section>
 
   {heroForm && (
@@ -422,7 +426,7 @@ const eventName = (title: string) => {
   <section class="ref-expertise" aria-labelledby="expertise-h">
     <div class="ref-expertise-photo">
       <DiagonalMedia variant="expertise" overlay="teal">
-        <Image src={expertiseElectronics} alt="Engineer working on an electronics manufacturing line" widths={[640, 960, 1280, 1600]} sizes="(min-width: 1024px) 54vw, 100vw" loading="lazy" />
+        <Image src={expertiseElectronics} alt="Engineer working on an electronics manufacturing line" widths={[640, 960, 1280, 1600]} sizes="(min-width: 768px) 54vw, 100vw" loading="lazy" />
       </DiagonalMedia>
     </div>
     <div class="ref-expertise-copy">
@@ -493,11 +497,11 @@ const eventName = (title: string) => {
               {industryCards.map((card, i) => (
                 <span class="ref-industry-shot" data-industry-photo={card.slug} hidden={i !== 0}>
                   {card.photo ? (
-                    <img src={card.photo.src} srcset={card.photo.srcset} sizes="(min-width: 1024px) 560px, 100vw" alt={card.name} width="960" height="600" loading="lazy" decoding="async" />
+                    <img src={card.photo.src} srcset={card.photo.srcset} sizes="(min-width: 768px) 560px, 100vw" alt={card.name} width="960" height="600" loading="lazy" decoding="async" />
                   ) : card.bundled ? (
-                    <Image src={card.bundled} alt={card.name} widths={[640, 960]} sizes="(min-width: 1024px) 560px, 100vw" loading="lazy" />
+                    <Image src={card.bundled} alt={card.name} widths={[640, 960]} sizes="(min-width: 768px) 560px, 100vw" loading="lazy" />
                   ) : (
-                    <Image src={industryElectronics} alt={card.name} widths={[640, 960]} sizes="(min-width: 1024px) 560px, 100vw" loading="lazy" />
+                    <Image src={industryElectronics} alt={card.name} widths={[640, 960]} sizes="(min-width: 768px) 560px, 100vw" loading="lazy" />
                   )}
                 </span>
               ))}
@@ -776,7 +780,7 @@ const eventName = (title: string) => {
           <a href={insightLead.url} class="ref-insight-lead">
             <span class="ref-insight-media">
               {insightLeadImage ? (
-                <img src={insightLeadImage.src} srcset={insightLeadImage.srcset} sizes="(min-width: 1024px) 640px, 100vw" alt={insightLeadMedia?.imageAlt || insightLead.imageAlt || ''} width={insightLeadMedia?.imageWidth ?? 1600} height={insightLeadMedia?.imageHeight ?? 900} loading="lazy" decoding="async" class="is-cover" />
+                <img src={insightLeadImage.src} srcset={insightLeadImage.srcset} sizes="(min-width: 768px) 640px, 100vw" alt={insightLeadMedia?.imageAlt || insightLead.imageAlt || ''} width={insightLeadMedia?.imageWidth ?? 1600} height={insightLeadMedia?.imageHeight ?? 900} loading="lazy" decoding="async" class="is-cover" />
               ) : (
                 <span class="ref-insight-fallback">{insightLead.category?.name ?? 'Instacertify'}</span>
               )}

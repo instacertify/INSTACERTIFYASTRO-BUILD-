@@ -195,12 +195,14 @@ class MediaUploadsTest extends TestCase
     {
         $this->getJson('/api/v1/site')
             ->assertJsonPath('data.heroWatermark', null)
-            ->assertJsonPath('data.heroWatermarkHue', '#075477');
+            ->assertJsonPath('data.heroWatermarkHue', '#075477')
+            ->assertJsonPath('data.heroColor', '#d7ebf4');
 
         Livewire::test(ManageSite::class)
             ->fillForm([
                 'heroWatermark' => UploadedFile::fake()->image('watermark.jpg', 1600, 900),
                 'heroWatermarkHue' => '#075477',
+                'heroColor' => '#d7ebf4',
             ])
             ->call('save')
             ->assertHasNoErrors();
@@ -210,25 +212,50 @@ class MediaUploadsTest extends TestCase
         $this->assertStringEndsWith('.webp', $first);
         $this->getJson('/api/v1/site')
             ->assertJsonPath('data.heroWatermark', $this->url($first))
-            ->assertJsonPath('data.heroWatermarkHue', '#075477');
+            ->assertJsonPath('data.heroWatermarkHue', '#075477')
+            ->assertJsonPath('data.heroColor', '#d7ebf4');
 
         Livewire::test(ManageSite::class)
             ->set('data.heroWatermark', null)
             ->set('data.heroWatermark', [UploadedFile::fake()->image('pattern.png', 1400, 800)])
             ->set('data.heroWatermarkHue', '#2C9B91')
+            ->set('data.heroColor', '#cfe8f3')
             ->call('save')
             ->assertHasNoErrors();
 
         $second = Setting::get('site')['heroWatermark'];
         $this->assertNotSame($first, $second);
         Storage::disk(config('instacertify.media_disk'))->assertMissing($first)->assertExists($second);
-        $this->getJson('/api/v1/site')->assertJsonPath('data.heroWatermarkHue', '#2c9b91');
+        $this->getJson('/api/v1/site')
+            ->assertJsonPath('data.heroWatermarkHue', '#2c9b91')
+            ->assertJsonPath('data.heroColor', '#cfe8f3');
+
+        $gif = "GIF89a\x01\x00\x01\x00\x00\x00\x00;";
+        Livewire::test(ManageSite::class)
+            ->set('data.heroWatermark', null)
+            ->set('data.heroWatermark', [UploadedFile::fake()->createWithContent('mark.gif', $gif)->mimeType('image/gif')])
+            ->call('save')
+            ->assertHasNoErrors();
+        $animated = Setting::get('site')['heroWatermark'];
+        $this->assertNotSame($second, $animated);
+        $this->assertStringEndsWith('.gif', $animated);
+        $this->getJson('/api/v1/site')->assertJsonPath('data.heroWatermark', $this->url($animated));
+
+        $mp4 = "\x00\x00\x00\x18ftypisom\x00\x00\x00\x00isommp41";
+        Livewire::test(ManageSite::class)
+            ->set('data.heroWatermark', null)
+            ->set('data.heroWatermark', [UploadedFile::fake()->createWithContent('mark.mp4', $mp4)->mimeType('video/mp4')])
+            ->call('save')
+            ->assertHasNoErrors();
+        $clip = Setting::get('site')['heroWatermark'];
+        $this->assertStringEndsWith('.mp4', $clip);
+        $this->getJson('/api/v1/site')->assertJsonPath('data.heroWatermark', $this->url($clip));
 
         Livewire::test(ManageSite::class)->set('data.heroWatermark', null)->call('save')->assertHasNoErrors();
 
-        Storage::disk(config('instacertify.media_disk'))->assertMissing($second);
+        Storage::disk(config('instacertify.media_disk'))->assertMissing($clip);
         $this->getJson('/api/v1/site')->assertJsonPath('data.heroWatermark', null);
-        $this->get('/admin/manage-site?tab=branding')->assertOk()->assertSee('Hero watermark')->assertSee('Admin login');
+        $this->get('/admin/manage-site?tab=branding')->assertOk()->assertSee('Hero colour and watermark')->assertSee('Admin login');
     }
 
     public function test_login_hue_tints_the_admin_sign_in_panel(): void

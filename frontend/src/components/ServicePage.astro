@@ -13,7 +13,7 @@ import RichCopy from './RichCopy.astro';
 import CtaBand from './CtaBand.astro';
 import LogoMarquee from './LogoMarquee.astro';
 import ServiceSection from './ServiceSection.astro';
-import { formatDate, getContactBoxes, getHome, getPageCopy, getService, getServices, getSite, getTestCategories, getTestimonials, servicesByPaths } from '../lib/content';
+import { fillCopy, formatDate, getContactBoxes, getHome, getPageCopy, getService, getServices, getSite, getTestCategories, getTestimonials, servicesByPaths } from '../lib/content';
 import { breadcrumbSchema, trailFor } from '../lib/breadcrumbs';
 import { faqSchema, howToSchema, reviewerPerson } from '../lib/schema';
 import { createAutolinker } from '../lib/autolink';
@@ -73,14 +73,15 @@ const heroSteps: { title: string; duration?: string; icon?: string | null; iconI
 
 type TabKey = 'overview' | 'documents' | 'process' | 'products' | 'cost' | 'validity' | 'faq';
 type Section = NonNullable<ServiceDetail['sections']>[number];
+const words = copy.service;
 const TABS: [TabKey, string][] = [
-  ['overview', 'Overview'],
-  ['documents', 'Documents'],
-  ['process', 'Process'],
-  ['products', 'Products'],
-  ['cost', 'Cost'],
-  ['validity', 'Validity'],
-  ['faq', 'FAQs'],
+  ['overview', words.tabOverview],
+  ['documents', words.tabDocuments],
+  ['process', words.tabProcess],
+  ['products', words.tabProducts],
+  ['cost', words.tabCost],
+  ['validity', words.tabValidity],
+  ['faq', words.tabFaqs],
 ];
 
 // Certification and registration pages always show every tab; testing and quality pages only the ones they have content for.
@@ -206,7 +207,7 @@ const jsonLd: Record<string, unknown>[] = [
   },
 ];
 if (d.steps?.length) {
-  jsonLd.push(howToSchema(h.steps ?? `How to get ${service.title}`, d.steps));
+  jsonLd.push(howToSchema(h.steps ?? fillCopy(words.steps, { title: service.title }), d.steps));
 }
 if (d.faqs?.length) {
   jsonLd.push(faqSchema(d.faqs));
@@ -223,14 +224,14 @@ if (d.faqs?.length) {
         {showEyebrow && <p class="eyebrow mt-6">{d.eyebrow}</p>}
         <h1 class:list={['page-title', showEyebrow ? 'mt-2' : 'mt-6']}>{heading}</h1>
         <RichCopy text={d.lead ?? service.summary} class="page-lead mt-5 text-slate-700" />
-        {service.updatedAt && <p class="mt-3 text-sm text-slate-500">Updated <time datetime={service.updatedAt}>{formatDate(service.updatedAt)}</time></p>}
+        {service.updatedAt && <p class="mt-3 text-sm text-slate-500">{words.updated} <time datetime={service.updatedAt}>{formatDate(service.updatedAt)}</time></p>}
         <ReviewedBy seo={seo} class="mt-3" />
 
         <ReviewProof site={site} testimonials={testimonials} tone="light" class="mt-6" />
 
         {heroSteps.length > 0 && (
           <div class="mt-8 border-t border-slate-200 pt-6">
-            <h2 class="text-base font-bold text-slate-900">How {shortName} works</h2>
+            <h2 class="text-base font-bold text-slate-900">{fillCopy(words.howWorks, { name: shortName })}</h2>
             <ol class="mt-5 grid gap-x-6 gap-y-4 sm:grid-cols-2 xl:grid-cols-4">
               {heroSteps.map((step, i) => (
                 <li class="relative flex gap-3.5">
@@ -247,7 +248,7 @@ if (d.faqs?.length) {
                 </li>
               ))}
             </ol>
-            <a href="#process" class="tap mt-4 inline-flex min-h-7 items-center gap-1 text-sm font-semibold text-brand-700 hover:text-brand-800">Each step explained <Icon name="arrow-right" class="size-4" /></a>
+            <a href="#process" class="tap mt-4 inline-flex min-h-7 items-center gap-1 text-sm font-semibold text-brand-700 hover:text-brand-800">{words.eachStep} <Icon name="arrow-right" class="size-4" /></a>
           </div>
         )}
       </div>
@@ -264,7 +265,7 @@ if (d.faqs?.length) {
 
   {toc.length > 1 && (
     <div class="sticky top-16 z-30 bg-white/90 py-3 backdrop-blur">
-      <nav aria-label="On this page" class="container-page">
+      <nav aria-label={words.onThisPage} class="container-page">
         <div class="rounded-2xl border border-slate-200 bg-white p-2 shadow-[0_8px_24px_rgb(0_0_0/0.04)]">
           {/* The faded edge shows that more tabs are hidden on that side. */}
           <ul data-tabs class="flex gap-1 overflow-x-auto [scrollbar-width:none] data-[fade=both]:[mask-image:linear-gradient(to_right,transparent,#000_2.5rem,#000_calc(100%-2.5rem),transparent)] data-[fade=end]:[mask-image:linear-gradient(to_right,#000_calc(100%-2.5rem),transparent)] data-[fade=start]:[mask-image:linear-gradient(to_left,#000_calc(100%-2.5rem),transparent)]">
@@ -291,7 +292,7 @@ if (d.faqs?.length) {
           <div id="overview" class="scroll-mt-20 space-y-6">
           {(hasOverview || fallback('overview')) && (
           <article class="content-card" aria-labelledby="overview-h">
-            <h2 id="overview-h" class="card-title">{h.body ?? `Overview of ${service.title}`}</h2>
+            <h2 id="overview-h" class="card-title">{h.body ?? fillCopy(words.overview, { title: service.title })}</h2>
 
             {d.keyFacts && (
               <dl class="mt-5 grid grid-cols-2 gap-x-6 border-t border-slate-200 sm:grid-cols-4">
@@ -312,7 +313,7 @@ if (d.faqs?.length) {
 
             {d.includes && (
               <div class="mt-8 border-t border-slate-200 pt-6">
-                <h3 class="text-lg font-bold text-slate-900">What we do for you</h3>
+                <h3 class="text-lg font-bold text-slate-900">{words.whatWeDo}</h3>
                 <ul class="mt-4 grid gap-3 sm:grid-cols-2">
                   {d.includes.map((item) => (
                     <li class="flex gap-3 text-base leading-[1.5] text-slate-800"><span class="mt-px flex size-[1.375rem] shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white"><Icon name="check" class="size-3.5 [stroke-width:3]" /></span>{item}</li>
@@ -347,7 +348,7 @@ if (d.faqs?.length) {
           <div id="documents" class="scroll-mt-20 space-y-6">
           {documentGroups.length > 0 && (
           <article class="content-card" aria-labelledby="docs-h">
-            <h2 id="docs-h" class="card-title">{h.documents ?? 'Documents required'}</h2>
+            <h2 id="docs-h" class="card-title">{h.documents ?? words.documents}</h2>
             <RichCopy text={intro.documents ?? (d.documents?.length ? 'We check every document before filing, so the authority has fewer reasons to raise a query.' : fallbackDocumentsIntro)} class="mt-3 leading-[1.65] text-slate-800" />
             <div class="mt-6 grid gap-6 md:grid-cols-2">
               {documentGroups.map((group, i) => (
@@ -371,7 +372,7 @@ if (d.faqs?.length) {
           <div id="process" class="scroll-mt-20 space-y-6">
           {!!d.steps?.length && (
           <article class="content-card" aria-labelledby="process-h">
-            <h2 id="process-h" class="card-title">{h.steps ?? `Procedure to get ${service.title}`}</h2>
+            <h2 id="process-h" class="card-title">{h.steps ?? fillCopy(words.steps, { title: service.title })}</h2>
             {intro.steps && <RichCopy text={intro.steps} class="mt-3 leading-[1.65] text-slate-800" />}
             <ol class="relative mt-6 space-y-5 before:absolute before:top-2 before:bottom-2 before:left-5 before:w-px before:bg-slate-200">
               {d.steps.map((step, i) => (
@@ -395,7 +396,7 @@ if (d.faqs?.length) {
           {legacy.process.map(({ s, i }) => <ServiceSection label={s.label} heading={s.heading} html={autolink(s.html)} index={i} />)}
           {!!d.timeline?.length && (
           <article class="content-card" aria-labelledby="timeline-h">
-            <h2 id="timeline-h" class="card-title">{h.timeline ?? 'How long it takes'}</h2>
+            <h2 id="timeline-h" class="card-title">{h.timeline ?? words.timeline}</h2>
             {intro.timeline && <RichCopy text={intro.timeline} class="mt-3 leading-[1.65] text-slate-800" />}
             <ol class="mt-5 divide-y divide-slate-200 border-y border-slate-200">
               {d.timeline.map((t, i) => (
@@ -409,7 +410,7 @@ if (d.faqs?.length) {
           )}
           {showHow && (
             <article class="content-card" aria-labelledby="how-h">
-              <h2 id="how-h" class="card-title">How we handle {service.title}</h2>
+              <h2 id="how-h" class="card-title">{fillCopy(words.howWeHandle, { title: service.title })}</h2>
               <ol class="mt-5 divide-y divide-slate-200 border-y border-slate-200">
                 {generalSteps.map((step, i) => (
                   <li class="flex gap-4 py-4">
@@ -460,14 +461,12 @@ if (d.faqs?.length) {
           {legacy.products.map(({ s, i }) => <ServiceSection label={s.label} heading={s.heading} html={autolink(s.html)} index={i} />)}
           {fallback('products') && (
             <article class="content-card" aria-labelledby="products-h">
-              <h2 id="products-h" class="card-title">{business ? `Who needs ${service.title}` : 'Products covered'}</h2>
+              <h2 id="products-h" class="card-title">{fillCopy(business ? words.whoNeeds : words.productsCovered, { title: service.title })}</h2>
               <p class="mt-3 leading-[1.65] text-slate-800">
-                {business
-                  ? `Whether you need ${service.title} depends on what your business makes, sells, imports or employs, and where it operates. Tell us about your business and we will confirm whether it applies, which category you fall under and what follows after registration.`
-                  : `Whether ${service.title} applies depends on the product category and the standard or regulation it falls under. Send us the product name, HS code or model list and we will confirm whether it is covered, which standard it is assessed against and whether several models can share one application.`}
+                {fillCopy(business ? words.whoNeedsText : words.productsCoveredText, { title: service.title })}
               </p>
               <a href="#enquire" class="mt-5 inline-flex items-center gap-1 font-semibold text-brand-700 hover:text-brand-800" data-track="quote">
-                {business ? 'Check whether it applies to you' : 'Check whether your product is covered'}<Icon name="arrow-right" class="size-4" />
+                {business ? words.checkApplies : words.checkCovered}<Icon name="arrow-right" class="size-4" />
               </a>
             </article>
           )}
@@ -488,7 +487,7 @@ if (d.faqs?.length) {
           <div id="cost" class="scroll-mt-20 space-y-6">
           {(hasCosts || costItems.length > 0) && (
           <article class="content-card" aria-labelledby="cost-h">
-            <h2 id="cost-h" class="card-title">{h.costs ?? 'Cost & fee structure'}</h2>
+            <h2 id="cost-h" class="card-title">{h.costs ?? words.costs}</h2>
             {(intro.costs || fallback('cost')) && <RichCopy text={intro.costs ?? fallbackCostIntro} class="mt-3 leading-[1.65] text-slate-800" />}
             {costItems.length > 0 && (
               <ol class="mt-5 divide-y divide-slate-200 border-y border-slate-200">
@@ -501,8 +500,8 @@ if (d.faqs?.length) {
               </ol>
             )}
             <div class="mt-5 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-              <p class="text-base text-slate-700">Send your product and number of models for a written quote with each fee listed separately.</p>
-              <a href="#enquire" class="btn-primary shrink-0" data-track="quote">Request a quote</a>
+              <p class="text-base text-slate-700">{words.quoteLine}</p>
+              <a href="#enquire" class="btn-primary shrink-0" data-track="quote">{words.requestQuote}</a>
             </div>
           </article>
           )}
@@ -514,7 +513,7 @@ if (d.faqs?.length) {
           <div id="validity" class="scroll-mt-20 space-y-6">
           {validityItems.length > 0 && (
           <article class="content-card" aria-labelledby="validity-h">
-            <h2 id="validity-h" class="card-title">{h.validity ?? 'Validity & renewal'}</h2>
+            <h2 id="validity-h" class="card-title">{h.validity ?? words.validity}</h2>
             {intro.validity && <RichCopy text={intro.validity} class="mt-3 leading-[1.65] text-slate-800" />}
             <ul class="mt-5 space-y-3">
               {validityItems.map((v) => (
@@ -529,17 +528,17 @@ if (d.faqs?.length) {
 
         {faqItems.length > 0 && (
           <article id="faq" class="content-card scroll-mt-20" aria-labelledby="faq-h">
-            <h2 id="faq-h" class="card-title">{h.faqs ?? 'Frequently asked questions'}</h2>
+            <h2 id="faq-h" class="card-title">{h.faqs ?? words.faqs}</h2>
             <div class="mt-5"><Faq items={faqItems} flush /></div>
           </article>
         )}
 
         {seo.reviewer && (
           <article class="content-card" aria-labelledby="reviewer-h">
-            <p class="text-sm font-semibold text-slate-500">Reviewed by</p>
+            <p class="text-sm font-semibold text-slate-500">{words.reviewedBy}</p>
             <h2 id="reviewer-h" class="mt-2 text-xl leading-tight font-bold text-slate-950 sm:text-2xl">{seo.reviewer}</h2>
             {seo.reviewerCredentials && <p class="mt-1.5 font-semibold text-brand-700">{seo.reviewerCredentials}</p>}
-            {seo.reviewedAt && <p class="mt-3 text-sm text-slate-500">Last reviewed on {new Date(seo.reviewedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}</p>}
+            {seo.reviewedAt && <p class="mt-3 text-sm text-slate-500">{words.lastReviewed} {new Date(seo.reviewedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}</p>}
           </article>
         )}
       </div>
@@ -547,7 +546,7 @@ if (d.faqs?.length) {
       <aside class="flex flex-col gap-5">
         {related.length > 0 && (
           <nav aria-labelledby="other-h" class="card order-2 rounded-[1.25rem] p-5 lg:order-none">
-            <h2 id="other-h" class="text-base font-bold text-slate-950">Related services</h2>
+            <h2 id="other-h" class="text-base font-bold text-slate-950">{words.related}</h2>
             <ul class="mt-3 divide-y divide-slate-100">
               {related.map((s) => (
                 <li>
@@ -580,7 +579,7 @@ if (d.faqs?.length) {
 
   <section id="reviews" class="section-tight scroll-mt-24 border-t border-slate-200 surface-tint">
     <div class="container-page">
-      <h2 class="page-h2 section-title">What our clients say</h2>
+      <h2 class="page-h2 section-title">{words.clientsSay}</h2>
       <div class="mt-8"><Testimonials items={testimonials} /></div>
     </div>
   </section>

@@ -64,7 +64,7 @@ class ManageHomePage extends Page
 
     public function getSubheading(): ?string
     {
-        return 'Edit every heading, line and button on the front page, including the header words. Each section can be hidden without losing its content.';
+        return 'Edit every heading, line and button on the front page, including the header words. Use Show sections to turn off any block that is not needed. Hidden sections keep their content.';
     }
 
     public function mount(): void
@@ -86,6 +86,34 @@ class ManageHomePage extends Page
     {
         return $schema->statePath('data')->components([
             Tabs::make()->persistTabInQueryString()->tabs([
+                Tab::make('Show sections')->icon(Heroicon::OutlinedEye)->schema([
+                    Section::make('Homepage sections')->columns(2)
+                        ->description('Turn off any section that is not needed. The content stays saved and can be shown again later.')
+                        ->schema([
+                            Toggle::make('stats.visible')->label('Numbers in the hero'),
+                            Toggle::make('copy.heroSecondaryVisible')->label('Second hero button'),
+                            Toggle::make('copy.heroImageVisible')->label('Hero photo'),
+                            Toggle::make('hero.showForm')->label('Enquiry form under the hero'),
+                            Toggle::make('copy.stripVisible')->label('Service strip'),
+                            Toggle::make('clientLogosEnabled')->label('Client logos'),
+                            Toggle::make('copy.expertiseVisible')->label('Expertise'),
+                            Toggle::make('copy.tickerVisible')->label('News ticker'),
+                            Toggle::make('whatWeDo.visible')->label('What we do'),
+                            Toggle::make('industries.visible')->label('Industries'),
+                            Toggle::make('whyUs.visible')->label('Why choose us'),
+                            Toggle::make('process.visible')->label('How it works'),
+                            Toggle::make('copy.reachVisible')->label('Global reach'),
+                            Toggle::make('fieldwork.visible')->label('Audits and events'),
+                            Toggle::make('marks.visible')->label('Approval marks'),
+                            Toggle::make('popular.visible')->label('Popular certifications'),
+                            Toggle::make('explore.visible')->label('Browse by market'),
+                            Toggle::make('latest.visible')->label('Latest resources'),
+                            Toggle::make('testimonials.visible')->label('Client stories'),
+                            Toggle::make('promos.visible')->label('Promo cards'),
+                            Toggle::make('faq.visible')->label('FAQ'),
+                            Toggle::make('copy.ctaVisible')->label('Closing band'),
+                        ]),
+                ]),
                 Tab::make('Hero')->icon(Heroicon::OutlinedSparkles)->statePath('hero')->schema([
                     Section::make('Headline')->columns(2)->collapsed()->schema([
                         TextInput::make('badge')->label('Earlier small line (kept for older layouts)')->maxLength(60)->columnSpanFull()
@@ -328,6 +356,8 @@ class ManageHomePage extends Page
                         TextInput::make('heroPrimaryLink')->label('Main button link')->placeholder('/services'),
                         TextInput::make('heroSecondaryLabel')->label('Second button text')->maxLength(40),
                         TextInput::make('heroSecondaryLink')->label('Second button link')->placeholder('/contact'),
+                        Toggle::make('heroSecondaryVisible')->label('Show the second hero button')->columnSpanFull(),
+                        Toggle::make('heroImageVisible')->label('Show the hero photo')->columnSpanFull(),
                     ]),
                     Section::make('Header')->compact()->columns(2)
                         ->description('Button words in the site header. Menu names here apply until Website → Header menu is saved; after that, edit the menu there.')
@@ -456,9 +486,23 @@ class ManageHomePage extends Page
         $setting = Setting::firstOrNew(['key' => 'home']);
         $value = HomePage::merge(HomePage::settings(), $this->form->getState());
         $previous = Setting::get('home') ?? [];
+        $copy = is_array($value['copy'] ?? null) ? $value['copy'] : [];
+        $previousCopy = is_array($previous['copy'] ?? null) ? $previous['copy'] : null;
+        $previousHasCopyText = is_array($previousCopy) && ! HomePage::copyMatchesDefaults($previousCopy);
         // Saving other home page fields must not lock in the default Current page text.
-        if (! is_array($previous['copy'] ?? null) && HomePage::copyMatchesDefaults(is_array($value['copy'] ?? null) ? $value['copy'] : [])) {
-            unset($value['copy']);
+        if (! $previousHasCopyText && HomePage::copyMatchesDefaults($copy)) {
+            $flags = [];
+            foreach (HomePage::copyVisibilityKeys() as $key) {
+                $default = HomePage::defaults()['copy'][$key] ?? true;
+                if (array_key_exists($key, $copy) && (bool) $copy[$key] !== (bool) $default) {
+                    $flags[$key] = (bool) $copy[$key];
+                }
+            }
+            if ($flags !== []) {
+                $value['copy'] = $flags;
+            } else {
+                unset($value['copy']);
+            }
         }
         $setting->value = $value;
         $setting->save();

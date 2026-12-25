@@ -11,10 +11,11 @@ import MobileCtaBar from '../components/MobileCtaBar.astro';
 import LeadDialog from '../components/LeadDialog.astro';
 import CookieConsent from '../components/CookieConsent.astro';
 import { socialLinks } from '../lib/social';
-import { getSite, linkResolver } from '../lib/content';
+import { getPageCopy, getSite, linkResolver } from '../lib/content';
 import { tidyMetaDescription } from '../lib/seoMeta';
 import { themeColor, themeStyle } from '../lib/theme';
-import { hasHeroWatermark, heroWatermarkStyle } from '../lib/heroWatermark';
+import HeroWatermark from '../components/HeroWatermark.astro';
+import { hasHeroWatermark, heroChromeStyle } from '../lib/heroWatermark';
 import { DEFAULT_SHARE_IMAGE, atHeight, currentMediaUrl } from '../lib/images';
 import type { Link, Seo } from '../lib/types';
 
@@ -88,7 +89,8 @@ const {
   preloadImage = null,
   bodyClass,
 } = Astro.props;
-const [site, resolveLink] = await Promise.all([getSite(), linkResolver()]);
+const [site, resolveLink, copy] = await Promise.all([getSite(), linkResolver(), getPageCopy()]);
+const chrome = copy.chrome;
 
 // Google truncates titles past ~60 characters and descriptions past ~160, so drop the brand suffix / cut at a word.
 let title = rawTitle.length > 60 ? rawTitle.replace(/\s+[|–-]\s+Instacertify$/, '') : rawTitle;
@@ -193,7 +195,7 @@ const webpage = {
   ...(modified ? { dateModified: modified } : {}),
 };
 const themeCss = themeStyle(site);
-const watermarkCss = heroWatermarkStyle(site);
+const watermarkCss = heroChromeStyle(site);
 const watermarkOn = hasHeroWatermark(site);
 const customSchema = seo?.schema ?? [];
 const automatic = [organization, website, webpage, ...(seo?.schemaMode === 'replace' && customSchema.length ? [] : jsonLd)];
@@ -274,18 +276,19 @@ const ldJson = (schema: Record<string, unknown>) => JSON.stringify(schema).repla
       </script>
     )}
   </head>
-  <body class:list={['home-ref flex min-h-dvh flex-col', ctaBar && 'pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0', watermarkOn && 'has-hero-watermark', bodyClass]}>
+  <body class:list={['home-ref flex min-h-dvh flex-col', ctaBar && 'pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0', watermarkOn && 'has-hero-watermark', bodyClass]}>
     <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:rounded focus:bg-white focus:px-3 focus:py-2">
-      Skip to content
+      {chrome.skipToContent}
     </a>
     {/* Fixed to the bottom of the screen; first in the markup so it paints with the page instead of after it. */}
     <CookieConsent site={site} />
-    {minimal ? <LandingHeader site={site} quote={ctaBar} sections={sections} quoteLabel={landingHeader?.quote} menuQuote={landingHeader?.menuQuote} showPhone={landingHeader?.showPhone} /> : <Header site={site} />}
+    {minimal ? <LandingHeader site={site} quote={ctaBar} sections={sections} quoteLabel={landingHeader?.quote || chrome.landingQuote} menuQuote={landingHeader?.menuQuote || chrome.landingMenuQuote} showPhone={landingHeader?.showPhone} /> : <Header site={site} />}
     <main id="main" tabindex="-1" class:list={['flex-1 outline-none', minimal && 'text-base sm:text-[1.0625rem]']}>
       <slot />
     </main>
+    <HeroWatermark site={site} />
     {minimal ? <LandingFooter site={site} note={landingFooterNote} /> : <Footer site={site} />}
-    {ctaBar && <MobileCtaBar site={site} quoteHref={minimal ? '#quote' : undefined} whatsappText={whatsappText} callLabel={minimal ? landingHeader?.call : undefined} whatsappLabel={minimal ? landingHeader?.whatsapp : undefined} quoteLabel={minimal ? landingHeader?.quote : undefined} />}
+    {ctaBar && <MobileCtaBar site={site} quoteHref={minimal ? '#quote' : undefined} whatsappText={whatsappText || chrome.whatsappMessage} callLabel={minimal ? landingHeader?.call || chrome.mobileCall : chrome.mobileCall} whatsappLabel={minimal ? landingHeader?.whatsapp || chrome.mobileWhatsapp : chrome.mobileWhatsapp} quoteLabel={minimal ? landingHeader?.quote || chrome.mobileQuote : chrome.mobileQuote} whatsappAria={chrome.whatsappAria} />}
     {!minimal && pathname !== '/contact' && <LeadDialog site={site} auto={autoPopup} />}
     <script>
       document.querySelectorAll<HTMLElement>('.lite-yt').forEach((box) =>

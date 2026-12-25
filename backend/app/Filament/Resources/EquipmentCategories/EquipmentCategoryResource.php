@@ -44,9 +44,14 @@ class EquipmentCategoryResource extends Resource
                 TextInput::make('name')->required()->live(onBlur: true)
                     ->afterStateUpdated(fn ($state, callable $set, string $operation) => $operation === 'create' ? $set('slug', Str::slug((string) $state)) : null),
                 TextInput::make('slug')->required()->unique(ignoreRecord: true)->prefix('instacertify.com/equipment/'),
-                Textarea::make('summary')->rows(2)->columnSpanFull(),
-                Textarea::make('intro')->rows(4)->columnSpanFull(),
-                ImageUpload::make('image', 'equipment/categories')->label('Category image'),
+                TextInput::make('heading')->label('Homepage heading')->maxLength(190)->columnSpanFull()
+                    ->helperText('Shown as the main heading on this category page. Leave empty to use the category name.'),
+                Textarea::make('summary')->rows(2)->columnSpanFull()
+                    ->helperText('Short text used on category cards and as the fallback introduction.'),
+                Textarea::make('intro')->rows(4)->columnSpanFull()
+                    ->helperText('Main introduction on this category homepage.'),
+                ImageUpload::make('image', 'equipment/categories')->label('Homepage image')
+                    ->helperText('Photo on this category homepage and in the category list. Leave empty to use the catalogue hero or an instrument photo.'),
                 TextInput::make('image_alt')->label('Image description'),
                 TextInput::make('sort')->numeric()->default(0),
                 ToggleButtons::make('status')->options(['published' => 'Published', 'draft' => 'Unpublished'])->inline()->default('published')->required()

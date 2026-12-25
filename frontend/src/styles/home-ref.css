@@ -98,7 +98,10 @@
 .home-ref .ref-hero {
   --hero-gutter: max(1rem, env(safe-area-inset-left));
   display: grid;
-  background: #fff;
+  background: var(--hero-color, #d7ebf4);
+}
+.home-ref .ref-hero-copy-only {
+  grid-template-columns: 1fr;
 }
 
 .home-ref .ref-hero-copy {
@@ -878,7 +881,7 @@
 }
 
 .home-ref .page-hero {
-  background: #fff;
+  background: var(--hero-color, #d7ebf4);
 }
 
 .home-ref .page-lead {
@@ -929,7 +932,7 @@
   color: #fff;
 }
 
-@media (min-width: 64rem) {
+@media (min-width: 48rem) {
   .home-ref .ref-hero {
     position: relative;
     display: block;
@@ -938,7 +941,8 @@
   }
 
   .home-ref .ref-hero h1 {
-    font-size: clamp(2.35rem, 3vw, 3.5rem);
+    font-size: clamp(2.5rem, 3.15vw, 3.75rem);
+    text-wrap: pretty;
   }
 
   .home-ref .ref-h1-line {
@@ -947,7 +951,7 @@
 
   .home-ref .ref-hero {
     --hero-gutter: 2.75rem;
-    --hero-copy: max(28.475rem, min(35.7vw, 42.5rem));
+    --hero-copy: max(32rem, min(44vw, 52rem));
   }
 
   .home-ref .ref-hero-copy {
@@ -1184,21 +1188,41 @@
 }
 
 @media (min-width: 48rem) and (max-width: 63.99rem) {
+  .home-ref .ref-hero {
+    min-height: 32rem;
+    --hero-gutter: 1.5rem;
+    --hero-copy: max(18rem, min(48vw, 26rem));
+  }
+
+  .home-ref .ref-hero h1 {
+    font-size: clamp(1.85rem, 3.4vw, 2.35rem);
+  }
+
+  .home-ref .ref-h1-line {
+    white-space: normal;
+  }
+
   .home-ref .ref-hero-copy {
-    padding: 2.8rem 1.5rem 2.4rem;
+    min-height: 32rem;
+    padding: 2.4rem 1.4rem 2.2rem var(--hero-gutter);
   }
 
-  .home-ref .ref-hero-visual {
-    min-height: 22rem;
-  }
-
-  .home-ref .diag-hero img,
-  .home-ref .diag-hero video,
-  .home-ref .diag-expertise img {
-    min-height: 22rem;
+  .home-ref .ref-lead {
+    font-size: 1rem;
   }
 
   .home-ref .ref-stats {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: 1fr 1fr;
+    gap: 0.85rem 1rem;
+    margin-top: 1.6rem;
+  }
+
+  .home-ref .ref-stat-value {
+    font-size: 1.35rem;
+  }
+
+  .home-ref .diag-hero img,
+  .home-ref .diag-hero video {
+    object-position: 62% 0%;
   }
 }

@@ -39,6 +39,7 @@ const facts = [
   ['Calibrated from', instrument.calibrationSource],
   ['Calibration date', instrument.calibrationDate],
 ].filter((entry): entry is [string, string] => Boolean(entry[1]));
+const page = catalogue?.page;
 const related = instrument.related ?? [];
 const relatedUrls = new Set(related.map((item) => item.url));
 const featured = (catalogue?.instruments ?? [])
@@ -128,7 +129,7 @@ const productLd = {
         {instrument.specifications?.length > 0 && (
           <ul class="eq-specs">{instrument.specifications.slice(0, 4).map((spec) => <li>{spec.parameter}: {spec.value}</li>)}</ul>
         )}
-        <p class="eq-copy"><strong>Request Pricing</strong></p>
+        <p class="eq-copy"><strong>{page?.requestPricingLabel || 'Request Pricing'}</strong></p>
         <div class="eq-actions">
           <button
             type="button"
@@ -138,7 +139,7 @@ const productLd = {
             data-model={instrument.modelNumber ?? ''}
             data-category={instrument.category?.slug ?? ''}
             data-instrument={instrument.slug}
-          >Request a Quote</button>
+          >{page?.instrumentQuoteButton || 'Request a Quote'}</button>
           <button
             type="button"
             class="btn-ghost"
@@ -147,24 +148,24 @@ const productLd = {
             data-model={instrument.modelNumber ?? ''}
             data-category={instrument.category?.slug ?? ''}
             data-instrument={instrument.slug}
-          >Ask a Technical Question</button>
+          >{page?.instrumentAskButton || 'Ask a Technical Question'}</button>
         </div>
       </div>
     </div>
   </section>
 
   {descriptionHtml && (
-    <section class="eq-section"><div class="container-page"><h2>Product description</h2><div class="eq-copy eq-rich" set:html={descriptionHtml} /></div></section>
+    <section class="eq-section"><div class="container-page"><h2>{page?.instrumentDescriptionHeading || 'Product description'}</h2><div class="eq-copy eq-rich" set:html={descriptionHtml} /></div></section>
   )}
 
   {instrument.features && instrument.features.length > 0 && (
-    <section class="eq-section"><div class="container-page"><h2>Key features</h2><div class="eq-pills">{instrument.features.map((feature) => <span>{feature}</span>)}</div></div></section>
+    <section class="eq-section"><div class="container-page"><h2>{page?.instrumentFeaturesHeading || 'Key features'}</h2><div class="eq-pills">{instrument.features.map((feature) => <span>{feature}</span>)}</div></div></section>
   )}
 
   {(instrument.calibrationStatus || instrument.calibrationDetails) && (
     <section class="eq-section">
       <div class="container-page">
-        <h2>Calibration</h2>
+        <h2>{page?.instrumentCalibrationHeading || 'Calibration'}</h2>
         <dl class="eq-facts">
           {instrument.calibrationStatus && (
             <div>
@@ -193,7 +194,7 @@ const productLd = {
   {instrument.specifications?.length > 0 && (
     <section class="eq-section">
       <div class="container-page">
-        <h2>Technical specifications</h2>
+        <h2>{page?.instrumentSpecsHeading || 'Technical specifications'}</h2>
         <table class="eq-table">
           <tbody>
             {instrument.specifications.map((spec) => <tr><th>{spec.parameter}</th><td>{spec.value}</td></tr>)}
@@ -204,38 +205,42 @@ const productLd = {
   )}
 
   {industryTags.length > 0 && (
-    <section class="eq-section"><div class="container-page"><h2>Industries</h2><div class="eq-pills">{industryTags.map((item) => <span>{item}</span>)}</div></div></section>
+    <section class="eq-section"><div class="container-page"><h2>{page?.instrumentIndustriesHeading || 'Industries'}</h2><div class="eq-pills">{industryTags.map((item) => <span>{item}</span>)}</div></div></section>
   )}
 
   {instrument.applications && instrument.applications.length > 0 && (
-    <section class="eq-section"><div class="container-page"><h2>Applications</h2><div class="eq-pills">{instrument.applications.map((item) => <span>{item}</span>)}</div></div></section>
+    <section class="eq-section"><div class="container-page"><h2>{page?.instrumentApplicationsHeading || 'Applications'}</h2><div class="eq-pills">{instrument.applications.map((item) => <span>{item}</span>)}</div></div></section>
   )}
 
   {instrument.standards && instrument.standards.length > 0 && (
-    <section class="eq-section"><div class="container-page"><h2>Applicable standards</h2><div class="eq-pills">{instrument.standards.map((item) => <span>{item}</span>)}</div></div></section>
+    <section class="eq-section"><div class="container-page"><h2>{page?.instrumentStandardsHeading || 'Applicable standards'}</h2><div class="eq-pills">{instrument.standards.map((item) => <span>{item}</span>)}</div></div></section>
   )}
 
   {instrument.documents && instrument.documents.length > 0 && (
     <section class="eq-section">
       <div class="container-page">
-        <h2>Downloads</h2>
+        <h2>{page?.instrumentDownloadsHeading || 'Downloads'}</h2>
         <div class="eq-pills">{instrument.documents.map((doc) => <a href={doc.url}>{doc.label}</a>)}</div>
       </div>
     </section>
   )}
 
   <EquipmentShowcase
-    heading="Related instruments"
-    intro="Other instruments that may suit a similar application."
+    heading={page?.instrumentRelatedHeading || 'Related instruments'}
+    intro={page?.instrumentRelatedCopy || 'Other instruments that may suit a similar application.'}
     items={related}
     showFeatured
+    viewLabel={page?.viewDetailsButton}
+    quoteLabel={page?.requestQuoteButton}
   />
 
   <EquipmentShowcase
-    heading="Featured instruments"
-    intro="Other featured instruments from the catalogue."
+    heading={page?.instrumentFeaturedHeading || 'Featured instruments'}
+    intro={page?.instrumentFeaturedCopy || 'Other featured instruments from the catalogue.'}
     items={featured}
     showFeatured
+    viewLabel={page?.viewDetailsButton}
+    quoteLabel={page?.requestQuoteButton}
   />
 
   <EquipmentQuoteDialog />

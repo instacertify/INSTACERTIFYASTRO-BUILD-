@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Pages\ManageEquipment;
 use App\Filament\Resources\EquipmentInstruments\EquipmentInstrumentResource;
 use App\Models\EquipmentCategory;
 use App\Models\EquipmentEnquiry;
@@ -14,6 +15,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class EquipmentCatalogueTest extends TestCase
@@ -64,7 +66,9 @@ class EquipmentCatalogueTest extends TestCase
             ->assertJsonPath('data.instruments.0.calibrationStatus', 'Calibrated')
             ->assertJsonPath('data.instruments.0.calibrationSource', 'National Metrology Institute')
             ->assertJsonPath('data.industries.0', 'Automotive')
-            ->assertJsonPath('data.page.heading', 'Precision Testing. Reliable Instruments.');
+            ->assertJsonPath('data.page.heading', 'Precision Testing. Reliable Instruments.')
+            ->assertJsonPath('data.page.heroImage', null)
+            ->assertJsonPath('data.categories.0.heading', EquipmentCategory::orderBy('sort')->orderBy('name')->value('name'));
 
         $this->getJson('/api/v1/equipment/mechanical-testing/universal-testing-machine')
             ->assertOk()
@@ -101,6 +105,48 @@ class EquipmentCatalogueTest extends TestCase
             ->assertJsonPath('data.calibrationStatus', 'Not calibrated')
             ->assertJsonPath('data.calibrationSource', null)
             ->assertJsonPath('data.calibrationDate', null);
+    }
+
+    public function test_catalogue_and_category_images_and_copy_are_returned_by_the_api(): void
+    {
+        Storage::fake(config('instacertify.media_disk'));
+        $hero = 'equipment/catalogue/hero.webp';
+        $categoryImage = 'equipment/categories/mechanical.webp';
+        Storage::disk(config('instacertify.media_disk'))->put($hero, 'hero');
+        Storage::disk(config('instacertify.media_disk'))->put($categoryImage, 'category');
+
+        EquipmentCatalogue::saveAdmin([
+            'page' => [
+                ...EquipmentCatalogue::page(),
+                'heroImage' => $hero,
+                'heroImageAlt' => 'Catalogue hero',
+                'exploreButton' => 'See instruments',
+                'categoryInstrumentsHeading' => '{name} catalogue',
+            ],
+            'lists' => [],
+        ]);
+
+        $this->getJson('/api/v1/equipment')
+            ->assertOk()
+            ->assertJsonPath('data.page.heroImage', Storage::disk(config('instacertify.media_disk'))->url($hero))
+            ->assertJsonPath('data.page.heroImageAlt', 'Catalogue hero')
+            ->assertJsonPath('data.page.exploreButton', 'See instruments')
+            ->assertJsonPath('data.page.categoryInstrumentsHeading', '{name} catalogue');
+
+        $category = EquipmentCategory::where('slug', 'mechanical-testing')->firstOrFail();
+        $category->update([
+            'heading' => 'Mechanical testing instruments',
+            'intro' => 'Updated mechanical introduction.',
+            'image' => $categoryImage,
+            'image_alt' => 'Mechanical lab',
+        ]);
+
+        $this->getJson('/api/v1/equipment/categories/mechanical-testing')
+            ->assertOk()
+            ->assertJsonPath('data.heading', 'Mechanical testing instruments')
+            ->assertJsonPath('data.intro', 'Updated mechanical introduction.')
+            ->assertJsonPath('data.image', Storage::disk(config('instacertify.media_disk'))->url($categoryImage))
+            ->assertJsonPath('data.imageAlt', 'Mechanical lab');
     }
 
     public function test_the_catalogue_can_be_turned_off(): void
@@ -262,5 +308,24 @@ class EquipmentCatalogueTest extends TestCase
             ->assertOk()
             ->assertHeader('X-Content-Type-Options', 'nosniff')
             ->assertHeader('Cache-Control', 'no-store, private');
+    }
+
+    public function test_catalogue_page_wording_can_be_saved_from_admin(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+        $form = EquipmentCatalogue::forForm();
+        $form['page']['heading'] = 'Edited equipment heading';
+        $form['page']['heroImageAlt'] = 'Edited hero description';
+
+        Livewire::test(ManageEquipment::class)
+            ->fillForm($form)
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->getJson('/api/v1/equipment')
+            ->assertOk()
+            ->assertJsonPath('data.page.heading', 'Edited equipment heading')
+            ->assertJsonPath('data.page.heroImageAlt', 'Edited hero description')
+            ->assertJsonPath('data.page.heroImage', null);
     }
 }

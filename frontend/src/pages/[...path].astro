@@ -20,7 +20,8 @@ import { POSTS_PER_PAGE as PER_PAGE, POST_TYPES, getEvents, getIndustries, getLa
 import type { Industry, Post, PostType } from '../lib/types';
 
 type Route =
-  | { kind: 'service' | 'listing' | 'standard' | 'page' | 'about' | 'landing' | 'ad'; path: string }
+  | { kind: 'service' | 'listing' | 'standard' | 'page' | 'about' | 'landing'; path: string }
+  | { kind: 'ad'; path: string; canonical?: string }
   | { kind: 'post'; post: Post }
   | { kind: 'industry'; industry: Industry }
   | { kind: 'posts'; type: PostType; page: number; category?: string }
@@ -49,7 +50,14 @@ export const getStaticPaths = (async () => {
   };
 
   // Ad landing pages own their URL (the admin refuses paths already in use), so they go first.
-  landingPages.forEach((p) => add(p.path, { kind: 'ad', path: p.path }));
+  // The indexable EMI landing is stored under the typo slug emi-emc-testingi; keep that URL answering,
+  // but point its canonical at the live /emi-emc-testing address Google already has.
+  const emiLanding = landingPages.find((p) => p.path === 'emi-emc-testingi' || p.path === 'lp/emi-emc-testingi');
+  landingPages.forEach((p) => add(p.path, {
+    kind: 'ad',
+    path: p.path,
+    canonical: emiLanding && p.path === emiLanding.path ? '/emi-emc-testing' : undefined,
+  }));
 
   // First match wins: testing industries, curated listings, then rich service pages, then CMS pages, then everything else.
   if (testCategories.length) {
@@ -96,10 +104,10 @@ export const getStaticPaths = (async () => {
   // The old site served industries at the root (/toys-industry) and those URLs are still in Google's index.
   industries.forEach((industry) => add(industry.slug, { kind: 'industry', industry }));
 
-  // Live /emi-emc-testing is the indexable landing now stored as lp/emi-emc-testingi.
+  // Live /emi-emc-testing is the indexable landing stored as emi-emc-testingi (or formerly lp/emi-emc-testingi).
   // The similarly named lp/emi-emc-testing page is a different noindex ad and must not take that URL.
-  if (landingPages.some((p) => p.path === 'lp/emi-emc-testingi')) {
-    add('emi-emc-testing', { kind: 'ad', path: 'lp/emi-emc-testingi' });
+  if (emiLanding) {
+    add('emi-emc-testing', { kind: 'ad', path: emiLanding.path });
   }
 
   // Some live ad URLs were later moved under lp/ in the admin. Keep the original root URL answering
@@ -109,6 +117,7 @@ export const getStaticPaths = (async () => {
     const alias = p.path.slice(3);
     // The live indexed URL is /emi-emc-testing, not the typo slug /emi-emc-testingi.
     if (alias === 'emi-emc-testingi') return;
+    if (alias === 'emi-emc-testing' && emiLanding) return;
     if (alias && !alias.includes('/')) add(alias, { kind: 'ad', path: p.path });
   });
 
@@ -129,7 +138,7 @@ const { route } = Astro.props as { route: Route };
 {route.kind === 'page' && <ContentPage path={route.path} />}
 {route.kind === 'about' && <AboutPage path={route.path} />}
 {route.kind === 'landing' && <LandingPage path={route.path} />}
-{route.kind === 'ad' && <AdLanding path={route.path} />}
+{route.kind === 'ad' && <AdLanding path={route.path} canonical={route.canonical} />}
 {route.kind === 'author' && <AuthorPage slug={route.slug} />}
 {route.kind === 'resources' && <ResourcesHub />}
 {route.kind === 'testing' && <TestingPage category={route.category} />}

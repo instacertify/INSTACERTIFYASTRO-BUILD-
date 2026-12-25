@@ -22,7 +22,7 @@ const { markets, tests = [], dark, label } = Astro.props;
 const testSlots = tests.slice(0, 10);
 ---
 
-<div class="relative mx-auto aspect-square w-full max-w-[34rem] touch-pan-y select-none max-lg:hidden lg:-my-10" role="img" aria-label={label} data-globe data-tone={dark ? 'dark' : 'light'} data-tests={JSON.stringify(tests)}>
+<div class="relative mx-auto aspect-square w-full max-w-[34rem] touch-pan-y select-none max-md:hidden md:-my-10" role="img" aria-label={label} data-globe data-tone={dark ? 'dark' : 'light'} data-tests={JSON.stringify(tests)}>
   <canvas class="absolute inset-0 size-full cursor-grab active:cursor-grabbing" data-globe-canvas></canvas>
   {/* Label text is drawn with ::after so contrast audits do not sample it mid-fade; the aria-label above carries the same information. */}
   <ul aria-hidden="true" class="pointer-events-none absolute inset-0">
@@ -57,7 +57,7 @@ const testSlots = tests.slice(0, 10);
 
 <script>
   // The globe only shows beside the headline on wide screens, so phones never download it.
-  const wide = matchMedia('(min-width: 64rem)');
+  const wide = matchMedia('(min-width: 48rem)');
   const boot = () => {
     if (!wide.matches) return;
     wide.removeEventListener('change', boot);

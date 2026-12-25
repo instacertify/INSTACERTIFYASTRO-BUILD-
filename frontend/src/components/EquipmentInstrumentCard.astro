@@ -18,9 +18,11 @@ interface Props {
     category?: { slug?: string } | null;
   };
   showFeatured?: boolean;
+  viewLabel?: string;
+  quoteLabel?: string;
 }
 
-const { item, showFeatured = false } = Astro.props;
+const { item, showFeatured = false, viewLabel = 'View Details', quoteLabel = 'Request Quote' } = Astro.props;
 const photo = item.image ? await responsive(item.image, [320, 480, 640]) : null;
 ---
 
@@ -38,7 +40,7 @@ const photo = item.image ? await responsive(item.image, [320, 480, 640]) : null;
     )}
   </div>
   <div class="eq-card-actions">
-    <a class="btn-ghost" href={item.url}>View Details</a>
+    <a class="btn-ghost" href={item.url}>{viewLabel}</a>
     <button
       type="button"
       class="btn-primary"
@@ -47,6 +49,6 @@ const photo = item.image ? await responsive(item.image, [320, 480, 640]) : null;
       data-model={item.modelNumber ?? ''}
       data-category={item.category?.slug ?? ''}
       data-instrument={item.slug ?? ''}
-    >Request Quote</button>
+    >{quoteLabel}</button>
   </div>
 </article>

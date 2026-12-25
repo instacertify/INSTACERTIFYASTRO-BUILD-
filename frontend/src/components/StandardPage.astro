@@ -7,7 +7,7 @@ import Icon, { type IconKey } from './Icon.astro';
 import LeadForm from './LeadForm.astro';
 import CtaBand from './CtaBand.astro';
 import ReviewedBy from './ReviewedBy.astro';
-import { formatDate, getSite, getStandardCategories } from '../lib/content';
+import { fillCopy, formatDate, getPageCopy, getSite, getStandardCategories } from '../lib/content';
 import { breadcrumbSchema } from '../lib/breadcrumbs';
 import { faqSchema, reviewerPerson } from '../lib/schema';
 import { createAutolinker } from '../lib/autolink';
@@ -22,12 +22,13 @@ interface Props {
   path: string;
 }
 
-const [categories, site] = await Promise.all([getStandardCategories(), getSite()]);
+const [categories, site, copy] = await Promise.all([getStandardCategories(), getSite(), getPageCopy()]);
+const words = copy.standard;
 const category = categories.find((c) => c.standards.some((s) => s.path === Astro.props.path))!;
 const standard = category.standards.find((s) => s.path === Astro.props.path)!;
 const seo = standard.seo ?? {};
 const trail = [
-  { label: 'Standards library', href: '/resources/standards' },
+  { label: words.library, href: '/resources/standards' },
   { label: category.title, href: category.url },
   { label: standard.title },
 ];
@@ -77,28 +78,28 @@ const [modelLow, modelHigh] = amounts(registrationRest.join(' '));
 const glance = [
   priced.length > 0 && {
     icon: 'rupee',
-    label: isCrs ? 'BIS fee' : 'Minimum marking fee per year',
+    label: isCrs ? words.bisFee : words.markingFee,
     value: range(Math.min(...priced.map((p) => p.fee_micro ?? p.fee_small ?? p.fee_large!)), Math.max(...priced.map((p) => p.fee_large ?? 0)))!,
-    hint: isCrs ? 'For each application, micro to large firms' : 'Micro to large firms',
+    hint: isCrs ? words.feeHintCrs : words.feeHintIsi,
   },
   factTesting
-    ? { icon: 'flask', label: 'Testing cost', value: factTesting.value, hint: 'Guide price, NABL-accredited lab' }
+    ? { icon: 'flask', label: words.testingCost, value: factTesting.value, hint: words.testingHintNabl }
     : testMin && {
         icon: 'flask',
-        label: 'Testing cost',
+        label: words.testingCost,
         value: range(testMin, testMax)!,
-        hint: labCount > 1 ? `Based on ${labCount} lab prices` : 'Guide price from one lab',
+        hint: labCount > 1 ? fillCopy(words.testingHintLabs, { count: labCount }) : words.testingHintOne,
       },
   registrationValue &&
     (brandHigh
       ? {
           icon: 'rupee',
-          label: 'BEE brand registration',
+          label: words.beeBrand,
           value: `${brandLow} – ${brandHigh}`,
-          hint: `MSMEs pay less.${modelHigh ? ` Each model: ${modelLow} – ${modelHigh}` : ''}`,
+          hint: `${words.msmeHint}${modelHigh ? ` ${fillCopy(words.eachModel, { low: modelLow, high: modelHigh })}` : ''}`,
         }
-      : { icon: 'rupee', label: 'BEE registration', value: registrationValue.replace(/^brand:\s*/i, ''), hint: registrationRest.join('; ') || null }),
-  hsn.length > 0 && { icon: 'file', label: hsn.length > 1 ? 'HSN codes' : 'HSN code', value: hsn.slice(0, 3).join(', '), hint: 'Check the code with customs' },
+      : { icon: 'rupee', label: words.beeRegistration, value: registrationValue.replace(/^brand:\s*/i, ''), hint: registrationRest.join('; ') || null }),
+  hsn.length > 0 && { icon: 'file', label: hsn.length > 1 ? words.hsnCodes : words.hsnCode, value: hsn.slice(0, 3).join(', '), hint: words.hsnHint },
 ].filter(Boolean) as { icon: IconKey; label: string; value: string; hint: string | null }[];
 
 // Pages citing the same Indian Standard first, then the same sector, then the rest of the section.
@@ -112,11 +113,11 @@ const others = [
 ].slice(0, 8);
 
 const jumps = [
-  products.length > 0 && ['#products-h', standard.productsTitle ? 'Products' : 'Products covered'],
-  priced.length > 0 && ['#fees-h', 'BIS fee'],
-  facts.length > 0 && ['#facts-h', 'Key facts'],
-  !!standard.faqs?.length && ['#faq-h', 'Questions'],
-  others.length > 0 && ['#related-h', 'Related'],
+  products.length > 0 && ['#products-h', standard.productsTitle ? words.jumpProducts : words.productsCovered],
+  priced.length > 0 && ['#fees-h', words.jumpFee],
+  facts.length > 0 && ['#facts-h', words.jumpFacts],
+  !!standard.faqs?.length && ['#faq-h', words.jumpQuestions],
+  others.length > 0 && ['#related-h', words.jumpRelated],
 ].filter(Boolean) as [string, string][];
 
 const jsonLd: Record<string, unknown>[] = [
@@ -146,8 +147,8 @@ if (standard.faqs?.length) {
       <div class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-center lg:gap-12 xl:grid-cols-[minmax(0,1fr)_26rem]">
         <div>
           {showCategory && <p class="eyebrow">{category.title}</p>}
-          <h1 class:list={['max-w-4xl page-title', showCategory && 'mt-2']}>{standard.title}</h1>
-          {standard.updatedAt && <p class="mt-3 text-sm text-slate-500">Updated <time datetime={standard.updatedAt}>{formatDate(standard.updatedAt)}</time></p>}
+          <h1 class:list={['page-title', showCategory && 'mt-2']}>{standard.title}</h1>
+          {standard.updatedAt && <p class="mt-3 text-sm text-slate-500">{words.updated} <time datetime={standard.updatedAt}>{formatDate(standard.updatedAt)}</time></p>}
           <ReviewedBy seo={seo} class="mt-3" />
           {(status || standard.sector) && (
             <div class="mt-5 flex flex-wrap items-center gap-2 text-sm">
@@ -200,7 +201,7 @@ if (standard.faqs?.length) {
     <nav aria-label="On this page" class="sticky top-16 z-20 border-b border-slate-200 bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/85">
       <ul class="container-page flex gap-6 overflow-x-auto text-sm font-medium whitespace-nowrap text-slate-600">
         {jumps.map(([anchor, label]) => <li><a href={anchor} class="inline-block border-b-2 border-transparent py-3 hover:border-brand-700 hover:text-brand-700">{label}</a></li>)}
-        <li class="ml-auto"><a href="#get-certified" class="inline-flex items-center gap-1 py-3 font-semibold text-brand-700 hover:text-brand-800">Get a free quote <Icon name="arrow-right" class="size-4" /></a></li>
+        <li class="ml-auto"><a href="#get-certified" class="inline-flex items-center gap-1 py-3 font-semibold text-brand-700 hover:text-brand-800">{words.getFreeQuote} <Icon name="arrow-right" class="size-4" /></a></li>
       </ul>
     </nav>
   )}
@@ -211,15 +212,15 @@ if (standard.faqs?.length) {
 
       {products.length > 0 && (
         <section aria-labelledby="products-h">
-          <h2 id="products-h" class="page-h2 section-title">{standard.productsTitle ?? 'Products covered'}</h2>
+          <h2 id="products-h" class="page-h2 section-title">{standard.productsTitle ?? words.productsCovered}</h2>
           <div class="mt-5 rounded-2xl border border-slate-200 sm:overflow-x-auto">
             <table class="w-full text-left text-sm max-sm:block sm:min-w-[30rem]">
               <thead class="bg-slate-50 text-slate-900 max-sm:hidden">
                 <tr>
-                  <th scope="col" class="w-48 px-4 py-3 font-semibold">IS number</th>
-                  <th scope="col" class="px-4 py-3 font-semibold">Product</th>
-                  {multiStatus && <th scope="col" class="px-4 py-3 font-semibold">Status</th>}
-                  {tested.length > 0 && <th scope="col" class="px-4 py-3 font-semibold">Testing cost</th>}
+                  <th scope="col" class="w-48 px-4 py-3 font-semibold">{words.isNumber}</th>
+                  <th scope="col" class="px-4 py-3 font-semibold">{words.product}</th>
+                  {multiStatus && <th scope="col" class="px-4 py-3 font-semibold">{words.status}</th>}
+                  {tested.length > 0 && <th scope="col" class="px-4 py-3 font-semibold">{words.testingCost}</th>}
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100 max-sm:block">
@@ -227,7 +228,7 @@ if (standard.faqs?.length) {
                   <tr class="align-top max-sm:block max-sm:px-4 max-sm:py-3.5">
                     <td class="px-4 py-3 font-medium whitespace-nowrap text-slate-900 max-sm:block max-sm:p-0">
                       {isLabel(p.is_number)}
-                      {p.replaces && <span class="mt-0.5 block text-xs font-normal whitespace-normal text-slate-500">Replaces {p.replaces}</span>}
+                      {p.replaces && <span class="mt-0.5 block text-xs font-normal whitespace-normal text-slate-500">{fillCopy(words.replaces, { number: p.replaces })}</span>}
                     </td>
                     <td class="px-4 py-3 text-slate-600 max-sm:mt-2 max-sm:block max-sm:p-0">
                       <div class={hasImages ? 'flex items-center gap-4' : undefined}>
@@ -238,20 +239,20 @@ if (standard.faqs?.length) {
                         ) : hasImages && <span class="size-20 shrink-0" aria-hidden="true" />}
                         <span>
                           {p.name}
-                          {!multiStatus && hasRowStatus && p.hsn && products.length > 1 && <span class="mt-0.5 block text-xs text-slate-500">HSN {p.hsn}</span>}
+                          {!multiStatus && hasRowStatus && p.hsn && products.length > 1 && <span class="mt-0.5 block text-xs text-slate-500">{fillCopy(words.hsn, { code: p.hsn })}</span>}
                         </span>
                       </div>
                     </td>
                     {multiStatus && (
-                      <td data-label="Status" class={`px-4 py-3 text-xs max-sm:mt-2 max-sm:block max-sm:p-0 ${cellLabel}`}>
+                      <td data-label={words.status} class={`px-4 py-3 text-xs max-sm:mt-2 max-sm:block max-sm:p-0 ${cellLabel}`}>
                         {p.status && <span class={`badge ${STATUS[p.status].badge}`}>{STATUS[p.status].label}</span>}
                         {p.since && <span class="mt-1 block text-slate-500">{rowStatusLine(p)}</span>}
                       </td>
                     )}
                     {tested.length > 0 && (
-                      <td data-label="Testing cost" class={`px-4 py-3 whitespace-nowrap text-slate-700 max-sm:mt-2 max-sm:block max-sm:p-0 ${cellLabel}`}>
+                      <td data-label={words.testingCost} class={`px-4 py-3 whitespace-nowrap text-slate-700 max-sm:mt-2 max-sm:block max-sm:p-0 ${cellLabel}`}>
                         {range(p.test_min, p.test_max) ?? '—'}
-                        {!!p.labs && <span class="block text-xs text-slate-500">{p.labs} lab{p.labs === 1 ? '' : 's'}</span>}
+                        {!!p.labs && <span class="block text-xs text-slate-500">{fillCopy(p.labs === 1 ? words.labs : words.labsPlural, { count: p.labs })}</span>}
                       </td>
                     )}
                   </tr>
@@ -261,7 +262,7 @@ if (standard.faqs?.length) {
           </div>
           {(orders.length > 0 || notes.length > 0) && (
             <ul class="mt-4 space-y-2 text-sm text-slate-600">
-              {orders.map((o) => <li class="flex gap-2"><Icon name="file" class="mt-0.5 size-4 shrink-0 text-brand-700" /><span><span class="font-semibold text-slate-900">Legal order:</span> {o}</span></li>)}
+              {orders.map((o) => <li class="flex gap-2"><Icon name="file" class="mt-0.5 size-4 shrink-0 text-brand-700" /><span><span class="font-semibold text-slate-900">{words.legalOrder}</span> {o}</span></li>)}
               {notes.map((n) => <li class="flex gap-2"><Icon name="alert" class="mt-0.5 size-4 shrink-0 text-amber-600" />{n}</li>)}
             </ul>
           )}
@@ -270,32 +271,30 @@ if (standard.faqs?.length) {
 
       {priced.length > 0 && (
         <section aria-labelledby="fees-h">
-          <h2 id="fees-h" class="page-h2 section-title">{isCrs ? 'BIS fee by firm size' : 'Minimum marking fee by firm size'}</h2>
+          <h2 id="fees-h" class="page-h2 section-title">{isCrs ? words.feeHeadingCrs : words.feeHeadingIsi}</h2>
           <p class="mt-2 max-w-3xl text-slate-600">
-            {isCrs
-              ? 'You pay BIS a fee for each application. Micro and small firms pay less. You pay the lab for testing separately.'
-              : 'You pay BIS a minimum marking fee every year. Micro, small and medium firms (with Udyam registration) pay less. BIS also works out a fee from the unit rate and your production. You pay whichever amount is higher.'}
+            {isCrs ? words.feeIntroCrs : words.feeIntroIsi}
           </p>
           {sameFees ? (
             <>
               <dl class="mt-5 grid grid-cols-2 gap-x-8 border-t border-slate-200 sm:grid-cols-4">
                 {tiers.filter(([, key]) => priced[0][key]).map(([label, key]) => (
                   <div class="border-b border-slate-200 py-4">
-                    <dt class="text-sm text-slate-500">{label}{label === 'Large' && isCrs ? ' & medium' : ''} firms</dt>
+                    <dt class="text-sm text-slate-500">{label === 'Large' && isCrs ? words.largeMedium : fillCopy(words.firms, { label })}</dt>
                     <dd class="mt-1 text-xl font-bold text-slate-900">{rupees(priced[0][key]!)}</dd>
                   </div>
                 ))}
               </dl>
-              {priced[0].unit_fee && <p class="mt-3 text-sm text-slate-600"><span class="font-semibold text-slate-900">Unit rate:</span> {priced[0].unit_fee}</p>}
+              {priced[0].unit_fee && <p class="mt-3 text-sm text-slate-600"><span class="font-semibold text-slate-900">{words.unitRate}</span> {priced[0].unit_fee}</p>}
             </>
           ) : (
             <div class="mt-5 rounded-2xl border border-slate-200 sm:overflow-x-auto">
               <table class="w-full text-left text-sm max-sm:block sm:min-w-[40rem]">
                 <thead class="bg-slate-50 text-slate-900 max-sm:hidden">
                   <tr>
-                    <th scope="col" class="px-4 py-3 font-semibold">IS number</th>
+                    <th scope="col" class="px-4 py-3 font-semibold">{words.isNumber}</th>
                     {tiers.map(([label, key]) => priced.some((p) => p[key]) && <th scope="col" class="px-4 py-3 text-right font-semibold">{label}</th>)}
-                    {priced.some((p) => p.unit_fee) && <th scope="col" class="px-4 py-3 font-semibold">Unit rate</th>}
+                    {priced.some((p) => p.unit_fee) && <th scope="col" class="px-4 py-3 font-semibold">{words.unitRate.replace(/:$/, '')}</th>}
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 max-sm:block">
@@ -303,7 +302,7 @@ if (standard.faqs?.length) {
                     <tr class="align-top max-sm:grid max-sm:grid-cols-2 max-sm:gap-x-4 max-sm:gap-y-2 max-sm:px-4 max-sm:py-3.5">
                       <td class="px-4 py-3 font-medium whitespace-nowrap text-slate-900 max-sm:col-span-2 max-sm:p-0">{isLabel(p.is_number)}</td>
                       {tiers.map(([label, key]) => priced.some((x) => x[key]) && <td data-label={label} class={`px-4 py-3 text-right whitespace-nowrap text-slate-700 max-sm:p-0 max-sm:text-left ${cellLabel}`}>{p[key] ? rupees(p[key]!) : '—'}</td>)}
-                      {priced.some((x) => x.unit_fee) && <td data-label="Unit rate" class={`px-4 py-3 text-xs text-slate-600 max-sm:col-span-2 max-sm:p-0 ${cellLabel}`}>{p.unit_fee ?? '—'}</td>}
+                      {priced.some((x) => x.unit_fee) && <td data-label={words.unitRate.replace(/:$/, '')} class={`px-4 py-3 text-xs text-slate-600 max-sm:col-span-2 max-sm:p-0 ${cellLabel}`}>{p.unit_fee ?? '—'}</td>}
                     </tr>
                   ))}
                 </tbody>
@@ -313,20 +312,18 @@ if (standard.faqs?.length) {
           <dl class="mt-6 divide-y divide-slate-200 border-y border-slate-200 text-sm">
             {!isCrs && (
               <div class="grid gap-1 py-3.5 sm:grid-cols-[13rem_minmax(0,1fr)] sm:gap-4">
-                <dt class="font-semibold text-slate-900">Other BIS charges</dt>
-                <dd class="text-slate-600">
-                  <span class="font-semibold text-slate-900">{rupees(otherCharges)}</span> for every ISI mark product: application charge {rupees(ISI_OTHER_CHARGES.application)} · licence fee {rupees(ISI_OTHER_CHARGES.licence)} · audit charges {rupees(ISI_OTHER_CHARGES.audit)}
-                </dd>
+                <dt class="font-semibold text-slate-900">{words.otherCharges}</dt>
+                <dd class="text-slate-600">{fillCopy(words.otherChargesText, { total: rupees(otherCharges), application: rupees(ISI_OTHER_CHARGES.application), licence: rupees(ISI_OTHER_CHARGES.licence), audit: rupees(ISI_OTHER_CHARGES.audit) })}</dd>
               </div>
             )}
             {!isCrs && (
               <div class="grid gap-1 py-3.5 sm:grid-cols-[13rem_minmax(0,1fr)] sm:gap-4">
-                <dt class="font-semibold text-slate-900">Foreign manufacturers</dt>
-                <dd><a href="#get-certified" class="tap font-semibold text-brand-700 hover:underline">Get a detailed quote</a></dd>
+                <dt class="font-semibold text-slate-900">{words.foreign}</dt>
+                <dd><a href="#get-certified" class="tap font-semibold text-brand-700 hover:underline">{words.detailedQuote}</a></dd>
               </div>
             )}
             <div class="grid gap-1 py-3.5 sm:grid-cols-[13rem_minmax(0,1fr)] sm:gap-4">
-              <dt class="font-semibold text-slate-900">Our consulting fee</dt>
+              <dt class="font-semibold text-slate-900">{words.consultingFee}</dt>
               <dd><a href="#get-certified" class="tap font-semibold text-brand-700 hover:underline">{CONSULTING_NOTE}</a></dd>
             </div>
           </dl>
@@ -335,7 +332,7 @@ if (standard.faqs?.length) {
 
       {facts.length > 0 && (
         <section aria-labelledby="facts-h">
-          <h2 id="facts-h" class="page-h2 section-title">Key facts</h2>
+          <h2 id="facts-h" class="page-h2 section-title">{words.keyFacts}</h2>
           <dl class="mt-5 divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white">
             {facts.map((f) => (
               <div class="grid gap-1 px-5 py-3.5 sm:grid-cols-[13rem_minmax(0,1fr)] sm:gap-4">
@@ -349,20 +346,20 @@ if (standard.faqs?.length) {
 
       {(priced.length > 0 || tested.length > 0 || facts.length > 0) && (
         <p class="rounded-xl bg-slate-50 px-4 py-3 text-sm leading-relaxed text-slate-500">
-          All prices are a guide only and do not include GST. Rules and dates can change, so check the latest notice before you apply. <a href="/contact" class="font-semibold text-brand-700">Ask us</a> for an up-to-date quote.
+          {words.priceNote} <a href="/contact" class="font-semibold text-brand-700">{words.askUs}</a> {words.priceNoteTail}
         </p>
       )}
 
       {!!standard.faqs?.length && (
         <section aria-labelledby="faq-h">
-          <h2 id="faq-h" class="page-h2 section-title">Common questions</h2>
+          <h2 id="faq-h" class="page-h2 section-title">{words.commonQuestions}</h2>
           <div class="mt-5"><Faq items={standard.faqs} /></div>
         </section>
       )}
 
       {others.length > 0 && (
         <section aria-labelledby="related-h">
-          <h2 id="related-h" class="page-h2 section-title">Related products</h2>
+          <h2 id="related-h" class="page-h2 section-title">{words.relatedProducts}</h2>
           <ul class="mt-4 grid gap-2 sm:grid-cols-2">
             {others.map((s) => (
               <li>
@@ -373,7 +370,7 @@ if (standard.faqs?.length) {
               </li>
             ))}
           </ul>
-          <a href={category.url} class="tap mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-700 hover:underline">See all {category.standards.length.toLocaleString('en-IN')} in {category.title} <Icon name="arrow-right" class="size-4" /></a>
+          <a href={category.url} class="tap mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-700 hover:underline">{fillCopy(words.seeAll, { count: category.standards.length.toLocaleString('en-IN'), title: category.title })} <Icon name="arrow-right" class="size-4" /></a>
         </section>
       )}
     </div>

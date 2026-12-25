@@ -20,9 +20,11 @@ interface Props {
     category?: { slug?: string } | null;
   }[];
   showFeatured?: boolean;
+  viewLabel?: string;
+  quoteLabel?: string;
 }
 
-const { heading, intro, items, showFeatured = false } = Astro.props;
+const { heading, intro, items, showFeatured = false, viewLabel, quoteLabel } = Astro.props;
 ---
 
 {items.length > 0 && (
@@ -31,7 +33,7 @@ const { heading, intro, items, showFeatured = false } = Astro.props;
       <h2>{heading}</h2>
       {intro && <p class="eq-copy">{intro}</p>}
       <div class="eq-grid products">
-        {items.map((item) => <EquipmentInstrumentCard item={item} showFeatured={showFeatured} />)}
+        {items.map((item) => <EquipmentInstrumentCard item={item} showFeatured={showFeatured} viewLabel={viewLabel} quoteLabel={quoteLabel} />)}
       </div>
     </div>
   </section>

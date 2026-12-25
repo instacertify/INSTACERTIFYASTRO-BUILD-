@@ -272,6 +272,28 @@ class HomePageTest extends TestCase
             ->assertJsonPath('data.home.hero.title', 'Be tested. Be certified.');
     }
 
+    public function test_a_homepage_section_can_be_hidden_without_switching_the_live_hero_text(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'editor']));
+
+        Livewire::test(ManageHomePage::class)
+            ->set('data.copy.tickerVisible', false)
+            ->set('data.copy.heroImageVisible', false)
+            ->set('data.faq.visible', false)
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->getJson('/api/v1/site')
+            ->assertJsonPath('data.home.copy.tickerVisible', false)
+            ->assertJsonPath('data.home.copy.heroImageVisible', false)
+            ->assertJsonPath('data.home.faq.visible', false)
+            ->assertJsonPath('data.home.copySaved', false)
+            ->assertJsonPath('data.home.hero.title', 'Be tested. Be certified.');
+
+        $this->assertSame(['tickerVisible' => false, 'heroImageVisible' => false], Setting::get('home')['copy']);
+        $this->assertFalse(Setting::get('home')['faq']['visible']);
+    }
+
     public function test_unsaved_page_text_keeps_the_live_hero_available_to_the_website(): void
     {
         $this->getJson('/api/v1/site')

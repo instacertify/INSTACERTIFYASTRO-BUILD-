@@ -1,0 +1,43 @@
+---
+import { heroWatermarkMedia } from '../lib/heroWatermark';
+import type { Site } from '../lib/types';
+
+interface Props {
+  site: Site;
+}
+
+const media = heroWatermarkMedia(Astro.props.site);
+---
+
+{media && (
+  <>
+    <template id="hero-watermark-tpl">
+      <div class="hero-watermark" data-hero-watermark aria-hidden="true">
+        {media.video ? (
+          <video src={media.url} muted loop playsinline autoplay preload="metadata"></video>
+        ) : (
+          <img src={media.url} alt="" decoding="async" />
+        )}
+      </div>
+    </template>
+    <script is:inline>
+      (() => {
+        const tpl = document.getElementById('hero-watermark-tpl');
+        if (!(tpl instanceof HTMLTemplateElement)) return;
+        const heroes = document.querySelectorAll('.page-hero, .ref-hero, .contact-top, .contact-hero, .eq-hero, .lp-angle-end, main section.relative.isolate.overflow-hidden');
+        const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        heroes.forEach((hero) => {
+          if (hero.querySelector('[data-hero-watermark]')) return;
+          const node = tpl.content.firstElementChild?.cloneNode(true);
+          if (!(node instanceof HTMLElement)) return;
+          hero.prepend(node);
+          const video = node.querySelector('video');
+          if (video && reduce) {
+            video.removeAttribute('autoplay');
+            video.pause();
+          }
+        });
+      })();
+    </script>
+  </>
+)}

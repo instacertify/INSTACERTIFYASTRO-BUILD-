@@ -68,7 +68,7 @@
 
 .contact-top {
   border-bottom: 1px solid var(--line);
-  background: #fff;
+  background: var(--hero-color, #d7ebf4);
   padding: 1.8rem 0 2.6rem;
 }
 
@@ -78,12 +78,13 @@
 }
 
 .contact-top h1 {
-  max-width: 18ch;
+  max-width: none;
   margin: 0;
   font-size: clamp(2.15rem, 5.4vw, 3.7rem);
   line-height: 1.08;
   font-weight: 700;
   letter-spacing: -0.035em;
+  text-wrap: pretty;
 }
 
 .contact-points {
@@ -158,6 +159,8 @@
   color: var(--ocean);
   font-weight: 700;
   text-decoration: none;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
 .contact-top-form {
@@ -470,6 +473,12 @@
 }
 
 @media (min-width: 48rem) {
+  .contact-top {
+    padding: 2.4rem 0 3.2rem;
+  }
+}
+
+@media (min-width: 64rem) {
   .office-locator {
     grid-template-columns: minmax(11.5rem, 14.5rem) minmax(0, 1fr);
     align-items: stretch;
@@ -480,19 +489,12 @@
   }
 
   .contact-channels {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 1.5rem;
-  }
-}
-
-@media (min-width: 64rem) {
-  .contact-top {
-    padding: 2.4rem 0 3.2rem;
+    grid-template-columns: 1fr;
   }
 
   .contact-top-grid {
-    grid-template-columns: minmax(0, 0.92fr) minmax(22rem, 1.08fr);
-    gap: 2.4rem;
+    grid-template-columns: minmax(0, 0.92fr) minmax(18rem, 1.08fr);
+    gap: 1.6rem;
     align-items: start;
   }
 
@@ -510,6 +512,20 @@
 
   .contact-international-inner {
     grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
+
+@media (min-width: 64rem) {
+  .contact-top-grid {
+    grid-template-columns: minmax(0, 0.92fr) minmax(22rem, 1.08fr);
+    gap: 2.4rem;
+  }
+}
+
+@media (min-width: 80rem) {
+  .contact-channels {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 1.5rem;
   }
 }
 

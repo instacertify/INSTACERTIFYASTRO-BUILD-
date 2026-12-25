@@ -3,7 +3,7 @@ import { Image } from 'astro:assets';
 import Icon from './Icon.astro';
 import logo from '../assets/brand/logo.png';
 import type { Site } from '../lib/types';
-import { getEquipment, getHome, getIndustries, getServiceIndex } from '../lib/content';
+import { fillCopy, getEquipment, getHome, getIndustries, getPageCopy, getServiceIndex } from '../lib/content';
 import { atHeight } from '../lib/images';
 import { buildSiteNav, headerNav, navFromApi } from '../lib/siteNav';
 import { safeHref } from '../lib/safeHref';
@@ -15,7 +15,8 @@ interface Props {
 const { site } = Astro.props;
 const current = Astro.url.pathname.replace(/\.html$/, '').replace(/\/index$/, '').replace(/\/$/, '') || '/';
 const homeLook = true;
-const [services, industries, equipment, home, logoImg] = await Promise.all([getServiceIndex(), getIndustries(), getEquipment(), getHome(), site.logo ? atHeight(site.logo, 36) : Promise.resolve(null)]);
+const [services, industries, equipment, home, logoImg, copy] = await Promise.all([getServiceIndex(), getIndustries(), getEquipment(), getHome(), site.logo ? atHeight(site.logo, 36) : Promise.resolve(null), getPageCopy()]);
+const logoHome = fillCopy(copy.chrome.logoHome, { name: site.name });
 const words = home.copy ?? {};
 const talkLabel = words.headerTalk?.trim() || "Let's Talk";
 const searchLabel = words.headerSearch?.trim() || 'Search';
@@ -30,7 +31,7 @@ const itemActive = (item: (typeof nav)[number]) =>
   isActive(item.href) || item.groups.some((group) => isActive(group.href) || group.links.some((link) => isActive(link.href)));
 ---
 
-<div class:list={['hidden border-b border-[#DFE5E8] bg-white text-sm text-[#28333B] lg:block', homeLook && 'home-topbar']}>
+<div class:list={['hidden border-b border-[#DFE5E8] bg-white text-sm text-[#28333B] md:block', homeLook && 'home-topbar']}>
   <div class="container-page flex h-9 items-center justify-end">
     <div class="flex items-center gap-5">
       <a href={`mailto:${site.contact.email}`} class="inline-flex min-h-9 items-center gap-1.5 hover:text-[#075477]">
@@ -45,16 +46,16 @@ const itemActive = (item: (typeof nav)[number]) =>
 
 <header class:list={['site-header sticky top-0 z-40 border-b border-[#DFE5E8] bg-white', homeLook && 'home-header']}>
   <div class="container-page flex h-16 items-center justify-between gap-2 sm:gap-4">
-    <a href="/" class="tap site-logo shrink-0" aria-label="Instacertify home">
+    <a href="/" class="tap site-logo shrink-0" aria-label={logoHome}>
       {logoImg ? (
         <img src={logoImg.src} alt={site.name} width={logoImg.width} height={logoImg.height} loading="eager" decoding="async" class="h-8 w-auto max-w-56 object-contain sm:h-9" />
       ) : (
-        <Image src={logo} alt="Instacertify" width={211} height={36} densities={[1, 2]} loading="eager" class="h-8 w-auto sm:h-9" />
+        <Image src={logo} alt={site.name} width={211} height={36} densities={[1, 2]} loading="eager" class="h-8 w-auto sm:h-9" />
       )}
     </a>
 
-    <nav aria-label="Main" class="site-nav hidden min-w-0 lg:block">
-      <ul class="flex items-center">
+    <nav aria-label="Main" class="site-nav hidden min-w-0 md:block">
+      <ul class="site-nav-list flex items-center">
         {nav.map((item) => (
           <li class="site-nav-item" data-menu-item={item.groups.length ? true : undefined}>
             {item.groups.length ? (
@@ -116,7 +117,7 @@ const itemActive = (item: (typeof nav)[number]) =>
       <a href="/contact" class="site-talk hidden shrink-0 sm:inline-flex" data-track="quote" data-open-lead>{talkLabel}</a>
       <button
         type="button"
-        class="inline-flex size-11 shrink-0 items-center justify-center text-[#28333B] hover:bg-[#EAF0F2] lg:hidden"
+        class="inline-flex size-11 shrink-0 items-center justify-center text-[#28333B] hover:bg-[#EAF0F2] md:hidden"
         aria-label="Open menu"
         aria-expanded="false"
         aria-controls="mobile-menu"
@@ -128,7 +129,7 @@ const itemActive = (item: (typeof nav)[number]) =>
   </div>
 </header>
 
-<dialog id="mobile-menu" class="site-mobile fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none border-0 bg-white p-0 backdrop:bg-slate-950/40 lg:hidden">
+<dialog id="mobile-menu" class="site-mobile fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none border-0 bg-white p-0 backdrop:bg-slate-950/40 md:hidden">
   <div class="flex min-h-16 shrink-0 items-center justify-between border-b border-[#DFE5E8] px-4 pt-[env(safe-area-inset-top)]">
     {logoImg ? <img src={logoImg.src} alt="" width={logoImg.width} height={logoImg.height} class="h-6 w-auto max-w-40 object-contain" /> : <Image src={logo} alt="" width={144} height={24} class="h-6 w-auto" />}
     <button type="button" class="inline-flex size-11 items-center justify-center hover:bg-[#EAF0F2]" aria-label="Close menu" data-menu-close>
@@ -194,7 +195,7 @@ const itemActive = (item: (typeof nav)[number]) =>
     min-height: 4rem;
     align-items: center;
     gap: 0.3rem;
-    padding: 0 0.7rem;
+    padding: 0 0.8rem;
     color: #28333b;
     font-size: 0.95rem;
     font-weight: 550;
@@ -565,29 +566,38 @@ const itemActive = (item: (typeof nav)[number]) =>
     }
   }
 
-  @media (min-width: 64rem) and (max-width: 79.99rem) {
-    .site-header .container-page {
-      gap: 0.5rem;
-    }
-
-    .site-logo img {
-      height: 1.85rem;
-      max-width: 9.5rem;
-    }
-
+  @media (min-width: 48rem) {
     .site-nav {
       min-width: 0;
       flex: 1 1 auto;
     }
 
-    .site-nav ul {
-      justify-content: center;
+    .site-nav-list {
+      width: 100%;
+      justify-content: space-evenly;
+      gap: 0.2rem;
+    }
+  }
+
+  @media (min-width: 48rem) and (max-width: 79.99rem) {
+    .site-header .container-page {
+      gap: 0.55rem;
+    }
+
+    .site-logo img {
+      height: 1.85rem;
+      max-width: 9.25rem;
+    }
+
+    .site-nav-list {
+      justify-content: space-evenly;
+      gap: 0.2rem;
     }
 
     .site-nav-trigger {
       min-height: 4rem;
-      padding: 0 0.38rem;
-      font-size: 0.84rem;
+      padding: 0 0.42rem;
+      font-size: 0.86rem;
       gap: 0.18rem;
     }
 
@@ -597,8 +607,63 @@ const itemActive = (item: (typeof nav)[number]) =>
     }
 
     .site-talk {
-      padding: 0.4rem 0.7rem;
+      padding: 0.4rem 0.75rem;
       font-size: 0.84rem;
+    }
+  }
+
+  @media (min-width: 64rem) and (max-width: 71.99rem) {
+    .site-header > .container-page {
+      padding-left: 1.15rem;
+      padding-right: 1.15rem;
+      gap: 0.5rem;
+    }
+
+    .site-logo img {
+      height: 1.75rem;
+      max-width: 8.4rem;
+    }
+
+    .home-search {
+      width: 2.4rem;
+      height: 2.4rem;
+    }
+  }
+
+  @media (min-width: 48rem) and (max-width: 63.99rem) {
+    .site-header > .container-page {
+      padding-left: 0.5rem;
+      padding-right: 0.5rem;
+      gap: 0.35rem;
+    }
+
+    .site-logo img {
+      height: 1.55rem;
+      max-width: 6.85rem;
+    }
+
+    .site-nav-list {
+      justify-content: space-evenly;
+      gap: 0.12rem;
+    }
+
+    .site-nav-trigger {
+      padding: 0 0.22rem;
+      font-size: 0.78rem;
+      gap: 0;
+    }
+
+    .site-nav-trigger :global(svg) {
+      display: none;
+    }
+
+    .home-search {
+      width: 2.1rem;
+      height: 2.1rem;
+    }
+
+    .site-header .site-talk {
+      display: none;
     }
   }
 </style>
@@ -624,7 +689,7 @@ const itemActive = (item: (typeof nav)[number]) =>
   });
 
   const items = [...document.querySelectorAll<HTMLElement>('[data-menu-item]')];
-  const desktopHover = window.matchMedia('(min-width: 64rem) and (hover: hover) and (pointer: fine)');
+  const desktopHover = window.matchMedia('(min-width: 48rem) and (hover: hover) and (pointer: fine)');
   let openItem: HTMLElement | null = null;
   let openedBy: 'hover' | 'click' | null = null;
   let timer: number | undefined;
@@ -713,4 +778,9 @@ const itemActive = (item: (typeof nav)[number]) =>
     }
   });
   window.addEventListener('pageshow', () => setOpen(null));
+  window.matchMedia('(min-width: 48rem)').addEventListener('change', (event) => {
+    if (!event.matches) return;
+    if (dialog?.open) dialog.close();
+    setOpen(null);
+  });
 </script>

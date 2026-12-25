@@ -1,4 +1,5 @@
 ---
+import { getImage } from 'astro:assets';
 import Layout from '../../layouts/Layout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import EquipmentQuoteForm from '../../components/EquipmentQuoteForm.astro';
@@ -6,22 +7,51 @@ import EquipmentQuoteDialog from '../../components/EquipmentQuoteDialog.astro';
 import EquipmentShowcase from '../../components/EquipmentShowcase.astro';
 import { getEquipment, getSite } from '../../lib/content';
 import { breadcrumbSchema } from '../../lib/breadcrumbs';
+import { responsive } from '../../lib/images';
+import heroLab from '../../assets/home/hero-lab.jpg';
 import '../../styles/equipment.css';
 
 const catalogue = await getEquipment();
 if (!catalogue) return Astro.rewrite('/404');
 const site = await getSite();
-const trail = [{ label: 'Equipment', href: '/equipment' }, { label: 'Request a Quote' }];
-const featured = catalogue.instruments.filter((item) => item.featured).slice(0, 6);
 const page = catalogue.page;
+const quoteHeading = page?.quotePageHeading || 'Request a Quote';
+const trail = [{ label: 'Equipment', href: '/equipment' }, { label: quoteHeading }];
+const featured = catalogue.instruments.filter((item) => item.featured).slice(0, 6);
+const heroSource = page?.quoteHeroImage || page?.heroImage || null;
+const heroAlt = page?.quoteHeroImage ? (page.quoteHeroImageAlt || 'Laboratory testing equipment') : (page?.heroImageAlt || 'Laboratory testing equipment');
+const heroSizes = '(min-width: 1024px) 36rem, calc(100vw - 2rem)';
+const cmsHero = heroSource ? await responsive(heroSource, [640, 960, 1280]) : null;
+const fallbackHero = cmsHero ? null : await getImage({
+  src: heroLab,
+  width: 1280,
+  height: Math.round((1280 * heroLab.height) / heroLab.width),
+  widths: [640, 960, 1280],
+  sizes: heroSizes,
+  format: 'webp',
+  quality: 72,
+});
+const heroPhoto = cmsHero
+  ? { src: cmsHero.src, srcset: cmsHero.srcset, width: cmsHero.width, height: cmsHero.height }
+  : { src: fallbackHero!.src, srcset: fallbackHero!.srcSet.attribute, width: fallbackHero!.attributes.width, height: fallbackHero!.attributes.height };
 ---
 
-<Layout title="Request an Equipment Quotation | Instacertify" description="Tell us the instrument you need. We reply with a quotation. Prices are not published." noindex jsonLd={[breadcrumbSchema(site.url, trail, 'equipment/quote')]}>
+<Layout
+  title={page?.quoteSeoTitle || 'Request an Equipment Quotation | Instacertify'}
+  description={page?.quoteSeoDescription || 'Tell us the instrument you need. We reply with a quotation. Prices are not published.'}
+  image={heroSource || undefined}
+  preloadImage={{ src: heroPhoto.src, srcset: heroPhoto.srcset, sizes: heroSizes }}
+  noindex
+  jsonLd={[breadcrumbSchema(site.url, trail, 'equipment/quote')]}
+>
   <section class="eq-hero">
-    <div class="container-page py-10">
-      <Breadcrumbs items={trail} />
-      <h1 class="mt-5">{page?.quotePageHeading || 'Request a Quote'}</h1>
-      <p class="eq-lead">{page?.quotePageCopy || 'Use this form if you know the instrument, or if you only know the application. We will come back with a quotation.'}</p>
+    <div class="container-page eq-hero-grid py-10 sm:py-14">
+      <div>
+        <Breadcrumbs items={trail} />
+        <h1 class="mt-5">{quoteHeading}</h1>
+        <p class="eq-lead">{page?.quotePageCopy || 'Use this form if you know the instrument, or if you only know the application. We will come back with a quotation.'}</p>
+      </div>
+      <img src={heroPhoto.src} srcset={heroPhoto.srcset} sizes={heroSizes} alt={heroAlt} width={heroPhoto.width} height={heroPhoto.height} fetchpriority="high" decoding="async" />
     </div>
   </section>
   <section class="eq-section">
@@ -36,6 +66,8 @@ const page = catalogue.page;
     intro={page?.featuredCopy || 'Selected instruments from the catalogue. Open a page or request a quotation.'}
     items={featured}
     showFeatured
+    viewLabel={page?.viewDetailsButton}
+    quoteLabel={page?.requestQuoteButton}
   />
   <EquipmentQuoteDialog />
 </Layout>

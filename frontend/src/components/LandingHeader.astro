@@ -3,6 +3,7 @@ import { Image } from 'astro:assets';
 import Icon from './Icon.astro';
 import logo from '../assets/brand/logo.png';
 import { atHeight } from '../lib/images';
+import { fillCopy, getPageCopy } from '../lib/content';
 import type { Link, Site } from '../lib/types';
 
 interface Props {
@@ -16,30 +17,32 @@ interface Props {
   showPhone?: boolean;
 }
 
-const { site, quote = true, sections = [], quoteLabel = 'Free quote', menuQuote = 'Get my free quote', showPhone = true } = Astro.props;
+const chrome = (await getPageCopy()).chrome;
+const { site, quote = true, sections = [], quoteLabel = chrome.landingQuote, menuQuote = chrome.landingMenuQuote, showPhone = true } = Astro.props;
 const logoImg = site.logo ? await atHeight(site.logo, 36) : null;
+const logoHome = fillCopy(chrome.logoHome, { name: site.name });
 const linkClass =
-  'group relative inline-flex h-16 items-center px-2.5 text-base font-medium whitespace-nowrap text-slate-700 transition-colors hover:text-brand-700 aria-[current=location]:text-brand-700 xl:px-3';
+  'group relative inline-flex h-16 items-center px-3 text-base font-medium whitespace-nowrap text-slate-700 transition-colors hover:text-brand-700 aria-[current=location]:text-brand-700 xl:px-3.5';
 ---
 
 <header class="sticky top-0 z-40 border-b border-brand-100 bg-white" data-landing-header>
   <div class="container-page flex h-16 items-center justify-between gap-4">
-    <a href="/" class="site-logo shrink-0" aria-label="Instacertify home">
+    <a href="/" class="site-logo shrink-0" aria-label={logoHome}>
       {logoImg ? (
         <img src={logoImg.src} alt={site.name} width={logoImg.width} height={logoImg.height} loading="eager" decoding="async" class="h-8 w-auto max-w-48 object-contain sm:h-9" />
       ) : (
-        <Image src={logo} alt="Instacertify" width={211} height={36} densities={[1, 2]} loading="eager" class="h-8 w-auto sm:h-9" />
+        <Image src={logo} alt={site.name} width={211} height={36} densities={[1, 2]} loading="eager" class="h-8 w-auto sm:h-9" />
       )}
     </a>
 
     {sections.length > 0 && (
-      <nav aria-label="On this page" class="hidden lg:block">
-        <ul class="flex items-center">
+      <nav aria-label="On this page" class="hidden md:block">
+        <ul class="flex items-center gap-1 xl:gap-1.5">
           {sections.map((s) => (
             <li>
               <a href={s.href} class={linkClass} data-section-link>
                 {s.label}
-                <span class="absolute inset-x-2.5 bottom-0 h-0.5 rounded-full bg-brand-700 opacity-0 transition-opacity group-aria-[current=location]:opacity-100 xl:inset-x-3" aria-hidden="true" />
+                <span class="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-brand-700 opacity-0 transition-opacity group-aria-[current=location]:opacity-100 xl:inset-x-3.5" aria-hidden="true" />
               </a>
             </li>
           ))}
@@ -62,21 +65,21 @@ const linkClass =
       {sections.length > 0 && (
         <button
           type="button"
-          class="group inline-flex min-h-11 items-center gap-2 rounded-lg px-2.5 font-semibold text-slate-800 hover:bg-slate-100 lg:hidden"
+          class="group inline-flex min-h-11 items-center gap-2 rounded-lg px-2.5 font-semibold text-slate-800 hover:bg-slate-100 md:hidden"
           aria-expanded="false"
           aria-controls="landing-menu"
           data-landing-menu-toggle
         >
           <Icon name="menu" class="size-6 group-aria-expanded:hidden" />
           <Icon name="x" class="hidden size-6 group-aria-expanded:block" />
-          <span class="sr-only sm:not-sr-only">Menu</span>
+          <span class="sr-only sm:not-sr-only">{chrome.landingMenu}</span>
         </button>
       )}
     </div>
   </div>
 
   {sections.length > 0 && (
-    <div id="landing-menu" class="absolute inset-x-0 top-full hidden border-b border-slate-200 bg-white shadow-lg lg:hidden" data-landing-menu>
+    <div id="landing-menu" class="absolute inset-x-0 top-full hidden border-b border-slate-200 bg-white shadow-lg md:hidden" data-landing-menu>
       <nav aria-label="On this page" class="container-page max-h-[calc(100dvh-4rem)] overflow-y-auto py-2">
         <ul class="divide-y divide-slate-100">
           {sections.map((s) => (
@@ -96,6 +99,49 @@ const linkClass =
     </div>
   )}
 </header>
+
+<style>
+  @media (min-width: 48rem) {
+    [data-landing-header] nav[aria-label='On this page'] {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    [data-landing-header] nav[aria-label='On this page'] ul {
+      width: 100%;
+      justify-content: space-evenly;
+    }
+  }
+
+  @media (min-width: 48rem) and (max-width: 63.99rem) {
+    [data-landing-header] > .container-page {
+      gap: 0.4rem;
+      padding-left: 0.55rem;
+      padding-right: 0.55rem;
+    }
+
+    [data-landing-header] .site-logo img {
+      height: 1.55rem;
+      max-width: 6.9rem;
+    }
+
+    [data-landing-header] nav[aria-label='On this page'] ul {
+      gap: 0.05rem;
+    }
+
+    [data-landing-header] nav[aria-label='On this page'] a {
+      padding-left: 0.38rem;
+      padding-right: 0.38rem;
+      font-size: 0.8rem;
+    }
+
+    [data-landing-header] .btn {
+      min-height: 2.35rem;
+      padding: 0.35rem 0.65rem;
+      font-size: 0.8rem;
+    }
+  }
+</style>
 
 <script>
   const header = document.querySelector<HTMLElement>('[data-landing-header]');
@@ -120,7 +166,7 @@ const linkClass =
     document.addEventListener('pointerdown', (e) => {
       if (!header.contains(e.target as Node)) setOpen(false);
     });
-    matchMedia('(min-width: 64rem)').addEventListener('change', () => setOpen(false));
+    matchMedia('(min-width: 48rem)').addEventListener('change', () => setOpen(false));
   }
 
   /* Marks the menu link of the section being read. */

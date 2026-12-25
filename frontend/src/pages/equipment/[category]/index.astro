@@ -9,6 +9,7 @@ import EquipmentShowcase from '../../../components/EquipmentShowcase.astro';
 import { getEquipment, getEquipmentCategory, getSite } from '../../../lib/content';
 import { breadcrumbSchema } from '../../../lib/breadcrumbs';
 import { responsive } from '../../../lib/images';
+import { withName } from '../../../lib/equipment-copy';
 import heroLab from '../../../assets/home/hero-lab.jpg';
 import '../../../styles/equipment.css';
 
@@ -35,8 +36,10 @@ const ranges = unique(instruments.map((item) => item.measurementRange));
 const standards = unique(instruments.flatMap((item) => item.standards ?? []));
 const availability = unique(instruments.map((item) => item.availability));
 const subcategories = unique(instruments.map((item) => item.subcategory));
-const heroSource = category.image || instruments.find((item) => item.image)?.image || null;
-const heroAlt = category.imageAlt || category.name;
+const page = catalogue.page;
+const heroSource = category.image || page?.heroImage || instruments.find((item) => item.image)?.image || null;
+const heroAlt = category.image ? (category.imageAlt || category.name) : (page?.heroImageAlt || category.imageAlt || category.name);
+const categoryHeading = category.heading || category.name;
 const heroSizes = '(min-width: 1024px) 36rem, calc(100vw - 2rem)';
 const fallbackHero = heroSource ? null : await getImage({
   src: heroLab,
@@ -54,7 +57,6 @@ const heroPhoto = heroSource
     : null;
 const instrumentPhotos = await Promise.all(instruments.map((item) => responsive(item.image, [320, 480, 640])));
 const otherCategoryPhotos = await Promise.all(otherCategories.map((item) => responsive(item.image, [320, 480, 640])));
-const page = catalogue.page;
 const industries = catalogue.industries?.length ? catalogue.industries : ['Electronics', 'Automotive', 'Construction', 'Chemicals', 'Plastics and Polymers', 'Manufacturing', 'Research and Development', 'Testing Laboratories', 'Electrical Equipment', 'Consumer Products'];
 const reasons = page?.why?.length ? page.why : [
   { title: 'Global Manufacturer Network', text: 'We identify suitable instruments through domestic and international supplier networks.' },
@@ -77,7 +79,7 @@ const calibrations = unique(instruments.map((item) => item.calibrationStatus));
     ...(instruments.length ? [{
       '@context': 'https://schema.org',
       '@type': 'ItemList',
-      name: `${category.name} instruments`,
+      name: withName(page?.categoryInstrumentsHeading, '{name} instruments', category.name),
       itemListElement: instruments.map((item, i) => ({
         '@type': 'ListItem',
         position: i + 1,
@@ -92,11 +94,11 @@ const calibrations = unique(instruments.map((item) => item.calibrationStatus));
       <div>
         <Breadcrumbs items={trail} />
         <p class="eq-kicker">{page?.kicker || 'Instacertify Equipment'}</p>
-        <h1>{category.name}</h1>
+        <h1>{categoryHeading}</h1>
         <p class="eq-lead">{category.intro || category.summary}</p>
         <div class="eq-actions">
-          <a class="btn-primary" href="#instruments">Explore Instruments</a>
-          <button type="button" class="btn-ghost" data-eq-quote>Request a Quote</button>
+          <a class="btn-primary" href="#instruments">{page?.exploreButton || 'Explore Instruments'}</a>
+          <button type="button" class="btn-ghost" data-eq-quote>{page?.heroQuoteButton || 'Request a Quote'}</button>
         </div>
       </div>
       {heroPhoto ? <img src={heroPhoto.src} srcset={heroPhoto.srcset} sizes={heroSizes} width={heroPhoto.width} height={heroPhoto.height} alt={heroAlt} fetchpriority="high" decoding="async" /> : <img src={heroLab.src} alt={heroAlt} width={heroLab.width} height={heroLab.height} fetchpriority="high" decoding="async" />}
@@ -106,25 +108,27 @@ const calibrations = unique(instruments.map((item) => item.calibrationStatus));
   <section class="eq-section">
     <div class="container-page">
       <h2>{page?.searchHeading || 'Search instruments'}</h2>
-      <p class="eq-copy">Search by instrument name, brand, model number or application in {category.name}.</p>
+      <p class="eq-copy">{withName(page?.categorySearchCopy, 'Search by instrument name, brand, model number or application in {name}.', category.name)}</p>
       <form class="eq-search" data-eq-category-search>
         <input type="search" name="q" placeholder={`Search ${category.name}`} data-eq-filter="q" />
-        <button class="btn-primary" type="submit">Search</button>
+        <button class="btn-primary" type="submit">{page?.searchButton || 'Search'}</button>
       </form>
     </div>
   </section>
 
   <EquipmentShowcase
-    heading="Featured instruments"
-    intro={`Featured instruments in ${category.name}. Request a quotation for pricing.`}
+    heading={page?.categoryFeaturedHeading || 'Featured instruments'}
+    intro={withName(page?.categoryFeaturedCopy, 'Featured instruments in {name}. Request a quotation for pricing.', category.name)}
     items={featured}
     showFeatured
+    viewLabel={page?.viewDetailsButton}
+    quoteLabel={page?.requestQuoteButton}
   />
 
   <section class="eq-section" id="instruments">
     <div class="container-page">
-      <h2>{category.name} instruments</h2>
-      <p class="eq-copy">Published instruments in this category. Pricing is provided on request.</p>
+      <h2>{withName(page?.categoryInstrumentsHeading, '{name} instruments', category.name)}</h2>
+      <p class="eq-copy">{page?.categoryInstrumentsCopy || 'Published instruments in this category. Pricing is provided on request.'}</p>
     </div>
     <div class="container-page" style="margin-top:1.5rem;">
       <p class="eq-copy" data-eq-count>{instruments.length} instrument{instruments.length === 1 ? '' : 's'}</p>
@@ -133,7 +137,7 @@ const calibrations = unique(instruments.map((item) => item.calibrationStatus));
       ) : (
     <div class="eq-layout">
       <aside class="eq-filters">
-        <strong>Filter</strong>
+        <strong>{page?.filterHeading || 'Filter'}</strong>
         {brands.length > 0 && (
           <label>Brand
             <select data-eq-filter="brand"><option value="">All brands</option>{brands.map((brand) => <option>{brand}</option>)}</select>
@@ -217,10 +221,10 @@ const calibrations = unique(instruments.map((item) => item.calibrationStatus));
                   {item.specifications?.length > 0 && (
                     <ul class="eq-specs">{item.specifications.slice(0, 3).map((spec) => <li>{spec.parameter}: {spec.value}</li>)}</ul>
                   )}
-                  <p class="eq-note">Request Pricing</p>
+                  <p class="eq-note">{page?.requestPricingLabel || 'Request Pricing'}</p>
                 </div>
                 <div class="eq-card-actions">
-                  <a class="btn-ghost" href={item.url}>View Details</a>
+                  <a class="btn-ghost" href={item.url}>{page?.viewDetailsButton || 'View Details'}</a>
                   <button
                     type="button"
                     class="btn-primary"
@@ -229,7 +233,7 @@ const calibrations = unique(instruments.map((item) => item.calibrationStatus));
                     data-model={item.modelNumber ?? ''}
                     data-category={item.category?.slug ?? ''}
                     data-instrument={item.slug}
-                  >Request Quote</button>
+                  >{page?.requestQuoteButton || 'Request Quote'}</button>
                 </div>
               </article>
             ))}
@@ -243,8 +247,8 @@ const calibrations = unique(instruments.map((item) => item.calibrationStatus));
 
   <section class="eq-section" id="categories">
     <div class="container-page">
-      <h2>Browse by category</h2>
-      <p class="eq-copy">All categories are listed here. Open a category to see published instruments and request pricing.</p>
+      <h2>{page?.categoriesHeading || 'Browse by category'}</h2>
+      <p class="eq-copy">{page?.categoriesCopy || 'All categories are listed here. Open a category to see published instruments and request pricing.'}</p>
       <div class="eq-grid cats">
         {otherCategories.map((item, index) => (
           <a class="eq-card" href={item.url}>

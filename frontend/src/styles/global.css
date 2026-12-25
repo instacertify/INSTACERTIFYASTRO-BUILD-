@@ -44,6 +44,8 @@
 @custom-variant tall (@media (width >= 64rem) and (height >= 50rem));
 
 @theme {
+  /* Phone layout starts below 48rem. Header chrome uses md; page columns use lg from 64rem. */
+  --breakpoint-lg: 64rem;
   --font-sans: "Inter Variable", "Inter Fallback", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
   --color-brand-50: #eef4f6;
@@ -82,12 +84,14 @@
 
 @layer base {
   html {
+    /* 14% smaller type, boxes and spacing so pages do not look enlarged. */
+    zoom: 0.86;
     -webkit-tap-highlight-color: transparent;
     scrollbar-gutter: stable;
     scroll-behavior: smooth;
     scroll-padding-top: 5rem;
     scroll-padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
-    @media (width >= 64rem) {
+    @media (width >= 48rem) {
       scroll-padding-bottom: 0;
     }
   }
@@ -107,6 +111,14 @@
     color: var(--color-body);
     font-feature-settings: "cv11", "ss01";
     overflow-wrap: break-word;
+  }
+
+  img, video, iframe {
+    max-width: 100%;
+  }
+
+  main, .container-page, .prose-body {
+    min-width: 0;
   }
 
   /* Long unbreakable runs in titles and file names ("Laptop/Notebook/Tablets") would otherwise set the
@@ -248,49 +260,73 @@
   }
 }
 
-/* Clean page hero, matching the homepage white field and ivory bands. */
+/* Light blue hero wash on every page. Site settings → Branding can change the colour. */
 @utility page-hero {
-  background: #fff;
+  background: var(--hero-color, #d7ebf4);
 }
 
 /* Hero titles, leads and search fields use the page width instead of a short measure. */
-.page-hero :is(h1, .page-title, .page-lead, .max-w-xl, .max-w-2xl, .max-w-3xl) {
+:is(.page-hero, .contact-top, .eq-hero, .lp-angle-end, main > section.relative.isolate) :is(h1, .page-title, .page-lead, .eq-lead, .contact-lead, .max-w-xl, .max-w-2xl, .max-w-3xl, .max-w-4xl):not(.container-page) {
   max-width: none;
 }
 
+:is(.page-hero, .contact-top, .eq-hero, .lp-angle-end, main > section.relative.isolate) :is(h1, .page-title) {
+  text-wrap: pretty;
+}
+
+/* Photo heroes keep copy on the readable side of the image, still wider than a short measure. */
+@media (width >= 64rem) {
+  main > section.hero-photo > .container-page > :is(h1, .page-title, .page-lead) {
+    max-width: min(100%, 72rem);
+  }
+}
+
+/* Centred error and thank-you heroes keep a short measure. */
+.page-hero .text-center :is(.page-lead, .max-w-md) {
+  max-width: 28rem;
+}
+.page-hero .text-center .max-w-xl {
+  max-width: 36rem;
+}
+
 /* Site-wide light watermark behind heroes, uploaded under Site settings → Branding. */
-.has-hero-watermark :is(.page-hero, .ref-hero, .contact-hero, .lp-angle-end, main section.relative.isolate.overflow-hidden) {
+:is(.page-hero, .ref-hero, .contact-top, .contact-hero, .eq-hero, .lp-angle-end, main section.relative.isolate.overflow-hidden) {
+  background-color: var(--hero-color, #d7ebf4);
+}
+
+.has-hero-watermark :is(.page-hero, .ref-hero, .contact-top, .contact-hero, .eq-hero, .lp-angle-end, main section.relative.isolate.overflow-hidden) {
   position: relative;
   isolation: isolate;
   overflow: hidden;
 }
 
-.has-hero-watermark :is(.page-hero, .ref-hero, .contact-hero, .lp-angle-end, main section.relative.isolate.overflow-hidden)::before,
-.has-hero-watermark :is(.page-hero, .ref-hero, .contact-hero, .lp-angle-end, main section.relative.isolate.overflow-hidden)::after {
+.hero-watermark {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.hero-watermark img,
+.hero-watermark video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.16;
+  filter: grayscale(0.2) sepia(0.25) hue-rotate(var(--hero-watermark-shift, 160deg)) saturate(1.2);
+}
+
+.hero-watermark::after {
   content: "";
   position: absolute;
   inset: 0;
-  z-index: 0;
-  pointer-events: none;
-}
-
-.has-hero-watermark :is(.page-hero, .ref-hero, .contact-hero, .lp-angle-end, main section.relative.isolate.overflow-hidden)::before {
-  background-image: var(--hero-watermark-image);
-  background-position: center;
-  background-repeat: no-repeat;
-  background-size: cover;
-  opacity: 0.14;
-  filter: grayscale(0.25) sepia(0.35) hue-rotate(var(--hero-watermark-shift, 160deg)) saturate(1.35);
-}
-
-.has-hero-watermark :is(.page-hero, .ref-hero, .contact-hero, .lp-angle-end, main section.relative.isolate.overflow-hidden)::after {
-  background: color-mix(in srgb, var(--hero-watermark-hue, #075477) 16%, transparent);
+  background: color-mix(in srgb, var(--hero-watermark-hue, #075477) 14%, transparent);
   mix-blend-mode: multiply;
 }
 
-.has-hero-watermark :is(.page-hero, .ref-hero, .contact-hero, .lp-angle-end, main section.relative.isolate.overflow-hidden) > * {
-  position: relative;
-  z-index: 1;
+.has-hero-watermark :is(.page-hero, .ref-hero, .contact-top, .contact-hero, .eq-hero, .lp-angle-end, main section.relative.isolate.overflow-hidden) > .hero-watermark {
+  z-index: -1;
 }
 
 @utility section {
@@ -367,6 +403,20 @@
 }
 @utility label {
   @apply mb-1.5 block text-sm font-medium text-slate-800;
+}
+
+/* Lead popup: keep the form inside the dialog without an inner scrollbar on common screens. */
+#lead-dialog .field {
+  min-height: 2.35rem;
+  padding-inline: 0.7rem;
+  font-size: 0.875rem;
+}
+#lead-dialog .label {
+  margin-bottom: 0.2rem;
+  font-size: 0.75rem;
+}
+#lead-dialog [data-form-success] {
+  padding-block: 1.25rem;
 }
 
 /* One section of a long page (service pages): a plain panel, never nested inside another card. */
@@ -450,7 +500,7 @@
     @apply -mt-3 mb-6 text-center text-sm text-slate-600;
   }
   & :where(table) {
-    @apply my-6 block w-full overflow-x-auto rounded-xl border border-slate-200 text-left text-sm md:table;
+    @apply my-6 block w-full overflow-x-auto rounded-xl border border-slate-200 text-left text-sm lg:table;
   }
   & :where(th) {
     @apply bg-slate-50 px-4 py-3 font-semibold text-slate-900;
@@ -529,7 +579,7 @@
 }
 
 /* Article pages: keep the enquiry form beside the opening, then use the full width under it. */
-@media (width >= 64rem) {
+@media (width >= 48rem) {
   .article-flow .prose-body {
     display: contents;
   }

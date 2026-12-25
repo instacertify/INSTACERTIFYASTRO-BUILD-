@@ -4,7 +4,7 @@ import Breadcrumbs from './Breadcrumbs.astro';
 import Icon from './Icon.astro';
 import SearchBox from './SearchBox.astro';
 import CtaBand from './CtaBand.astro';
-import { getPageCopy, getSite, getStandardCategories } from '../lib/content';
+import { fillCopy, getPageCopy, getSite, getStandardCategories } from '../lib/content';
 import { fixHeadings } from '../lib/outline';
 import { sanitizeHtml } from '../lib/sanitize';
 import { breadcrumbSchema } from '../lib/breadcrumbs';
@@ -19,9 +19,10 @@ interface Props {
 
 const [categories, site, copy] = await Promise.all([getStandardCategories(), getSite(), getPageCopy()]);
 const current = Astro.props.category ? categories.find((c) => c.slug === Astro.props.category) ?? null : null;
+const words = copy.standards;
 const trail = current
-  ? [{ label: 'Resources', href: '/resources' }, { label: 'Standards library', href: '/resources/standards' }, { label: current.title }]
-  : [{ label: 'Resources', href: '/resources' }, { label: 'Standards library' }];
+  ? [{ label: 'Resources', href: '/resources' }, { label: words.heading, href: '/resources/standards' }, { label: current.title }]
+  : [{ label: 'Resources', href: '/resources' }, { label: words.heading }];
 const path = current ? current.url.slice(1) : 'resources/standards';
 const title = current ? (current.seo?.title ?? `${current.title} | Instacertify`) : copy.standards.seoTitle;
 const intro = copy.standards.intro;
@@ -94,7 +95,7 @@ const figures = [
         {!current && (
           <div class="relative mt-6 max-w-2xl">
             <SearchBox id="std-global" label="Search all standards" placeholder={copy.standards.searchPlaceholder} stdGlobal />
-            <ul id="std-global-results" class="absolute inset-x-0 top-full z-20 mt-2 max-h-[28rem] divide-y divide-slate-100 overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-lg empty:hidden" data-std-results role="listbox" aria-label="Matching standards"></ul>
+            <ul id="std-global-results" class="absolute inset-x-0 top-full z-20 mt-2 max-h-[28rem] divide-y divide-slate-100 overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-lg empty:hidden" data-std-results data-more={words.moreResults} data-empty={words.noProduct} data-ask={words.askTeam} data-tail={words.askTeamShort} data-live={words.searchLive} data-none={words.searchEmpty} role="listbox" aria-label="Matching standards"></ul>
             <p class="sr-only" aria-live="polite" data-std-status></p>
           </div>
         )}
@@ -117,9 +118,9 @@ const figures = [
         <aside class="hidden lg:block lg:self-start tall:sticky tall:top-24">
           {sectors.length > 1 && (
             <nav aria-label="Filter by sector">
-              <p class="text-sm font-semibold text-slate-900">Sectors</p>
+              <p class="text-sm font-semibold text-slate-900">{words.sectors}</p>
               <ul class="mt-3 max-h-[calc(100vh-22rem)] space-y-0.5 overflow-y-auto border-l border-slate-200 text-sm">
-                <li><button type="button" class="-ml-px flex w-full items-center justify-between gap-2 border-l-2 border-transparent py-1.5 pr-1 pl-3 text-left text-slate-600 hover:text-brand-700 aria-pressed:border-brand-700 aria-pressed:font-semibold aria-pressed:text-brand-700" aria-pressed="true" data-std-sector-btn="">All sectors <span class="text-xs text-slate-500">{n(current.standards.length)}</span></button></li>
+                <li><button type="button" class="-ml-px flex w-full items-center justify-between gap-2 border-l-2 border-transparent py-1.5 pr-1 pl-3 text-left text-slate-600 hover:text-brand-700 aria-pressed:border-brand-700 aria-pressed:font-semibold aria-pressed:text-brand-700" aria-pressed="true" data-std-sector-btn="">{words.allSectors} <span class="text-xs text-slate-500">{n(current.standards.length)}</span></button></li>
                 {sectors.map((s) => (
                   <li><button type="button" class="-ml-px flex w-full items-center justify-between gap-2 border-l-2 border-transparent py-1.5 pr-1 pl-3 text-left text-slate-600 hover:text-brand-700 aria-pressed:border-brand-700 aria-pressed:font-semibold aria-pressed:text-brand-700" aria-pressed="false" data-std-sector-btn={s}>{s} <span class="text-xs text-slate-500">{n(sectorCounts.get(s)!)}</span></button></li>
                 ))}
@@ -127,13 +128,13 @@ const figures = [
             </nav>
           )}
           {otherSections.length > 0 && (
-            <nav aria-label="Other sections" class:list={[sectors.length > 1 && 'mt-8']}>
-              <p class="text-sm font-semibold text-slate-900">Other sections</p>
+            <nav aria-label={words.otherSections} class:list={[sectors.length > 1 && 'mt-8']}>
+              <p class="text-sm font-semibold text-slate-900">{words.otherSections}</p>
               <ul class="mt-2 divide-y divide-slate-100 border-y border-slate-100 text-sm">
                 {otherSections.map((c) => (
                   <li><a href={c.url} class="flex items-center justify-between gap-2 py-2 text-slate-700 hover:text-brand-700">{c.title} <span class="text-xs text-slate-500">{n(c.standards.length)}</span></a></li>
                 ))}
-                <li><a href="/resources/standards" class="flex items-center gap-1.5 py-2 font-semibold text-brand-700 hover:underline">All standards <Icon name="arrow-right" class="size-4" /></a></li>
+                <li><a href="/resources/standards" class="flex items-center gap-1.5 py-2 font-semibold text-brand-700 hover:underline">{words.allStandards} <Icon name="arrow-right" class="size-4" /></a></li>
               </ul>
             </nav>
           )}
@@ -143,12 +144,12 @@ const figures = [
       <div class="min-w-0">
         <div class="space-y-3 rounded-2xl border border-slate-200 bg-white p-3 sm:p-4">
           <div class="flex flex-col gap-3 sm:flex-row">
-            <SearchBox id="std-search" label={`Search ${current.title}`} placeholder="Search by product, IS number or HSN" class="min-w-0 flex-1" stdSearch />
+            <SearchBox id="std-search" label={`Search ${current.title}`} placeholder={words.categorySearch} class="min-w-0 flex-1" stdSearch />
             {sectors.length > 1 && (
               <div class="sm:w-64 lg:hidden">
                 <label for="std-sector" class="sr-only">Sector</label>
                 <select id="std-sector" class="field" data-std-sector>
-                  <option value="">All sectors</option>
+                  <option value="">{words.allSectors}</option>
                   {sectors.map((s) => <option value={s}>{s} ({n(sectorCounts.get(s)!)})</option>)}
                 </select>
               </div>
@@ -165,11 +166,11 @@ const figures = [
             </div>
           )}
         </div>
-        <p class="mt-4 text-sm text-slate-500" aria-live="polite" data-std-count>{n(current.standards.length)} products</p>
+        <p class="mt-4 text-sm text-slate-500" aria-live="polite" data-std-count>{fillCopy(words.productsCount, { count: n(current.standards.length) })}</p>
 
         <div class="mt-3 overflow-hidden rounded-2xl border border-slate-200 bg-white">
           <div class={`hidden gap-4 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-900 md:grid ${headCols}`} aria-hidden="true">
-            <span>Product</span><span>Status</span>{showFees && <span>{feeLabel}</span>}{showTesting && <span>Testing from</span>}
+            <span>{words.product}</span><span>{words.status}</span>{showFees && <span>{feeLabel}</span>}{showTesting && <span>{words.testingFrom}</span>}
           </div>
           {/* Row styles live on the list, not on each of the (up to 1,000+) rows, to keep the page light. */}
           <ul class={`divide-y divide-slate-100 text-sm [&_a]:tap [&_a]:font-medium [&_a]:text-slate-900 [&_a:hover]:text-brand-700 [&_a:hover]:underline [&_small]:text-xs [&_small]:text-slate-500 [&>li]:grid [&>li]:gap-x-4 [&>li]:gap-y-1.5 [&>li]:px-4 [&>li]:py-3 [&>li]:[contain-intrinsic-size:auto_4.5rem] [&>li]:[content-visibility:auto] [&>li:hover]:bg-brand-50/40 [&>li>span:first-child]:min-w-0 [&>li>span:first-child>small]:mt-0.5 [&>li>span:first-child>small]:block [&>li>span:nth-child(2)]:flex [&>li>span:nth-child(2)]:flex-wrap [&>li>span:nth-child(2)]:items-center [&>li>span:nth-child(2)]:gap-x-2 [&>li>span:nth-child(2)]:gap-y-1 md:[&>li>span:nth-child(2)]:block md:[&>li>span:nth-child(2)>small]:mt-1 md:[&>li>span:nth-child(2)>small]:block md:[&>li>span:nth-child(n+3)]:whitespace-nowrap md:[&>li>span:nth-child(n+3)>small]:sr-only max-md:[&>li>span[data-empty]]:hidden ${rowCols}`}>
@@ -188,28 +189,28 @@ const figures = [
                     {when && <small>{when}</small>}
                   </span>
                   {showFees && <span data-empty={fee ? undefined : ''}><small>{feeLabel}: </small>{fee ?? '—'}</span>}
-                  {showTesting && <span data-empty={s.testMin ? undefined : ''}><small>Testing from: </small>{s.testMin ? rupees(s.testMin) : '—'}</span>}
+                  {showTesting && <span data-empty={s.testMin ? undefined : ''}><small>{words.testingFrom}: </small>{s.testMin ? rupees(s.testMin) : '—'}</span>}
                 </li>
               );
             })}
           </ul>
         </div>
-        <p data-std-empty hidden class="mt-6 text-center text-slate-500">No product found. <a href="/contact" class="font-semibold text-brand-700">Ask our team</a> and we will tell you which standard applies, within one day.</p>
+        <p data-std-empty hidden class="mt-6 text-center text-slate-500">{words.noProduct} <a href="/contact" class="font-semibold text-brand-700">{words.askTeam}</a> {words.askTeamTail}</p>
 
         {(showFees || showTesting) && (
           <p class="mt-4 max-w-2xl text-sm leading-relaxed text-slate-500">
             {scheme === 'crs'
-              ? 'BIS fee: the fee for each application, from micro to large firms.'
-              : `Minimum marking fee per year, from micro to large firms. Other BIS charges for every ISI mark product: application charge ${rupees(ISI_OTHER_CHARGES.application)}, licence fee ${rupees(ISI_OTHER_CHARGES.licence)} and audit charges ${rupees(ISI_OTHER_CHARGES.audit)}. Foreign manufacturers get a detailed quote.`}
-            {showTesting && ' Testing from: the lowest lab price we found.'} All prices are a guide only and do not include GST.
+              ? words.feeNoteCrs
+              : fillCopy(words.feeNoteIsi, { application: rupees(ISI_OTHER_CHARGES.application), licence: rupees(ISI_OTHER_CHARGES.licence), audit: rupees(ISI_OTHER_CHARGES.audit) })}
+            {showTesting && ` ${words.testingFromNote}`} {words.pricesGuide}
           </p>
         )}
 
         {sameGroup.length > 0 && (
           <nav aria-label="Related sections" class="mt-10 flex flex-wrap items-center gap-2 text-sm lg:hidden">
-            <span class="text-slate-500">Also see:</span>
+            <span class="text-slate-500">{words.alsoSee}</span>
             {sameGroup.map((c) => <a href={c.url} class="chip">{c.title} <span class="text-slate-500">{n(c.standards.length)}</span></a>)}
-            <a href="/resources/standards" class="chip">All standards</a>
+            <a href="/resources/standards" class="chip">{words.allStandards}</a>
           </nav>
         )}
       </div>
@@ -218,7 +219,7 @@ const figures = [
     <div class="surface-tint">
     <div class="container-page space-y-14 py-10 sm:py-14">
       <section aria-labelledby="groups-h">
-        <h2 id="groups-h" class="page-h2 section-title">Choose a type</h2>
+        <h2 id="groups-h" class="page-h2 section-title">{words.chooseType}</h2>
         <div class="mt-6 grid gap-5 md:grid-cols-2">
           {groups.map((g) => (
             <article class="card flex flex-col p-5 sm:p-6">
@@ -235,8 +236,8 @@ const figures = [
                       <span class="min-w-0">
                         <span class="block font-semibold text-slate-900 group-hover:text-brand-700">{c.title}</span>
                         <span class="mt-0.5 block text-sm text-slate-500">
-                          {n(c.standards.length)} products
-                          {comingSoon(c.standards) > 0 && <span class="text-amber-700"> · {comingSoon(c.standards)} coming soon</span>}
+                          {fillCopy(words.productsCount, { count: n(c.standards.length) })}
+                          {comingSoon(c.standards) > 0 && <span class="text-amber-700"> · {fillCopy(words.comingSoon, { count: comingSoon(c.standards) })}</span>}
                         </span>
                       </span>
                       <Icon name="arrow-right" class="size-4 shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-brand-700 motion-reduce:transition-none" />
@@ -251,8 +252,8 @@ const figures = [
 
       {timeline.length > 0 && (
         <section aria-labelledby="timeline-h">
-          <h2 id="timeline-h" class="page-h2 section-title">New and upcoming rules</h2>
-          <p class="mt-1 text-slate-600">Products that became mandatory in the last six months, or will soon.</p>
+          <h2 id="timeline-h" class="page-h2 section-title">{words.upcomingRules}</h2>
+          <p class="mt-1 text-slate-600">{words.upcomingRulesIntro}</p>
           <ul class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {timeline.map((s) => (
               <li>
@@ -389,22 +390,22 @@ const figures = [
     if (hits.length > 20) {
       const more = document.createElement('li');
       more.className = 'px-4 py-2 text-xs text-slate-500';
-      more.textContent = `${hits.length - 20} more. Type more words to narrow the list.`;
+      more.textContent = (results.dataset.more ?? '{count} more. Type more words to narrow the list.').replaceAll('{count}', String(hits.length - 20));
       nodes.push(more);
     }
     if (!hits.length) {
       const empty = document.createElement('li');
       empty.className = 'px-4 py-3 text-sm text-slate-500';
-      empty.append('No product found. ');
+      empty.append(`${results.dataset.empty ?? 'No product found.'} `);
       const ask = document.createElement('a');
       ask.href = '/contact';
       ask.className = 'font-semibold text-brand-700';
-      ask.textContent = 'Ask our team';
-      empty.append(ask, ' and we will tell you which standard applies.');
+      ask.textContent = results.dataset.ask ?? 'Ask our team';
+      empty.append(ask, ` ${results.dataset.tail ?? 'and we will tell you which standard applies.'}`);
       nodes.push(empty);
     }
     results.replaceChildren(...nodes);
-    if (live) live.textContent = hits.length ? `${hits.length} standards. Use the arrow keys to browse.` : 'No standards found.';
+    if (live) live.textContent = hits.length ? (results.dataset.live ?? '{count} standards. Use the arrow keys to browse.').replaceAll('{count}', String(hits.length)) : (results.dataset.none ?? 'No standards found.');
   };
 
   global?.addEventListener('focus', () => {

@@ -102,10 +102,16 @@ class HomePage
     {
         $saved = Setting::get('home');
         if (is_array($saved) && array_key_exists('copy', $saved) && is_array($saved['copy'])) {
-            return true;
+            return ! self::copyMatchesDefaults($saved['copy']);
         }
 
         return ! self::copyMatchesDefaults(is_array($home['copy'] ?? null) ? $home['copy'] : []);
+    }
+
+    /** @return list<string> */
+    public static function copyVisibilityKeys(): array
+    {
+        return ['stripVisible', 'expertiseVisible', 'tickerVisible', 'reachVisible', 'ctaVisible', 'heroSecondaryVisible', 'heroImageVisible'];
     }
 
     /**
@@ -139,7 +145,7 @@ class HomePage
             return true;
         }
         foreach ($copy as $key => $value) {
-            if (in_array($key, ['id', 'path'], true) && ($value === null || $value === '')) {
+            if (in_array($key, ['id', 'path', ...self::copyVisibilityKeys()], true)) {
                 continue;
             }
             if (! array_key_exists($key, $defaults)) {

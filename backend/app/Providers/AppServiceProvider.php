@@ -34,7 +34,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         // Matches the Team & roles form, so a reset or a password change cannot set a weaker password.
-        Password::defaults(fn () => Password::min(12));
+        Password::defaults(fn () => Password::min(12)->letters()->numbers());
 
         RateLimiter::for('leads', fn (Request $request) => [
             Limit::perMinute(5)->by($request->ip()),

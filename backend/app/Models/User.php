@@ -55,6 +55,11 @@ class User extends Authenticatable implements FilamentUser
         return $this->role === 'admin';
     }
 
+    public function isLastAdmin(): bool
+    {
+        return $this->isAdmin() && static::query()->where('role', 'admin')->count() === 1;
+    }
+
     public function canManageContent(): bool
     {
         return in_array($this->role, ['admin', 'editor'], true);

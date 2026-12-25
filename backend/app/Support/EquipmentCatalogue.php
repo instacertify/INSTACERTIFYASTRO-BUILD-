@@ -4,19 +4,27 @@ namespace App\Support;
 
 use App\Models\EquipmentInstrument;
 use App\Models\Setting;
+use App\Support\Images;
 
 class EquipmentCatalogue
+
 {
     public const PAGE_DEFAULTS = [
         'kicker' => 'Instacertify Equipment',
         'heading' => 'Precision Testing. Reliable Instruments.',
         'lead' => 'Explore a comprehensive range of testing, measurement and laboratory instruments sourced from trusted manufacturers worldwide.',
+        'heroImage' => null,
+        'heroImageAlt' => 'Laboratory testing equipment',
+        'exploreButton' => 'Explore Instruments',
+        'heroQuoteButton' => 'Request a Quote',
         'searchHeading' => 'Search instruments',
         'searchCopy' => 'Search by instrument name, category, brand, model number or application.',
+        'searchButton' => 'Search',
         'featuredHeading' => 'Featured instruments',
         'featuredCopy' => 'Selected instruments from the catalogue. Request a quotation for pricing.',
         'categoriesHeading' => 'Browse by category',
         'categoriesCopy' => 'All categories are listed here. Open a category to see published instruments and request pricing.',
+        'brandsHeading' => 'Brands',
         'industriesHeading' => 'Industries we serve',
         'partnerHeading' => 'Your Global Partner for Testing Instruments',
         'partnerCopy' => 'Instacertify helps customers identify and source suitable testing instruments through domestic and international supplier networks. Instruments may be imported, shipped directly or dropshipped wherever feasible. This catalogue is for quotation, not online checkout.',
@@ -25,6 +33,33 @@ class EquipmentCatalogue
         'quoteCopy' => 'Submit your requirement and we will prepare a quotation. Public prices are not shown.',
         'quotePageHeading' => 'Request a Quote',
         'quotePageCopy' => 'Use this form if you know the instrument, or if you only know the application. We will come back with a quotation.',
+        'quoteHeroImage' => null,
+        'quoteHeroImageAlt' => 'Laboratory testing equipment',
+        'quoteSeoTitle' => 'Request an Equipment Quotation | Instacertify',
+        'quoteSeoDescription' => 'Tell us the instrument you need. We reply with a quotation. Prices are not published.',
+        'categorySearchCopy' => 'Search by instrument name, brand, model number or application in {name}.',
+        'categoryFeaturedHeading' => 'Featured instruments',
+        'categoryFeaturedCopy' => 'Featured instruments in {name}. Request a quotation for pricing.',
+        'categoryInstrumentsHeading' => '{name} instruments',
+        'categoryInstrumentsCopy' => 'Published instruments in this category. Pricing is provided on request.',
+        'filterHeading' => 'Filter',
+        'requestPricingLabel' => 'Request Pricing',
+        'viewDetailsButton' => 'View Details',
+        'requestQuoteButton' => 'Request Quote',
+        'instrumentDescriptionHeading' => 'Product description',
+        'instrumentFeaturesHeading' => 'Key features',
+        'instrumentCalibrationHeading' => 'Calibration',
+        'instrumentSpecsHeading' => 'Technical specifications',
+        'instrumentIndustriesHeading' => 'Industries',
+        'instrumentApplicationsHeading' => 'Applications',
+        'instrumentStandardsHeading' => 'Applicable standards',
+        'instrumentDownloadsHeading' => 'Downloads',
+        'instrumentRelatedHeading' => 'Related instruments',
+        'instrumentRelatedCopy' => 'Other instruments that may suit a similar application.',
+        'instrumentFeaturedHeading' => 'Featured instruments',
+        'instrumentFeaturedCopy' => 'Other featured instruments from the catalogue.',
+        'instrumentQuoteButton' => 'Request a Quote',
+        'instrumentAskButton' => 'Ask a Technical Question',
         'missingTitle' => 'Seems like we missed what you require.',
         'missingCopy' => 'Tell us about your equipment requirement. Our team will ensure the availability.',
         'missingButton' => 'Tell us your requirement',
@@ -99,6 +134,10 @@ class EquipmentCatalogue
         $stored = self::stored()['page'] ?? [];
         $page = [...self::PAGE_DEFAULTS];
         foreach (self::PAGE_DEFAULTS as $key => $default) {
+            if (in_array($key, ['heroImage', 'quoteHeroImage'], true)) {
+                $page[$key] = self::storedImage($stored[$key] ?? null);
+                continue;
+            }
             if (filled($stored[$key] ?? null)) {
                 $page[$key] = $stored[$key];
             }
@@ -164,7 +203,11 @@ class EquipmentCatalogue
         $setting = Setting::firstOrNew(['key' => 'site']);
         $site = $setting->value ?? [];
         $equipment = $site['equipment'] ?? [];
-        $equipment['page'] = $data['page'] ?? ($equipment['page'] ?? []);
+        $page = $data['page'] ?? ($equipment['page'] ?? []);
+        foreach (['heroImage', 'quoteHeroImage'] as $imageKey) {
+            $page[$imageKey] = self::storedImage($page[$imageKey] ?? null);
+        }
+        $equipment['page'] = $page;
         $equipment['lists'] = [];
         foreach (self::LISTS as $list) {
             $equipment['lists'][$list] = collect($data['lists'][$list] ?? [])
@@ -182,8 +225,12 @@ class EquipmentCatalogue
     /** @return array<string, mixed> */
     public static function forApi(): array
     {
+        $page = self::page();
+        $page['heroImage'] = Images::url(is_string($page['heroImage'] ?? null) ? $page['heroImage'] : null);
+        $page['quoteHeroImage'] = Images::url(is_string($page['quoteHeroImage'] ?? null) ? $page['quoteHeroImage'] : null);
+
         return [
-            'page' => self::page(),
+            'page' => $page,
             'industries' => self::list('industries'),
         ];
     }
@@ -200,6 +247,15 @@ class EquipmentCatalogue
             'page' => self::page(),
             'lists' => $lists,
         ];
+    }
+
+    private static function storedImage(mixed $value): ?string
+    {
+        if (is_array($value)) {
+            $value = collect($value)->filter()->first();
+        }
+
+        return filled($value) ? (string) $value : null;
     }
 
     /** @return list<string> */

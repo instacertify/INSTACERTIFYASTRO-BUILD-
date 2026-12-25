@@ -504,6 +504,40 @@
         margin-top: 0.55rem;
     }
 
+    .fi-header,
+    .fi-header-actions-ctn,
+    .fi-ac,
+    .fi-fo-field-wrp,
+    .fi-sc-component {
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .fi-header {
+        flex-wrap: wrap;
+        gap: 0.75rem;
+    }
+
+    .fi-header-actions-ctn,
+    .fi-ac {
+        flex-wrap: wrap;
+    }
+
+    .fi-ta-table {
+        min-width: 40rem;
+    }
+
+    @media (max-width: 79.99rem) {
+        .fi-main {
+            padding-inline: 1rem;
+        }
+
+        .fi-header-heading {
+            font-size: 1.45rem;
+            line-height: 1.25;
+        }
+    }
+
     @media (max-width: 63.99rem) {
         body:has(.ic-login-brand) .fi-simple-layout {
             align-items: stretch;
