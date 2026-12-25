@@ -101,6 +101,9 @@ const dark = !!(heroImage || heroMediaSrc) && hero.overlay === 'dark';
 const heroForm = hero.showForm === true;
 const showHeroSecondary = copyWords.heroSecondaryVisible !== false;
 const showHeroImage = copyWords.heroImageVisible !== false;
+const bundledHero = showHeroImage && !heroMediaSrc
+  ? await getImage({ src: heroPort, width: 1600, widths: [640, 960, 1280, 1600], sizes: '(min-width: 768px) 58vw, 100vw', format: 'webp', quality: 70 })
+  : null;
 // Markets on the hero globe; each shows only while its certification service is on the site.
 const marketWords = new Map((copyWords.markets ?? []).map((market) => [market.path, market]));
 const globeSpots: (GlobeMarket & { path: string })[] = [
@@ -318,7 +321,7 @@ const eventName = (title: string) => {
 };
 ---
 
-<Layout title={home.seo.title} description={home.seo.description} seo={home.seo} jsonLd={faq.visible !== false && faqSchema ? [faqSchema] : []} bodyClass="home-ref" preloadImage={heroImage ? { src: heroImage.src, srcset: heroImage.srcSet.attribute, sizes: '(min-width: 768px) 56vw, 100vw' } : null}>
+<Layout title={home.seo.title} description={home.seo.description} seo={home.seo} jsonLd={faq.visible !== false && faqSchema ? [faqSchema] : []} bodyClass="home-ref" preloadImage={!showHeroImage ? null : heroImage ? { src: heroImage.src, srcset: heroImage.srcSet.attribute, sizes: '(min-width: 768px) 56vw, 100vw' } : bundledHero ? { src: bundledHero.src, srcset: bundledHero.srcSet.attribute, sizes: '(min-width: 768px) 58vw, 100vw' } : heroSlides[0]?.kind === 'image' && heroMediaSrc ? { src: heroMediaSrc } : null}>
   <section class:list={['ref-hero', !showHeroImage && 'ref-hero-copy-only']} aria-labelledby="home-hero-h">
     <div class="ref-hero-copy">
       <p class="ref-kicker">{heroKicker}</p>
@@ -354,7 +357,7 @@ const eventName = (title: string) => {
                     <source src={slide.src} type={slide.src.toLowerCase().includes('.webm') ? 'video/webm' : 'video/mp4'} />
                   </video>
                 ) : slide.kind === 'animated' || !slide.image ? (
-                  <img src={slide.src} alt={slide.alt} fetchpriority={index === 0 ? 'high' : 'low'} decoding="async" />
+                  <img src={slide.src} alt={slide.alt} fetchpriority={index === 0 ? 'high' : 'low'} loading={index === 0 ? 'eager' : 'lazy'} decoding="async" />
                 ) : (
                   <img
                     src={slide.image.src}
@@ -364,6 +367,7 @@ const eventName = (title: string) => {
                     width={slide.image.attributes.width}
                     height={slide.image.attributes.height}
                     fetchpriority={index === 0 ? 'high' : 'low'}
+                    loading={index === 0 ? 'eager' : 'lazy'}
                     decoding="async"
                   />
                 )}
@@ -375,7 +379,7 @@ const eventName = (title: string) => {
             <source src={heroSlides[0].src} type={heroSlides[0].src.toLowerCase().includes('.webm') ? 'video/webm' : 'video/mp4'} />
           </video>
         ) : heroSlides[0]?.kind === 'animated' ? (
-          <img src={heroSlides[0].src} alt={heroSlides[0].alt} fetchpriority="high" decoding="async" />
+          <img src={heroSlides[0].src} alt={heroSlides[0].alt} fetchpriority="high" loading="eager" decoding="async" />
         ) : heroImage ? (
           <img
             src={heroImage.src}
@@ -385,12 +389,13 @@ const eventName = (title: string) => {
             width={heroImage.attributes.width}
             height={heroImage.attributes.height}
             fetchpriority="high"
+            loading="eager"
             decoding="async"
           />
         ) : heroMediaSrc ? (
-          <img src={heroMediaSrc} alt={heroSlides[0]?.alt ?? heroAlt} fetchpriority="high" decoding="async" />
+          <img src={heroMediaSrc} alt={heroSlides[0]?.alt ?? heroAlt} fetchpriority="high" loading="eager" decoding="async" />
         ) : (
-          <Image src={heroPort} alt="Container ship and port cranes moving products to international markets" widths={[640, 960, 1280, 1600]} sizes="(min-width: 768px) 58vw, 100vw" fetchpriority="high" />
+          bundledHero && <img src={bundledHero.src} srcset={bundledHero.srcSet.attribute} sizes="(min-width: 768px) 58vw, 100vw" alt="Container ship and port cranes moving products to international markets" width={bundledHero.attributes.width} height={bundledHero.attributes.height} fetchpriority="high" loading="eager" decoding="async" />
         )}
       </DiagonalMedia>
     </div>

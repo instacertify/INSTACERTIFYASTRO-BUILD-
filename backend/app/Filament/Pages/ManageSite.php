@@ -116,10 +116,10 @@ class ManageSite extends Page
                             self::colorField('body', 'Body text colour', ThemeColors::DEFAULTS['body'], 'Paragraphs and general copy. Secondary captions are derived from this and kept readable.', onWhite: true),
                         ]),
                     Section::make('Hero colour and watermark')->compact()->columns(2)
-                        ->description('Every page hero, including landing pages, uses this light colour. Below that, the quality lab photo sits faintly behind the headline. Replace it with another image, moving GIF or short video.')
+                        ->description('Page heroes other than the homepage use this light colour. The quality lab photo sits faintly behind those headlines. The homepage hero stays white and does not use this background photo. Replace the photo with another image, moving GIF or short video.')
                         ->schema([
                             ColorPicker::make('heroColor')->label('Hero colour')->hex()->placeholder('#e6f4f9')->default('#e6f4f9')
-                                ->helperText('Light blue #e6f4f9 is the default. Use a light colour so dark headings stay readable.')
+                                ->helperText('Light blue #e6f4f9 is the default for page heroes other than the homepage. Use a light colour so dark headings stay readable.')
                                 ->dehydrateStateUsing(fn (?string $state) => ThemeColors::hex($state) ?? '#e6f4f9')
                                 ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail) {
                                     if (filled($value) && ! ThemeColors::hex($value)) {
@@ -127,7 +127,7 @@ class ManageSite extends Page
                                     }
                                 }),
                             ColorPicker::make('heroWatermarkHue')->label('Watermark tint')->hex()->placeholder('#075477')->default('#075477')
-                                ->helperText('Tints the watermark on every page. Ocean blue #075477 is the default.')
+                                ->helperText('Tints the watermark on page heroes other than the homepage. Ocean blue #075477 is the default.')
                                 ->dehydrateStateUsing(fn (?string $state) => ThemeColors::hex($state) ?? '#075477')
                                 ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail) {
                                     if (filled($value) && ! ThemeColors::hex($value)) {
@@ -135,9 +135,9 @@ class ManageSite extends Page
                                     }
                                 }),
                             Toggle::make('heroWatermarkVisible')->label('Show the hero image')->default(true)->columnSpanFull()
-                                ->helperText('Turn this off to keep the colour wash only.'),
+                                ->helperText('Turn this off to keep the colour wash only. The homepage hero does not show this background photo.'),
                             ImageUpload::media('heroWatermark', 'branding', maxWidth: 1920)->label('Hero image, GIF or video')->columnSpanFull()
-                                ->helperText('Leave empty to keep the quality lab photo. Upload another photo, animated GIF, animated WebP or short MP4/WebM to change it on every page that has a hero, including landing pages.'),
+                                ->helperText('Leave empty to keep the quality lab photo. Upload another photo, animated GIF, animated WebP or short MP4/WebM to change it on page heroes other than the homepage, including landing pages.'),
                         ]),
                     Section::make('Admin login')->compact()->columns(2)
                         ->description('The colour wash over the photo on the admin sign-in screen.')

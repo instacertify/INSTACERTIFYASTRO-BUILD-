@@ -260,7 +260,7 @@ class MediaUploadsTest extends TestCase
 
         Livewire::test(ManageSite::class)->set('data.heroWatermarkVisible', false)->call('save')->assertHasNoErrors();
         $this->getJson('/api/v1/site')->assertJsonPath('data.heroWatermarkVisible', false);
-        $this->get('/admin/manage-site?tab=branding')->assertOk()->assertSee('Hero colour and watermark')->assertSee('Admin login');
+        $this->get('/admin/manage-site?tab=branding')->assertOk()->assertSee('Hero colour and watermark')->assertSee('The homepage hero stays white')->assertSee('Admin login');
     }
 
     public function test_login_hue_tints_the_admin_sign_in_panel(): void

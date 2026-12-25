@@ -290,11 +290,11 @@
 }
 
 /* Site-wide light watermark behind heroes, uploaded under Site settings → Branding. */
-:is(.page-hero, .ref-hero, .contact-top, .contact-hero, .eq-hero, main > section.relative.isolate.overflow-hidden) {
+:is(.page-hero, .contact-top, .contact-hero, .eq-hero, main > section.relative.isolate.overflow-hidden) {
   background-color: var(--hero-color, #e6f4f9);
 }
 
-.has-hero-watermark :is(.page-hero, .ref-hero, .contact-top, .contact-hero, .eq-hero, main > section.relative.isolate.overflow-hidden) {
+.has-hero-watermark :is(.page-hero, .contact-top, .contact-hero, .eq-hero, main > section.relative.isolate.overflow-hidden) {
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -325,7 +325,7 @@
   mix-blend-mode: multiply;
 }
 
-.has-hero-watermark :is(.page-hero, .ref-hero, .contact-top, .contact-hero, .eq-hero, main > section.relative.isolate.overflow-hidden) > .hero-watermark {
+.has-hero-watermark :is(.page-hero, .contact-top, .contact-hero, .eq-hero, main > section.relative.isolate.overflow-hidden) > .hero-watermark {
   z-index: -1;
 }
 

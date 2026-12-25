@@ -4,6 +4,8 @@
   "description": "BIS, CRS, ISI, CE, FCC, WPC, TEC and 100+ global approvals. One specialist team for testing, documentation and regulator liaison across India and 40+ markets.",
   "url": "https://instacertify.com",
   "heroColor": "#e6f4f9",
+  "heroWatermarkHue": "#075477",
+  "heroWatermarkVisible": true,
   "colors": {
     "brand": "#225175",
     "accent": "#c8490f",

@@ -5,7 +5,7 @@ const HEX = /^#[0-9a-fA-F]{6}$/;
 const SAFE_URL = /^(https?:\/\/|\/)[^"'\\\s)]+$/i;
 const VIDEO = /\.(mp4|webm)(?:[?#]|$)/i;
 
-/** Default light blue wash behind every hero. */
+/** Default light blue wash behind page heroes other than the homepage. */
 export const DEFAULT_HERO_COLOR = '#e6f4f9';
 const DEFAULT_WATERMARK_HUE = '#075477';
 
