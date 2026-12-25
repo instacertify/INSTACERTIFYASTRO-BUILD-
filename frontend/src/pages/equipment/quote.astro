@@ -16,7 +16,7 @@ const featured = catalogue.instruments.filter((item) => item.featured).slice(0, 
 const page = catalogue.page;
 ---
 
-<Layout title="Request an Equipment Quotation | Instacertify" description="Tell us the instrument you need. We reply with a quotation. Prices are not published." jsonLd={[breadcrumbSchema(site.url, trail, 'equipment/quote')]}>
+<Layout title="Request an Equipment Quotation | Instacertify" description="Tell us the instrument you need. We reply with a quotation. Prices are not published." noindex jsonLd={[breadcrumbSchema(site.url, trail, 'equipment/quote')]}>
   <section class="eq-hero">
     <div class="container-page py-10">
       <Breadcrumbs items={trail} />

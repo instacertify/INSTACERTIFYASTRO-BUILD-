@@ -50,7 +50,19 @@ class HomePage
     public static function forApi(?array $home = null): array
     {
         $home ??= self::settings();
-        $home['hero']['image'] = Images::url($home['hero']['image'] ?? null);
+        $heroImage = $home['hero']['image'] ?? null;
+        $home['hero']['image'] = Images::url($heroImage);
+        $home['hero']['imageAnimated'] = Images::isAnimated(is_string($heroImage) ? $heroImage : null);
+        $home['hero']['slides'] = collect($home['hero']['slides'] ?? [])
+            ->filter(fn ($slide) => is_array($slide) && filled($slide['image'] ?? null) && empty($slide['hidden']))
+            ->map(fn (array $slide) => [
+                'image' => Images::url($slide['image']),
+                'imageAlt' => filled($slide['imageAlt'] ?? null) ? trim((string) $slide['imageAlt']) : null,
+                'animated' => Images::isAnimated($slide['image']),
+            ])
+            ->values()
+            ->all();
+        $home['hero']['slideSeconds'] = max(3, min(15, (int) ($home['hero']['slideSeconds'] ?? 5)));
         $home['hero']['pillars'] = collect($home['hero']['pillars'] ?? [])
             ->map(fn (array $slide) => [...$slide, 'image' => Images::url($slide['image'] ?? null), 'iconImage' => Images::url($slide['iconImage'] ?? null)])->values()->all();
         $home['clientLogos'] = collect($home['clientLogos'] ?? [])

@@ -124,6 +124,27 @@ class Images
         return str_starts_with($binary, "\x1A\x45\xDF\xA3");
     }
 
+    /** Animated WebP must stay as uploaded; converting it would keep only the first frame. */
+    public static function isAnimatedWebp(string $binary): bool
+    {
+        return str_starts_with($binary, 'RIFF') && substr($binary, 8, 4) === 'WEBP' && str_contains($binary, 'ANIM');
+    }
+
+    public static function isAnimated(?string $path): bool
+    {
+        if (blank($path)) {
+            return false;
+        }
+        if (preg_match('/\.gif(?:[?#]|$)/i', $path)) {
+            return true;
+        }
+        if (! preg_match('/\.webp(?:[?#]|$)/i', $path) || Str::startsWith($path, ['http://', 'https://', '//']) || ! self::disk()->exists($path)) {
+            return false;
+        }
+
+        return self::isAnimatedWebp((string) self::disk()->get($path));
+    }
+
     /** Two uploads with the same file name must not overwrite each other. */
     private static function freePath(string $base, string $extension): string
     {
@@ -335,7 +356,7 @@ class Images
 
     public static function toWebp(string $binary, int $maxWidth = 1600, int $quality = 80): ?string
     {
-        if (! function_exists('imagewebp') || str_starts_with(ltrim($binary), '<') || str_starts_with($binary, 'GIF')) {
+        if (! function_exists('imagewebp') || str_starts_with(ltrim($binary), '<') || str_starts_with($binary, 'GIF') || self::isAnimatedWebp($binary)) {
             return null;
         }
 

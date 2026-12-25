@@ -5,7 +5,7 @@ import logo from '../assets/brand/logo.png';
 import type { Site } from '../lib/types';
 import { getEquipment, getHome, getIndustries, getServiceIndex } from '../lib/content';
 import { atHeight } from '../lib/images';
-import { buildSiteNav } from '../lib/siteNav';
+import { buildSiteNav, headerNav, navFromApi } from '../lib/siteNav';
 import { safeHref } from '../lib/safeHref';
 
 interface Props {
@@ -13,7 +13,7 @@ interface Props {
 }
 
 const { site } = Astro.props;
-const current = Astro.url.pathname;
+const current = Astro.url.pathname.replace(/\.html$/, '').replace(/\/index$/, '').replace(/\/$/, '') || '/';
 const homeLook = true;
 const [services, industries, equipment, home, logoImg] = await Promise.all([getServiceIndex(), getIndustries(), getEquipment(), getHome(), site.logo ? atHeight(site.logo, 36) : Promise.resolve(null)]);
 const words = home.copy ?? {};
@@ -22,9 +22,10 @@ const searchLabel = words.headerSearch?.trim() || 'Search';
 const callLabel = words.headerCall?.trim() || 'Call';
 const viewAll = (label: string) => (words.headerViewAll?.trim() || 'View all {label}').replaceAll('{label}', label.toLowerCase());
 const allLabel = (label: string) => (words.headerAll?.trim() || 'All {label}').replaceAll('{label}', label);
-const nav = buildSiteNav(services, industries, equipment ? { enabled: true, categories: equipment.categories } : { enabled: false, categories: [] }, words);
+const nav = headerNav(navFromApi(site.nav) ?? buildSiteNav(services, industries, equipment ? { enabled: true, categories: equipment.categories } : { enabled: false, categories: [] }, words));
 const hrefOf = (href: string) => safeHref(href) ?? '/';
 const isActive = (href: string) => current === href || (href !== '/' && current.startsWith(`${href}/`));
+const groupActive = (group: (typeof nav)[number]['groups'][number]) => isActive(group.href) || group.links.some((link) => isActive(link.href));
 const itemActive = (item: (typeof nav)[number]) =>
   isActive(item.href) || item.groups.some((group) => isActive(group.href) || group.links.some((link) => isActive(link.href)));
 ---
@@ -52,48 +53,55 @@ const itemActive = (item: (typeof nav)[number]) =>
       )}
     </a>
 
-    <nav aria-label="Main" class="site-nav hidden xl:block">
+    <nav aria-label="Main" class="site-nav hidden min-w-0 lg:block">
       <ul class="flex items-center">
         {nav.map((item) => (
-          <li class="site-nav-item" data-menu-item>
-            <button
-              type="button"
-              class:list={['site-nav-trigger', itemActive(item) && 'is-active']}
-              aria-expanded="false"
-              aria-controls={`menu-${item.id}`}
-              aria-haspopup="true"
-              data-menu-trigger
-            >
-              {item.label}
-              <Icon name="chevron-down" class="size-4 text-[#2C9B91]" />
-            </button>
-            <div id={`menu-${item.id}`} class="site-menu" hidden data-menu-panel>
-              <div class="container-page site-menu-inner">
-                <div class:list={['site-menu-grid', item.id === 'equipment' ? 'is-equipment' : item.groups.length === 1 ? 'is-single' : item.groups.length > 2 ? 'is-wide' : 'is-compact']}>
-                  {item.groups.map((group) => (
-                    <section class="site-menu-group">
-                      <a href={hrefOf(group.href)} class="site-menu-heading">
-                        {group.icon && <Icon name={group.icon} class="size-4 text-[#2C9B91]" />}
-                        <span>{group.label}</span>
-                      </a>
-                      {group.description && <p class="site-menu-copy">{group.description}</p>}
-                      <ul>
-                        {group.links.map((link) => (
-                          <li>
-                            <a href={hrefOf(link.href)} class:list={['site-menu-link', current === link.href && 'is-current']} aria-current={current === link.href ? 'page' : undefined}>
-                              {link.label}
-                            </a>
-                          </li>
-                        ))}
-                      </ul>
-                    </section>
-                  ))}
+          <li class="site-nav-item" data-menu-item={item.groups.length ? true : undefined}>
+            {item.groups.length ? (
+              <>
+                <button
+                  type="button"
+                  class:list={['site-nav-trigger', itemActive(item) && 'is-active']}
+                  aria-expanded="false"
+                  aria-controls={`menu-${item.id}`}
+                  aria-haspopup="true"
+                  data-menu-trigger
+                >
+                  {item.label}
+                  <Icon name="chevron-down" class="size-4 text-[#2C9B91]" />
+                </button>
+                <div id={`menu-${item.id}`} class="site-menu" hidden data-menu-panel>
+                  <div class="container-page site-menu-inner">
+                    <div class:list={['site-menu-grid', item.id === 'equipment' ? 'is-equipment' : item.groups.length === 1 ? 'is-single' : item.groups.length > 2 ? 'is-wide' : 'is-compact']}>
+                      {item.groups.map((group) => (
+                        <section class="site-menu-group">
+                          <a href={hrefOf(group.href)} class:list={['site-menu-heading', isActive(group.href) && 'is-current']} aria-current={current === group.href ? 'page' : undefined}>
+                            {group.icon && <Icon name={group.icon} class="size-4 text-[#2C9B91]" />}
+                            <span>{group.label}</span>
+                          </a>
+                          <ul>
+                            {group.links.map((link) => (
+                              <li>
+                                <a href={hrefOf(link.href)} class:list={['site-menu-link', isActive(link.href) && 'is-current']} aria-current={current === link.href ? 'page' : undefined}>
+                                  {link.label}
+                                </a>
+                              </li>
+                            ))}
+                          </ul>
+                        </section>
+                      ))}
+                    </div>
+                    <div class="site-menu-foot">
+                      <a href={hrefOf(item.href)} class="site-menu-all">{viewAll(item.label)}</a>
+                    </div>
+                  </div>
                 </div>
-                <div class="site-menu-foot">
-                  <a href={hrefOf(item.href)} class="site-menu-all">{viewAll(item.label)}</a>
-                </div>
-              </div>
-            </div>
+              </>
+            ) : (
+              <a href={hrefOf(item.href)} class:list={['site-nav-trigger', itemActive(item) && 'is-active']} aria-current={current === item.href ? 'page' : undefined}>
+                {item.label}
+              </a>
+            )}
           </li>
         ))}
       </ul>
@@ -108,7 +116,7 @@ const itemActive = (item: (typeof nav)[number]) =>
       <a href="/contact" class="site-talk hidden shrink-0 sm:inline-flex" data-track="quote" data-open-lead>{talkLabel}</a>
       <button
         type="button"
-        class="inline-flex size-11 shrink-0 items-center justify-center text-[#28333B] hover:bg-[#EAF0F2] xl:hidden"
+        class="inline-flex size-11 shrink-0 items-center justify-center text-[#28333B] hover:bg-[#EAF0F2] lg:hidden"
         aria-label="Open menu"
         aria-expanded="false"
         aria-controls="mobile-menu"
@@ -120,43 +128,46 @@ const itemActive = (item: (typeof nav)[number]) =>
   </div>
 </header>
 
-<dialog id="mobile-menu" class="site-mobile m-0 ml-auto h-dvh max-h-none w-full max-w-none bg-white p-0 backdrop:bg-slate-950/40 sm:max-w-sm xl:hidden">
-  <div class="flex h-16 items-center justify-between border-b border-[#DFE5E8] px-4">
+<dialog id="mobile-menu" class="site-mobile fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none border-0 bg-white p-0 backdrop:bg-slate-950/40 lg:hidden">
+  <div class="flex min-h-16 shrink-0 items-center justify-between border-b border-[#DFE5E8] px-4 pt-[env(safe-area-inset-top)]">
     {logoImg ? <img src={logoImg.src} alt="" width={logoImg.width} height={logoImg.height} class="h-6 w-auto max-w-40 object-contain" /> : <Image src={logo} alt="" width={144} height={24} class="h-6 w-auto" />}
     <button type="button" class="inline-flex size-11 items-center justify-center hover:bg-[#EAF0F2]" aria-label="Close menu" data-menu-close>
       <Icon name="x" class="size-6" />
     </button>
   </div>
-  <nav aria-label="Mobile" class="overflow-y-auto px-2 py-3" style="max-height: calc(100dvh - 9.5rem)">
-    <a href="/search" class="site-acc-all mb-1">{searchLabel}</a>
+  <nav aria-label="Mobile" class="min-h-0 flex-1 overflow-y-auto px-2 py-3">
+    <a href="/search" class="site-acc-search mb-1">{searchLabel}</a>
     {nav.map((item) => (
-      <details class="site-acc">
-        <summary>
-          {item.label}
-          <Icon name="chevron-down" class="size-5 text-[#2C9B91]" />
-        </summary>
-        <div class="site-acc-body">
-          {item.groups.map((group) => (
-            <details class="site-acc-sub">
-              <summary>
-                {group.label}
-                <Icon name="chevron-down" class="size-4 text-[#2C9B91]" />
-              </summary>
-              {group.description && <p>{group.description}</p>}
-              <ul>
-                {group.links.map((link) => (
-                  <li><a href={hrefOf(link.href)}>{link.label}</a></li>
-                ))}
-                <li><a href={hrefOf(group.href)} class="is-all">{allLabel(group.label)}</a></li>
-              </ul>
-            </details>
-          ))}
-          <a href={hrefOf(item.href)} class="site-acc-all">{viewAll(item.label)}</a>
-        </div>
-      </details>
+      item.groups.length ? (
+        <details class="site-acc" open={itemActive(item)}>
+          <summary>
+            {item.label}
+            <Icon name="chevron-down" class="size-5 text-[#2C9B91]" />
+          </summary>
+          <div class="site-acc-body">
+            {item.groups.map((group) => (
+              <details class="site-acc-sub" open={groupActive(group)}>
+                <summary>
+                  {group.label}
+                  <Icon name="chevron-down" class="size-4 text-[#2C9B91]" />
+                </summary>
+                <ul>
+                  {group.links.map((link) => (
+                    <li><a href={hrefOf(link.href)} class:list={[isActive(link.href) && 'is-current']} aria-current={current === link.href ? 'page' : undefined}>{link.label}</a></li>
+                  ))}
+                  <li><a href={hrefOf(group.href)} class:list={['is-all', current === group.href && 'is-current']} aria-current={current === group.href ? 'page' : undefined}>{allLabel(group.label)}</a></li>
+                </ul>
+              </details>
+            ))}
+            <a href={hrefOf(item.href)} class:list={['site-acc-all', current === item.href && 'is-current']} aria-current={current === item.href ? 'page' : undefined}>{viewAll(item.label)}</a>
+          </div>
+        </details>
+      ) : (
+        <a href={hrefOf(item.href)} class:list={['site-acc-link', current === item.href && 'is-current']} aria-current={current === item.href ? 'page' : undefined}>{item.label}</a>
+      )
     ))}
   </nav>
-  <div class="absolute inset-x-0 bottom-0 grid grid-cols-2 gap-2 border-t border-[#DFE5E8] bg-white p-4">
+  <div class="grid shrink-0 grid-cols-2 gap-2 border-t border-[#DFE5E8] bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
     <a href={`tel:${site.contact.phoneE164}`} class="inline-flex min-h-11 items-center justify-center gap-1.5 border border-[#DFE5E8] text-sm font-semibold text-[#075477]"><Icon name="phone" class="size-4" />{callLabel}</a>
     <a href="/contact" class="site-talk justify-center" data-track="quote" data-open-lead>{talkLabel}</a>
   </div>
@@ -178,6 +189,7 @@ const itemActive = (item: (typeof nav)[number]) =>
   }
 
   .site-nav-trigger {
+    position: relative;
     display: inline-flex;
     min-height: 4rem;
     align-items: center;
@@ -187,14 +199,28 @@ const itemActive = (item: (typeof nav)[number]) =>
     font-size: 0.95rem;
     font-weight: 550;
     white-space: nowrap;
+    text-decoration: none;
   }
 
   .site-nav-trigger:hover,
   .site-nav-trigger.is-active,
   .site-nav-item[data-open] .site-nav-trigger {
+    background: #eef4f6;
     color: #075477;
   }
 
+  .site-nav-trigger.is-active::after,
+  .site-nav-item[data-open] .site-nav-trigger::after {
+    content: "";
+    position: absolute;
+    right: 0.55rem;
+    bottom: 0;
+    left: 0.55rem;
+    height: 3px;
+    background: #f36b21;
+  }
+
+  a.site-nav-trigger:focus-visible,
   .site-nav-trigger:focus-visible,
   .site-menu-heading:focus-visible,
   .site-menu-link:focus-visible,
@@ -203,7 +229,9 @@ const itemActive = (item: (typeof nav)[number]) =>
   .site-acc > summary:focus-visible,
   .site-acc-sub > summary:focus-visible,
   .site-acc-sub a:focus-visible,
-  .site-acc-all:focus-visible {
+  .site-acc-all:focus-visible,
+  .site-acc-link:focus-visible,
+  .site-acc-search:focus-visible {
     outline: 2px solid #075477;
     outline-offset: 2px;
   }
@@ -224,7 +252,8 @@ const itemActive = (item: (typeof nav)[number]) =>
   .site-menu-inner {
     max-height: calc(100dvh - 7.5rem);
     overflow-y: auto;
-    padding: 1.5rem 0 0;
+    padding-top: 1.5rem;
+    padding-bottom: 0;
   }
 
   .site-menu-grid {
@@ -272,20 +301,24 @@ const itemActive = (item: (typeof nav)[number]) =>
   }
 
   .site-menu-heading {
-    display: inline-flex;
-    min-height: 2.75rem;
+    display: flex;
+    width: 100%;
+    min-height: 2.5rem;
     align-items: center;
     gap: 0.45rem;
+    margin: 0 0 0.35rem;
+    padding: 0.4rem 0.6rem;
+    background: #eef4f6;
     color: #075477;
-    font-size: 0.98rem;
-    font-weight: 700;
+    font-size: 0.95rem;
+    font-weight: 750;
+    box-shadow: inset 3px 0 0 #f36b21;
   }
 
-  .site-menu-copy {
-    margin: 0 0 0.55rem;
-    color: #28333b;
-    font-size: 0.84rem;
-    line-height: 1.45;
+  .site-menu-heading:hover,
+  .site-menu-heading.is-current {
+    background: #e3eef2;
+    color: #043e58;
   }
 
   .site-menu-group ul {
@@ -298,16 +331,23 @@ const itemActive = (item: (typeof nav)[number]) =>
     display: flex;
     min-height: 2.75rem;
     align-items: center;
-    padding: 0.35rem 0;
+    padding: 0.35rem 0.65rem;
     color: #28333b;
     font-size: 0.92rem;
-    font-weight: 550;
+    font-weight: 500;
     line-height: 1.35;
   }
 
   .site-menu-link:hover,
+  .site-menu-link:focus-visible,
   .site-menu-link.is-current {
+    background: #eef4f6;
     color: #075477;
+    box-shadow: inset 3px 0 0 #f36b21;
+  }
+
+  .site-menu-link.is-current {
+    font-weight: 700;
   }
 
   .site-menu-foot {
@@ -345,6 +385,19 @@ const itemActive = (item: (typeof nav)[number]) =>
     display: inline-flex;
   }
 
+  #mobile-menu[open] {
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    border: 0;
+  }
+
   @media (min-width: 40rem) {
     .site-header .site-talk {
       display: inline-flex;
@@ -361,16 +414,48 @@ const itemActive = (item: (typeof nav)[number]) =>
   }
 
   .site-acc > summary,
-  .site-acc-sub > summary {
+  .site-acc-sub > summary,
+  .site-acc-search,
+  .site-acc-link {
     display: flex;
     min-height: 2.75rem;
     cursor: pointer;
     list-style: none;
     align-items: center;
     justify-content: space-between;
+    gap: 0.75rem;
     padding: 0.35rem 0.75rem;
     color: #075477;
     font-weight: 650;
+  }
+
+  .site-acc > summary:hover,
+  .site-acc-sub > summary:hover,
+  .site-acc-search:hover,
+  .site-acc-link:hover,
+  .site-acc-link.is-current,
+  .site-acc[open] > summary,
+  .site-acc-sub[open] > summary {
+    background: #eef4f6;
+  }
+
+  .site-acc[open] > summary,
+  .site-acc-sub[open] > summary {
+    box-shadow: inset 3px 0 0 #f36b21;
+  }
+
+  .site-acc-search,
+  .site-acc-link {
+    cursor: pointer;
+    text-decoration: none;
+  }
+
+  .site-acc-link {
+    border-bottom: 1px solid #dfe5e8;
+  }
+
+  .site-acc-link.is-current {
+    box-shadow: inset 3px 0 0 #f36b21;
   }
 
   .site-acc > summary::-webkit-details-marker,
@@ -384,19 +469,14 @@ const itemActive = (item: (typeof nav)[number]) =>
   }
 
   .site-acc-sub > summary {
-    color: #28333b;
-    font-weight: 600;
+    background: #eef4f6;
+    color: #075477;
+    font-weight: 750;
+    box-shadow: inset 3px 0 0 #f36b21;
   }
 
   .site-acc-body {
     padding: 0 0.35rem 0.75rem;
-  }
-
-  .site-acc-sub p {
-    margin: 0 0.75rem 0.35rem;
-    color: #4d5a63;
-    font-size: 0.82rem;
-    line-height: 1.45;
   }
 
   .site-acc-sub ul {
@@ -410,15 +490,31 @@ const itemActive = (item: (typeof nav)[number]) =>
     display: flex;
     min-height: 2.75rem;
     align-items: center;
-    padding: 0.35rem 0.9rem;
+    padding: 0.35rem 0.75rem;
     color: #28333b;
     font-size: 0.92rem;
+  }
+
+  .site-acc-sub a:hover,
+  .site-acc-sub a:focus-visible,
+  .site-acc-sub a.is-current,
+  .site-acc-all:hover,
+  .site-acc-all:focus-visible,
+  .site-acc-all.is-current {
+    background: #eef4f6;
+    color: #075477;
+    box-shadow: inset 3px 0 0 #f36b21;
   }
 
   .site-acc-sub a.is-all,
   .site-acc-all {
     color: #075477;
     font-weight: 650;
+  }
+
+  .site-acc-sub a.is-current,
+  .site-acc-all.is-current {
+    font-weight: 700;
   }
 
   @media (max-width: 79.99rem) {
@@ -443,14 +539,40 @@ const itemActive = (item: (typeof nav)[number]) =>
     }
   }
 
-  @media (min-width: 48rem) and (max-width: 63.99rem) {
+  @media (min-width: 64rem) {
+    .home-topbar > .container-page,
+    .site-header > .container-page {
+      padding-left: 2.75rem;
+      padding-right: 2.75rem;
+    }
+
+    .site-menu-inner.container-page {
+      padding-left: 4.75rem;
+      padding-right: 3.25rem;
+    }
+  }
+
+  @media (min-width: 80rem) {
+    .home-topbar > .container-page,
+    .site-header > .container-page {
+      padding-left: clamp(3.5rem, 4.5vw, 6rem);
+      padding-right: clamp(3.5rem, 4.5vw, 6rem);
+    }
+
+    .site-menu-inner.container-page {
+      padding-left: clamp(5.5rem, 7vw, 8.5rem);
+      padding-right: clamp(3.5rem, 4.5vw, 6rem);
+    }
+  }
+
+  @media (min-width: 64rem) and (max-width: 79.99rem) {
     .site-header .container-page {
-      gap: 0.35rem;
+      gap: 0.5rem;
     }
 
     .site-logo img {
-      height: 1.75rem;
-      max-width: 8.75rem;
+      height: 1.85rem;
+      max-width: 9.5rem;
     }
 
     .site-nav {
@@ -458,33 +580,25 @@ const itemActive = (item: (typeof nav)[number]) =>
       flex: 1 1 auto;
     }
 
+    .site-nav ul {
+      justify-content: center;
+    }
+
     .site-nav-trigger {
-      min-height: 3.5rem;
-      padding: 0 0.22rem;
-      font-size: 0.74rem;
-      gap: 0.12rem;
+      min-height: 4rem;
+      padding: 0 0.38rem;
+      font-size: 0.84rem;
+      gap: 0.18rem;
     }
 
     .site-nav-trigger :global(svg) {
-      width: 0.85rem;
-      height: 0.85rem;
-    }
-
-    .home-search {
-      width: 2.75rem;
-      height: 2.75rem;
+      width: 0.9rem;
+      height: 0.9rem;
     }
 
     .site-talk {
-      padding: 0.4rem 0.6rem;
-      font-size: 0.8rem;
-    }
-
-    .site-menu-grid.is-wide,
-    .site-menu-grid.is-compact,
-    .site-menu-grid.is-single ul,
-    .site-menu-grid.is-equipment ul {
-      grid-template-columns: 1fr 1fr;
+      padding: 0.4rem 0.7rem;
+      font-size: 0.84rem;
     }
   }
 </style>
@@ -495,18 +609,22 @@ const itemActive = (item: (typeof nav)[number]) =>
   opener?.addEventListener('click', () => {
     dialog?.showModal();
     opener.setAttribute('aria-expanded', 'true');
+    document.documentElement.style.overflow = 'hidden';
   });
   dialog?.querySelector('[data-menu-close]')?.addEventListener('click', () => dialog.close());
   dialog?.addEventListener('click', (e) => {
     if (e.target === dialog) dialog.close();
   });
-  dialog?.addEventListener('close', () => opener?.setAttribute('aria-expanded', 'false'));
+  dialog?.addEventListener('close', () => {
+    opener?.setAttribute('aria-expanded', 'false');
+    document.documentElement.style.overflow = '';
+  });
   dialog?.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') dialog.close();
   });
 
   const items = [...document.querySelectorAll<HTMLElement>('[data-menu-item]')];
-  const desktopHover = window.matchMedia('(min-width: 80rem) and (hover: hover) and (pointer: fine)');
+  const desktopHover = window.matchMedia('(min-width: 64rem) and (hover: hover) and (pointer: fine)');
   let openItem: HTMLElement | null = null;
   let openedBy: 'hover' | 'click' | null = null;
   let timer: number | undefined;

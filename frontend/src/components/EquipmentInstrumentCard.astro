@@ -33,7 +33,6 @@ const photo = item.image ? await responsive(item.image, [320, 480, 640]) : null;
     {item.calibrationStatus && (
       <p class="eq-note">{item.calibrationStatus}{item.calibrationSource ? ` · ${item.calibrationSource}` : ''}</p>
     )}
-    {item.summary && <p>{item.summary}</p>}
     {item.specifications && item.specifications.length > 0 && (
       <ul class="eq-specs">{item.specifications.slice(0, 3).map((spec) => <li>{spec.parameter}: {spec.value}</li>)}</ul>
     )}

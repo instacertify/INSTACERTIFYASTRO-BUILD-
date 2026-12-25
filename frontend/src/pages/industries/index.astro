@@ -47,7 +47,6 @@ const photos = await Promise.all(industries.map((ind) => responsive(ind.image, [
                 {(ind.icon || ind.iconImage) && <MaterialIcon name={ind.icon} src={ind.iconImage} fallback="factory" class="size-6 shrink-0 text-brand-700" />}{ind.name}
               </a>
             </h2>
-            <p class="mt-1.5 text-sm text-slate-600">{ind.summary}</p>
             <ul class="mt-4 space-y-1.5">
               {ind.highlights.slice(0, 3).map((h) => <li class="flex gap-2 text-sm text-slate-700"><Icon name="check" class="mt-0.5 size-4 shrink-0 text-emerald-600" />{h}</li>)}
             </ul>

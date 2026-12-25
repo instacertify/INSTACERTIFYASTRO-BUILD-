@@ -35,7 +35,7 @@ class ManagePageCopy extends Page
 
     protected static ?string $slug = 'page-wording';
 
-    protected static ?int $navigationSort = -6;
+    protected static ?int $navigationSort = -5;
 
     /** @var array<string, mixed> */
     public ?array $data = [];
@@ -268,7 +268,7 @@ class ManagePageCopy extends Page
                 ->footer([
                     Actions::make([
                         Action::make('save')->label('Save page wording')->submit('save')->keyBindings(['mod+s']),
-                    ]),
+                    ])->sticky(),
                 ]),
         ]);
     }

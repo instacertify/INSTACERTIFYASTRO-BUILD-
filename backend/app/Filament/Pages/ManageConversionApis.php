@@ -83,7 +83,7 @@ class ManageConversionApis extends Page
                         Action::make('save')->label('Save settings')->submit('save')->keyBindings(['mod+s']),
                         Action::make('check')->label('Check connections')->color('gray')->icon(Heroicon::OutlinedSignal)
                             ->action(fn () => $this->check()),
-                    ]),
+                    ])->sticky(),
                 ]),
         ]);
     }

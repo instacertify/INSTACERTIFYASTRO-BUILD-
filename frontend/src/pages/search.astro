@@ -60,7 +60,7 @@ const copy = await getPageCopy();
 
   const item = (e: SearchEntry, query: string) =>
     el('li', '', (() => {
-      const a = el('a', 'block rounded-lg px-3 py-3 hover:bg-slate-50 sm:px-4', el('span', 'block leading-snug font-semibold text-brand-700', highlight(e.t, query)), ...(e.d ? [el('span', 'mt-1 block text-sm text-slate-600', e.d)] : []));
+      const a = el('a', 'block rounded-lg px-3 py-3 hover:bg-slate-50 sm:px-4', el('span', 'block leading-snug font-semibold text-brand-700', highlight(e.t, query)));
       a.href = e.u;
       return a;
     })());

@@ -92,6 +92,10 @@ class MediaUploadsTest extends TestCase
         $this->assertSame('hero/loop.gif', $gif);
         $this->assertSame('hero/clip.mp4', $mp4);
         $this->assertSame('hero/clip.webm', $webm);
+
+        $animated = 'RIFF'.pack('V', 36).'WEBPVP8X'.pack('V', 10)."\x02\x00\x00\x00\x00\x00ANIM".pack('V', 6)."\x00\x00\x00\x00\x00\x00";
+        $this->assertTrue(Images::isAnimatedWebp($animated));
+        $this->assertNull(Images::toWebp($animated));
     }
 
     public function test_logo_and_testing_industry_icons_are_uploaded_in_site_settings(): void

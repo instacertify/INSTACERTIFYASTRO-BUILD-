@@ -132,7 +132,7 @@ class ManageEquipment extends Page
                 ->footer([
                     Actions::make([
                         Action::make('save')->label('Save catalogue')->submit('save')->keyBindings(['mod+s']),
-                    ]),
+                    ])->sticky(),
                 ]),
         ]);
     }

@@ -37,7 +37,7 @@ class ImageUpload
             ->directory($directory)
             ->visibility('public')
             ->maxSize(16 * 1024)
-            ->helperText('PNG, JPG, WebP, GIF, AVIF, SVG, MP4 or WebM, up to 16 MB. Photos become WebP. GIF and short videos stay as uploaded.')
+            ->helperText('PNG, JPG, WebP, GIF, AVIF, SVG, MP4 or WebM, up to 16 MB. Still photos become WebP. Animated GIF, animated WebP and short videos stay as uploaded.')
             ->saveUploadedFileUsing(fn (TemporaryUploadedFile $file) => self::store($file, $directory, $maxWidth));
     }
 

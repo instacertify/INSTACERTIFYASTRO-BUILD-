@@ -1,4 +1,4 @@
-import type { Industry, Service } from './types';
+import type { Industry, Service, SiteNavItem } from './types';
 
 export interface NavLink {
   label: string;
@@ -90,6 +90,42 @@ const groupCopy = (copy: NavCopy | undefined, label: string, description: string
     description: edited?.description?.trim() || description,
   };
 };
+
+const ICONS = new Set(['badge', 'flask', 'globe', 'file', 'building', 'shield']);
+
+/** Use the saved Header menu when the API already serves the website mega menu. */
+export function navFromApi(nav: unknown): NavItem[] | null {
+  if (!Array.isArray(nav) || nav.length === 0) return null;
+  if (!nav.every((item) => item && typeof item === 'object' && Array.isArray((item as SiteNavItem).groups))) return null;
+
+  const items = nav.flatMap((raw) => {
+    const item = raw as SiteNavItem;
+    const groups = (item.groups ?? []).flatMap((group) => {
+      const links = (group.links ?? []).filter((link) => link?.label && link?.href).map((link) => ({
+        label: link.label,
+        href: link.href,
+        description: link.description?.trim() || undefined,
+      }));
+      if (!group.label || !group.href || !links.length) return [];
+      return [{
+        label: group.label,
+        href: group.href,
+        description: group.description?.trim() || undefined,
+        icon: group.icon && ICONS.has(group.icon) ? group.icon : undefined,
+        links,
+      }];
+    });
+    if (!item.label || !item.href) return [];
+    return [{
+      id: item.id?.trim() || item.label.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+      label: item.label,
+      href: item.href,
+      groups,
+    }];
+  });
+
+  return items.length ? items : null;
+}
 
 /** Header menu built only from published services, industries and existing site pages. */
 export function buildSiteNav(services: Service[], industries: Industry[], equipment?: { enabled: boolean; categories: { name: string; url: string; summary?: string | null }[] }, copy?: NavCopy): NavItem[] {
@@ -253,7 +289,6 @@ export function buildSiteNav(services: Service[], industries: Industry[], equipm
   const industryWords = groupCopy(copy, 'Approvals by industry', 'Certification and testing support for the sectors we serve.');
   const guidesWords = groupCopy(copy, 'Guides and updates', 'Practical articles, regulatory news and technical references.');
   const fieldworkWords = groupCopy(copy, 'Fieldwork and events', 'Audit notes and trade fairs listed on the website.');
-  const companyWords = groupCopy(copy, 'Company', 'Who we are and how to reach the team.');
 
   return [
     { id: 'services', label: navLabel(copy, 'services', 'Services'), href: '/services', groups: serviceGroups },
@@ -303,24 +338,17 @@ export function buildSiteNav(services: Service[], industries: Industry[], equipm
       ],
     },
     {
-      id: 'about',
-      label: navLabel(copy, 'about', 'About Us'),
-      href: '/about',
-      groups: [
-        {
-          label: companyWords.label,
-          href: '/about',
-          description: companyWords.description,
-          icon: 'building',
-          links: [
-            fixedLink(copy, '/about', 'About Instacertify', 'Company background, team and approach.'),
-            fixedLink(copy, '/trust', 'Trust Center', 'How we handle quality, security and client information.'),
-            fixedLink(copy, '/careers', 'Careers', 'Open roles at Instacertify.'),
-            fixedLink(copy, '/faq', 'FAQ', 'Answers to common certification questions.'),
-            fixedLink(copy, '/contact', 'Contact', 'Speak with a specialist about your product.'),
-          ],
-        },
-      ],
+      id: 'contact',
+      label: navLabel(copy, 'contact', 'Contact Us'),
+      href: '/contact',
+      groups: [],
     },
-  ].filter((item) => item.groups.some((entry) => entry.links.length > 0));
+  ].filter((item) => item.groups.length === 0 || item.groups.some((entry) => entry.links.length > 0));
+}
+
+/** Header shows Contact Us in place of About Us; company pages stay in the footer. */
+export function headerNav(items: NavItem[]): NavItem[] {
+  const kept = items.filter((item) => item.id !== 'about' && item.href !== '/about' && !/^about(\s+us)?$/i.test(item.label.trim()));
+  if (kept.some((item) => item.id === 'contact' || item.href === '/contact')) return kept;
+  return [...kept, { id: 'contact', label: 'Contact Us', href: '/contact', groups: [] }];
 }

@@ -184,10 +184,7 @@ const jsonLd = [
       const title = document.createElement('span');
       title.className = 'mt-1 block font-semibold text-slate-900 group-hover:text-brand-700';
       title.textContent = entry.t;
-      const excerpt = document.createElement('span');
-      excerpt.className = 'mt-1 block line-clamp-2 text-sm text-slate-600';
-      excerpt.textContent = entry.e;
-      text.append(info, title, excerpt);
+      text.append(info, title);
       if (entry.i) {
         const img = document.createElement('img');
         Object.assign(img, { src: entry.i, alt: '', width: 112, height: 84, loading: 'lazy', decoding: 'async' });

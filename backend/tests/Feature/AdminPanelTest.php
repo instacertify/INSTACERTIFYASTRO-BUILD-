@@ -89,6 +89,7 @@ class AdminPanelTest extends TestCase
             '/admin/header-menu',
             '/admin/footer',
             '/admin/contact-boxes',
+            '/admin/contact-page',
             '/admin/page-wording',
             '/admin/publish-website',
             '/admin/manage-payments',

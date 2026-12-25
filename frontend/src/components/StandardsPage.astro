@@ -8,6 +8,7 @@ import { getPageCopy, getSite, getStandardCategories } from '../lib/content';
 import { fixHeadings } from '../lib/outline';
 import { sanitizeHtml } from '../lib/sanitize';
 import { breadcrumbSchema } from '../lib/breadcrumbs';
+import { repeatsTitle } from '../lib/repeatTitle';
 import { GROUPS, GROUP_ORDER, ISI_OTHER_CHARGES, STATUS, isLabel, range, rupees, sinceLine, statusLine } from '../lib/standards';
 import type { RegulationStatus, Standard } from '../lib/types';
 
@@ -25,6 +26,8 @@ const path = current ? current.url.slice(1) : 'resources/standards';
 const title = current ? (current.seo?.title ?? `${current.title} | Instacertify`) : copy.standards.seoTitle;
 const intro = copy.standards.intro;
 const description = current?.seo?.description ?? intro;
+const groupKicker = current ? (current.groupLabel ?? GROUPS[current.group]?.title) : null;
+const showGroupKicker = Boolean(groupKicker) && !repeatsTitle(groupKicker, current?.title);
 const n = (x: number) => x.toLocaleString('en-IN');
 
 const statusOrder = Object.keys(STATUS) as RegulationStatus[];
@@ -82,8 +85,8 @@ const figures = [
     <div class="container-page grid gap-8 py-8 sm:py-12 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:gap-12">
       <div class="min-w-0">
         <Breadcrumbs items={trail} />
-        {current && <p class="eyebrow mt-6">{current.groupLabel ?? GROUPS[current.group]?.title}</p>}
-        <h1 class={`${current ? 'mt-2' : 'mt-5'} max-w-3xl page-title`}>{current?.title ?? copy.standards.heading}</h1>
+        {showGroupKicker && <p class="eyebrow mt-6">{groupKicker}</p>}
+        <h1 class={`${showGroupKicker ? 'mt-2' : 'mt-5'} max-w-3xl page-title`}>{current?.title ?? copy.standards.heading}</h1>
         {current?.description
           ? <div class="prose-body mt-4 max-w-3xl text-lg text-slate-600" set:html={sanitizeHtml(fixHeadings(current.description))} />
           : <p class="page-lead mt-4 max-w-2xl text-slate-600">{intro}</p>}
@@ -223,7 +226,6 @@ const figures = [
                 <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700"><Icon name={g.icon} class="size-6" /></span>
                 <div>
                   <h3 class="text-xl font-semibold">{g.title}</h3>
-                  <p class="mt-1 text-sm text-slate-600">{g.blurb}</p>
                 </div>
               </div>
               <ul class="mt-5 divide-y divide-slate-100 border-t border-slate-200">

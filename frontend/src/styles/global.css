@@ -87,9 +87,19 @@
     scroll-behavior: smooth;
     scroll-padding-top: 5rem;
     scroll-padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
-    @media (width >= 80rem) {
+    @media (width >= 64rem) {
       scroll-padding-bottom: 0;
     }
+  }
+
+  /* Keep the open menu flush with the screen. The reserved scrollbar gutter otherwise leaves a strip beside it. */
+  html:has(#mobile-menu[open]) {
+    overflow: hidden;
+    scrollbar-gutter: auto;
+  }
+
+  html:has(#mobile-menu[open]) [data-mobile-cta] {
+    visibility: hidden;
   }
 
   body {
@@ -137,6 +147,13 @@
 /* The wordmark file has a small transparent inset on the left. */
 .site-logo img {
   margin-left: -1.24%;
+}
+
+/* Header wordmark sits 18px toward the left edge on desktop and monitor. */
+@media (min-width: 64rem) {
+  .site-header .site-logo {
+    margin-left: -18px;
+  }
 }
 
 @utility container-page {
@@ -234,6 +251,11 @@
 /* Clean page hero, matching the homepage white field and ivory bands. */
 @utility page-hero {
   background: #fff;
+}
+
+/* Hero titles, leads and search fields use the page width instead of a short measure. */
+.page-hero :is(h1, .page-title, .page-lead, .max-w-xl, .max-w-2xl, .max-w-3xl) {
+  max-width: none;
 }
 
 /* Site-wide light watermark behind heroes, uploaded under Site settings → Branding. */
@@ -504,5 +526,28 @@
 }
 .rich-copy :where(strong) {
   font-weight: 600;
+}
+
+/* Article pages: keep the enquiry form beside the opening, then use the full width under it. */
+@media (width >= 64rem) {
+  .article-flow .prose-body {
+    display: contents;
+  }
+  .article-flow .prose-body :where(p, ul, ol, blockquote) {
+    max-width: none;
+  }
+  .article-flow .prose-body :where(img, iframe, table, figure, .embed) {
+    max-width: 100%;
+  }
+  .article-flow .prose-body :where(table) {
+    width: auto;
+  }
+  .article-flow .article-block,
+  .article-flow .prose-body :where(table, figure, .embed) {
+    display: flow-root;
+  }
+  .article-flow .max-w-3xl {
+    max-width: none;
+  }
 }
 

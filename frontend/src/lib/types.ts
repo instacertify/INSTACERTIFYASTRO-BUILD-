@@ -6,6 +6,27 @@ export interface Link {
   children?: Link[];
 }
 
+export interface SiteNavLink {
+  label: string;
+  href: string;
+  description?: string | null;
+}
+
+export interface SiteNavGroup {
+  label: string;
+  href: string;
+  description?: string | null;
+  icon?: 'badge' | 'flask' | 'globe' | 'file' | 'building' | 'shield' | null;
+  links: SiteNavLink[];
+}
+
+export interface SiteNavItem {
+  id: string;
+  label: string;
+  href: string;
+  groups: SiteNavGroup[];
+}
+
 export interface AutolinkRule {
   /** Comma-separated phrases; ALL-CAPS phrases (e.g. "REACH") match case-sensitively. */
   keywords: string;
@@ -154,7 +175,7 @@ export interface Site {
   autolinksMax?: number | string | null;
   autolinks?: AutolinkRule[];
   taxonomy?: { groups?: Record<string, string>; testCategories?: TestCategory[]; testCategoryIconAlign?: IconAlign | null };
-  nav: Link[];
+  nav: Link[] | SiteNavItem[];
   footer: {
     columns: { title: string; links: Link[] }[];
     portals: Link[];
@@ -227,6 +248,10 @@ export interface Home {
     formSubtitle?: string | null;
     image?: string | null;
     imageAlt?: string | null;
+    imageAnimated?: boolean;
+    /** Extra hero files that scroll on their own. Empty keeps the single hero image. */
+    slides?: { image: string; imageAlt?: string | null; animated?: boolean }[];
+    slideSeconds?: number | null;
     overlay?: 'light' | 'dark';
     position?: 'center' | 'top' | 'bottom' | 'left' | 'right';
   };

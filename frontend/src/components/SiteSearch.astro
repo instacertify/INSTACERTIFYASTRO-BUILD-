@@ -236,7 +236,7 @@ const wide = 'Search a product, HSN code or standard';
         head.setAttribute('role', 'presentation');
         wrap.append(head);
         for (const e of entries.slice(0, PER_GROUP)) {
-          const link = option(e.u, '', span('block leading-snug font-medium text-slate-900', highlight(e.t, query)), ...(e.d ? [span('mt-0.5 block text-sm text-slate-500', e.d)] : []));
+          const link = option(e.u, '', span('block leading-snug font-medium text-slate-900', highlight(e.t, query)));
           link.addEventListener('click', () => remember(query));
           wrap.append(link);
         }

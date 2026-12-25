@@ -31,7 +31,15 @@ class LibraryContent
             $cut = mb_substr($cut, 0, (int) mb_strrpos($cut, '('));
         }
 
-        return preg_replace('/\s+(?:and|or|of|for|the|with|to|in|on|by|a|an|-|–|\/|&)$/i', '', rtrim($cut, ' ,;:-–/(&'));
+        $cut = preg_replace('/\s+(?:and|or|of|for|the|with|to|in|on|by|a|an|-|–|\/|&)$/i', '', rtrim($cut, ' ,;:-–/(&'));
+        if (! preg_match('/[.!?]$/u', $cut)) {
+            $stop = max((int) mb_strrpos($cut, '. '), (int) mb_strrpos($cut, '! '), (int) mb_strrpos($cut, '? '));
+            if ($stop >= 50) {
+                $cut = mb_substr($cut, 0, $stop + 1);
+            }
+        }
+
+        return $cut;
     }
 
     /** Name for a search-result title: a qualifier cut short ("Fittings for Potable") reads worse than none ("Fittings"). Not for slugs, which must stay stable. */
@@ -144,7 +152,7 @@ class LibraryContent
             'products_title' => 'Indian Standard covered',
             'seo' => [
                 'title' => 'ISI Mark for '.self::titleName($name, max(18, 60 - 16 - mb_strlen($is)))." – {$is}",
-                'description' => self::shorten("{$lead}: BIS certification for {$short} ({$is}). See the yearly fee by firm size, lab testing costs, HSN code and how to apply.", 158),
+                'description' => self::shorten("{$lead}: BIS certification for {$short} ({$is}). Fees, lab testing costs and how to apply.", 158),
             ],
         ];
     }
@@ -218,7 +226,7 @@ class LibraryContent
                 'title' => mb_strlen($full = "BEE Star Label for {$tiny}: ".($mandatory ? 'Mandatory' : 'Voluntary').' Registration') <= 60
                     ? $full
                     : 'BEE Star Label for '.self::titleName($tiny, 41),
-                'description' => self::shorten("BEE star rating for {$tiny}: {$regime}. See the test standard, lab testing costs, registration and label fees, and how to apply.", 158),
+                'description' => self::shorten("BEE star rating for {$tiny}: {$regime}. Test standard, lab costs, fees and how to apply.", 158),
             ],
         ];
     }

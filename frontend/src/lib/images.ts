@@ -18,10 +18,10 @@ const RASTER = /\.(jpe?g|png|webp|avif)(?:[?#]|$)/i;
 const ANIMATED = /\.gif(?:[?#]|$)/i;
 const VIDEO = /\.(mp4|webm)(?:[?#]|$)/i;
 
-export function mediaKind(src: string | null | undefined): 'video' | 'animated' | 'image' | null {
+export function mediaKind(src: string | null | undefined, animated = false): 'video' | 'animated' | 'image' | null {
   if (!src) return null;
   if (VIDEO.test(src)) return 'video';
-  if (ANIMATED.test(src)) return 'animated';
+  if (animated || ANIMATED.test(src)) return 'animated';
   return 'image';
 }
 const done = new Map<string, Promise<Responsive>>();

@@ -20,6 +20,7 @@ import { createAutolinker } from '../lib/autolink';
 import { fixHeadings } from '../lib/outline';
 import { responsiveHtml } from '../lib/images';
 import { stepIcon } from '../lib/stepIcons';
+import { repeatsTitle } from '../lib/repeatTitle';
 import type { ServiceDetail } from '../lib/types';
 
 interface Props {
@@ -49,6 +50,8 @@ const trail = trailFor(service.path, service.title, copy).map((item) => {
   const category = item.href?.startsWith('/services/testing/') && testCategories.find((c) => item.href === `/services/testing/${c.slug}`);
   return category ? { ...item, label: category.label } : item;
 });
+const heading = d.headline ?? service.title;
+const showEyebrow = Boolean(d.eyebrow) && !repeatsTitle(d.eyebrow, heading, service.title, trail.at(-1)?.label);
 const seo = service.seo ?? {};
 const suffix = ' – Process, Documents & Cost | Instacertify';
 const fallbackTitle = `${service.title}${service.title.length + suffix.length <= 65 ? suffix : ' | Instacertify'}`;
@@ -217,9 +220,9 @@ if (d.faqs?.length) {
       <div>
         <Breadcrumbs items={trail} />
 
-        {d.eyebrow && <p class="eyebrow mt-6">{d.eyebrow}</p>}
-        <h1 class:list={['page-title', d.eyebrow ? 'mt-2' : 'mt-6']}>{d.headline ?? service.title}</h1>
-        <RichCopy text={d.lead ?? service.summary} class="page-lead mt-5 max-w-2xl text-slate-700" />
+        {showEyebrow && <p class="eyebrow mt-6">{d.eyebrow}</p>}
+        <h1 class:list={['page-title', showEyebrow ? 'mt-2' : 'mt-6']}>{heading}</h1>
+        <RichCopy text={d.lead ?? service.summary} class="page-lead mt-5 text-slate-700" />
         {service.updatedAt && <p class="mt-3 text-sm text-slate-500">Updated <time datetime={service.updatedAt}>{formatDate(service.updatedAt)}</time></p>}
         <ReviewedBy seo={seo} class="mt-3" />
 
@@ -228,7 +231,7 @@ if (d.faqs?.length) {
         {heroSteps.length > 0 && (
           <div class="mt-8 border-t border-slate-200 pt-6">
             <h2 class="text-base font-bold text-slate-900">How {shortName} works</h2>
-            <ol class="mt-5 grid gap-x-6 gap-y-4 sm:grid-cols-2">
+            <ol class="mt-5 grid gap-x-6 gap-y-4 sm:grid-cols-2 xl:grid-cols-4">
               {heroSteps.map((step, i) => (
                 <li class="relative flex gap-3.5">
                   {/* On phones the steps read as one timeline, so a line joins each icon to the next. */}

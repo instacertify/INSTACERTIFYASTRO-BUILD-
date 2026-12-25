@@ -122,7 +122,6 @@ const reasons = page?.why?.length ? page.why : [
             {categoryPhotos[index] ? <img src={categoryPhotos[index]!.src} srcset={categoryPhotos[index]!.srcset} sizes="(min-width: 1024px) 280px, (min-width: 640px) 45vw, 100vw" width={categoryPhotos[index]!.width} height={categoryPhotos[index]!.height} alt={category.imageAlt || category.name} loading="lazy" decoding="async" /> : <div class="eq-ph">{category.name.slice(0, 1)}</div>}
             <div class="eq-card-body">
               <h3>{category.name}</h3>
-              <p>{category.summary}</p>
             </div>
           </a>
         ))}
@@ -204,7 +203,7 @@ const reasons = page?.why?.length ? page.why : [
       const image = safeUrl(item.image);
       const href = safeUrl(item.url) || '/equipment';
       const media = image ? `<img src="${esc(image)}" alt="${esc(item.imageAlt || item.name)}" loading="lazy" decoding="async" />` : `<div class="eq-ph">${esc(item.name.slice(0, 1))}</div>`;
-      return `<a class="eq-card" href="${esc(href)}">${media}<div class="eq-card-body"><p class="eq-meta">${esc([item.brand, item.model, item.category].filter(Boolean).join(' · '))}</p><h3>${esc(item.name)}</h3><p>${esc(item.summary)}</p></div></a>`;
+      return `<a class="eq-card" href="${esc(href)}">${media}<div class="eq-card-body"><p class="eq-meta">${esc([item.brand, item.model, item.category].filter(Boolean).join(' · '))}</p><h3>${esc(item.name)}</h3></div></a>`;
     }).join('');
     if (missing) missing.hidden = hits.length > 0;
   };

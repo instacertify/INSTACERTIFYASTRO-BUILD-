@@ -63,20 +63,40 @@ const ctaButton = copySaved ? word(copyWords.ctaButton, 'Talk to Our Experts') :
 const ctaLink = copySaved ? (safeHref(copyWords.ctaLink) || '/contact') : '/contact';
 const fill = (template: string, values: Record<string, string>) => Object.entries(values).reduce((text, [key, value]) => text.replaceAll(`{${key}}`, value), template);
 
-const heroSource = hero.image ? await resolveMedia(hero.image) : null;
-const heroKind = mediaKind(heroSource);
-let heroImage: Awaited<ReturnType<typeof getImage>> | null = null;
-if (heroSource && heroKind === 'image') {
-  try {
-    const { width, height } = await inferRemoteSize(heroSource);
-    const widths = [640, 960, 1280, 1920, 2400].filter((w) => w < width).concat(Math.min(width, 2400));
-    heroImage = await getImage({ src: heroSource, width: Math.min(width, 2400), height: Math.round((Math.min(width, 2400) / width) * height), widths, format: 'webp', quality: 70 });
-  } catch (error) {
-    console.warn(`Hero image skipped (${heroSource}): ${error}`);
+type HeroSlide = {
+  src: string;
+  kind: 'video' | 'animated' | 'image';
+  alt: string;
+  image: Awaited<ReturnType<typeof getImage>> | null;
+};
+
+async function heroSlide(src: string | null | undefined, alt: string, animated = false): Promise<HeroSlide | null> {
+  const resolved = src ? await resolveMedia(src) : null;
+  const kind = mediaKind(resolved, animated);
+  if (!resolved || !kind) return null;
+  let image: Awaited<ReturnType<typeof getImage>> | null = null;
+  if (kind === 'image') {
+    try {
+      const { width, height } = await inferRemoteSize(resolved);
+      const widths = [640, 960, 1280, 1920, 2400].filter((w) => w < width).concat(Math.min(width, 2400));
+      image = await getImage({ src: resolved, width: Math.min(width, 2400), height: Math.round((Math.min(width, 2400) / width) * height), widths, format: 'webp', quality: 70 });
+    } catch (error) {
+      console.warn(`Hero image skipped (${resolved}): ${error}`);
+    }
   }
+  return { src: kind === 'image' ? image?.src ?? resolved : resolved, kind, alt, image };
 }
-const heroMediaSrc = heroKind === 'image' ? heroImage?.src ?? heroSource : heroSource;
+
+const uploadedSlides = (hero.slides ?? []).filter((slide) => slide.image);
 const heroAlt = hero.imageAlt ?? 'Container ship and port cranes moving products to international markets';
+const heroSlides = (await Promise.all(
+  uploadedSlides.length
+    ? uploadedSlides.map((slide) => heroSlide(slide.image, slide.imageAlt?.trim() || heroAlt, slide.animated === true))
+    : [heroSlide(hero.image, heroAlt, hero.imageAnimated === true)],
+)).filter((slide): slide is HeroSlide => !!slide);
+const heroImage = heroSlides[0]?.image ?? null;
+const heroMediaSrc = heroSlides[0]?.src ?? null;
+const heroSlideSeconds = Math.min(15, Math.max(3, Number(hero.slideSeconds) || 5));
 const dark = !!(heroImage || heroMediaSrc) && hero.overlay === 'dark';
 const heroForm = hero.showForm === true;
 // Markets on the hero globe; each shows only while its certification service is on the site.
@@ -257,7 +277,6 @@ const industryCards = industries.map((ind, i) => ({
   slug: ind.slug,
   url: ind.url,
   name: ind.name,
-  summary: ind.summary,
   photo: industryPhotos[i],
   bundled: industryImages[`../assets/industries/${ind.slug}.webp`]?.default,
 }));
@@ -315,25 +334,50 @@ const eventName = (title: string) => {
     </div>
     <div class="ref-hero-visual">
       <DiagonalMedia variant="hero" overlay="teal">
-        {heroKind === 'video' && heroMediaSrc ? (
-          <video autoplay muted loop playsinline preload="metadata" aria-label={heroAlt}>
-            <source src={heroMediaSrc} type={heroMediaSrc.toLowerCase().includes('.webm') ? 'video/webm' : 'video/mp4'} />
+        {heroSlides.length > 1 ? (
+          <div class="hero-slides" data-hero-slides data-interval={heroSlideSeconds * 1000}>
+            {heroSlides.map((slide, index) => (
+              <div class:list={['hero-slide', index === 0 && 'is-active']} hidden={index !== 0}>
+                {slide.kind === 'video' ? (
+                  <video autoplay muted loop playsinline preload="metadata" aria-label={slide.alt}>
+                    <source src={slide.src} type={slide.src.toLowerCase().includes('.webm') ? 'video/webm' : 'video/mp4'} />
+                  </video>
+                ) : slide.kind === 'animated' || !slide.image ? (
+                  <img src={slide.src} alt={slide.alt} fetchpriority={index === 0 ? 'high' : 'low'} decoding="async" />
+                ) : (
+                  <img
+                    src={slide.image.src}
+                    srcset={slide.image.srcSet.attribute}
+                    sizes="(min-width: 1024px) 56vw, 100vw"
+                    alt={slide.alt}
+                    width={slide.image.attributes.width}
+                    height={slide.image.attributes.height}
+                    fetchpriority={index === 0 ? 'high' : 'low'}
+                    decoding="async"
+                  />
+                )}
+              </div>
+            ))}
+          </div>
+        ) : heroSlides[0]?.kind === 'video' ? (
+          <video autoplay muted loop playsinline preload="metadata" aria-label={heroSlides[0].alt}>
+            <source src={heroSlides[0].src} type={heroSlides[0].src.toLowerCase().includes('.webm') ? 'video/webm' : 'video/mp4'} />
           </video>
-        ) : heroKind === 'animated' && heroMediaSrc ? (
-          <img src={heroMediaSrc} alt={heroAlt} fetchpriority="high" decoding="async" />
+        ) : heroSlides[0]?.kind === 'animated' ? (
+          <img src={heroSlides[0].src} alt={heroSlides[0].alt} fetchpriority="high" decoding="async" />
         ) : heroImage ? (
           <img
             src={heroImage.src}
             srcset={heroImage.srcSet.attribute}
             sizes="(min-width: 1024px) 56vw, 100vw"
-            alt={heroAlt}
+            alt={heroSlides[0]?.alt ?? heroAlt}
             width={heroImage.attributes.width}
             height={heroImage.attributes.height}
             fetchpriority="high"
             decoding="async"
           />
         ) : heroMediaSrc ? (
-          <img src={heroMediaSrc} alt={heroAlt} fetchpriority="high" decoding="async" />
+          <img src={heroMediaSrc} alt={heroSlides[0]?.alt ?? heroAlt} fetchpriority="high" decoding="async" />
         ) : (
           <Image src={heroPort} alt="Container ship and port cranes moving products to international markets" widths={[640, 960, 1280, 1600]} sizes="(min-width: 1024px) 58vw, 100vw" fetchpriority="high" />
         )}
@@ -459,21 +503,18 @@ const eventName = (title: string) => {
               ))}
             </DiagonalMedia>
             <strong data-industry-name>{industryLead.name}</strong>
-            <p class="mt-2" data-industry-summary hidden={!industryLead.summary}>{industryLead.summary}</p>
           </a>
           <ul class="ref-industry-list">
             {industries.slice(1).map((ind) => (
               <li>
                 <a href={ind.url} data-industry-item={ind.slug}>
                   <strong>{ind.name}</strong>
-                  <span>{ind.summary}</span>
                 </a>
               </li>
             ))}
             <li>
               <a href={safeHref(home.industries.linkUrl) || '/industries'}>
                 <strong>{home.industries.linkLabel || 'All industries'}</strong>
-                <span>{word(copyWords.industriesLinkHint, 'See every sector we support')}</span>
               </a>
             </li>
           </ul>
@@ -564,7 +605,6 @@ const eventName = (title: string) => {
                 <span class="min-w-0">
                   <span class="text-sm text-slate-500">{formatDate(leadAudit.publishedAt)}</span>
                   <span class="mt-1 block line-clamp-3 text-lg leading-snug font-bold text-slate-950 group-hover:text-brand-700 sm:text-xl">{leadAudit.title}</span>
-                  {leadAudit.excerpt && <span class="mt-2 block line-clamp-3 text-sm leading-relaxed text-slate-600 sm:text-base">{leadAudit.excerpt}</span>}
                 </span>
               </a>
               {moreAudits.length > 0 && (
@@ -592,7 +632,7 @@ const eventName = (title: string) => {
               </div>
               <ul class="divide-y divide-slate-200">
                 {homeEvents.map((e) => {
-                  const { name, tagline } = eventName(e.title);
+                  const { name } = eventName(e.title);
                   return (
                     <li>
                       <a href={e.url} class="group flex items-start gap-4 py-4">
@@ -606,7 +646,6 @@ const eventName = (title: string) => {
                             {name}
                             {isPast(e) && <span class="ml-1.5 rounded bg-slate-100 px-1.5 py-0.5 align-middle text-xs font-medium text-slate-600">{word(copyWords.pastEvent, 'Past event')}</span>}
                           </span>
-                          {tagline && <span class="mt-0.5 block line-clamp-1 text-sm text-slate-600">{tagline}</span>}
                           {eventPlace(e) && <span class="mt-0.5 flex items-center gap-1 text-sm text-slate-500"><Icon name="map-pin" class="size-3.5 shrink-0" /><span class="truncate">{eventPlace(e)}</span></span>}
                         </span>
                       </a>
@@ -660,7 +699,6 @@ const eventName = (title: string) => {
                   {tag(c.service) && <span class="pt-0.5 text-sm font-medium text-slate-500">{tag(c.service)}</span>}
                 </span>
                 <h3 class="home-card-title mt-4 font-bold text-slate-950 group-hover:text-brand-700">{c.service.title}</h3>
-                {c.service.summary && <p class="home-card-copy mt-2 line-clamp-3 text-slate-600">{c.service.summary}</p>}
                 <span class:list={['mt-auto inline-flex items-center gap-1 pt-4 text-sm font-semibold text-brand-700', selfClass[align.popular]]}>
                   {viewDetails} <Icon name="arrow-right" class="size-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" />
                 </span>
@@ -701,12 +739,11 @@ const eventName = (title: string) => {
           </div>
           {exploreTabs.map((t, i) => (
             <div role="tabpanel" id={t.id} aria-labelledby={`${t.id}-tab`} hidden={i !== 0} class="border border-slate-200 bg-white p-5 sm:p-8">
-              <h3 class="flex items-center gap-2.5 text-lg font-bold text-slate-950 sm:text-xl lg:text-2xl">
+              <h3 class="flex items-center gap-2.5 border-b border-slate-200 pb-3 text-lg font-bold text-brand-700 sm:text-xl lg:text-2xl">
                 <MaterialIcon name={t.icon} src={t.iconImage} fallback="public" class="size-6 shrink-0 text-brand-700" />{t.title}
               </h3>
-              {t.text && <p class="mt-2 max-w-2xl leading-relaxed text-slate-600">{t.text}</p>}
               {t.services.length > 0 && (
-                <ul class="mt-6 grid gap-x-8 border-t border-slate-200 sm:grid-cols-2">
+                <ul class="mt-4 grid gap-x-8 sm:grid-cols-2">
                   {t.services.map((s) => (
                     <li class="border-b border-slate-200">
                       <a href={s.url} class="group flex min-h-12 items-center justify-between gap-3 py-2.5 font-semibold text-slate-900 hover:text-brand-700">
@@ -746,7 +783,6 @@ const eventName = (title: string) => {
             </span>
             <span class="ref-meta">{formatDate(insightLead.publishedAt)}</span>
             <strong>{insightLead.title}</strong>
-            {insightLead.excerpt && <p>{insightLead.excerpt}</p>}
           </a>
           <div class="ref-insight-side">
             {insightSide.map((post, i) => (
@@ -761,7 +797,6 @@ const eventName = (title: string) => {
                 <span>
                   <span class="ref-meta">{formatDate(post.publishedAt)}</span>
                   <strong>{post.title}</strong>
-                  {post.excerpt && <p>{post.excerpt}</p>}
                 </span>
               </a>
             ))}
@@ -842,6 +877,40 @@ const eventName = (title: string) => {
 </Layout>
 
 <script>
+  const heroSlides = document.querySelector<HTMLElement>('[data-hero-slides]');
+  if (heroSlides) {
+    const slides = [...heroSlides.querySelectorAll<HTMLElement>('.hero-slide')];
+    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const interval = Number(heroSlides.dataset.interval) || 5000;
+    let index = 0;
+    let timer = 0;
+    const show = (next: number) => {
+      slides[index]?.classList.remove('is-active');
+      if (slides[index]) slides[index].hidden = true;
+      index = next;
+      slides[index]?.classList.add('is-active');
+      if (slides[index]) slides[index].hidden = false;
+    };
+    const stop = () => {
+      window.clearInterval(timer);
+      timer = 0;
+    };
+    const start = () => {
+      if (reduceMotion || slides.length < 2 || timer) return;
+      timer = window.setInterval(() => show((index + 1) % slides.length), interval);
+    };
+    heroSlides.addEventListener('mouseenter', stop);
+    heroSlides.addEventListener('mouseleave', start);
+    if ('IntersectionObserver' in window) {
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => (entry.isIntersecting ? start() : stop()));
+      }, { threshold: 0.35 });
+      observer.observe(heroSlides);
+    } else {
+      start();
+    }
+  }
+
   // Newsletter confirm and unsubscribe links from emails land here with ?subscribed=1 or ?unsubscribed=1.
   const notice = document.querySelector<HTMLElement>('[data-subscribe-notice]');
   const params = new URLSearchParams(location.search);
@@ -886,28 +955,22 @@ const eventName = (title: string) => {
   if (industryShowcase) {
     const lead = industryShowcase.querySelector<HTMLAnchorElement>('[data-industry-lead]');
     const nameEl = industryShowcase.querySelector<HTMLElement>('[data-industry-name]');
-    const summaryEl = industryShowcase.querySelector<HTMLElement>('[data-industry-summary]');
     const shots = [...industryShowcase.querySelectorAll<HTMLElement>('[data-industry-photo]')];
     const items = [...industryShowcase.querySelectorAll<HTMLAnchorElement>('[data-industry-item]')];
     const cards = [
-      lead && nameEl ? { slug: shots[0]?.dataset.industryPhoto ?? '', url: lead.getAttribute('href') ?? '', name: nameEl.textContent ?? '', summary: summaryEl?.textContent ?? '' } : null,
+      lead && nameEl ? { slug: shots[0]?.dataset.industryPhoto ?? '', url: lead.getAttribute('href') ?? '', name: nameEl.textContent ?? '' } : null,
       ...items.map((item) => ({
         slug: item.dataset.industryItem ?? '',
         url: item.getAttribute('href') ?? '',
         name: item.querySelector('strong')?.textContent ?? '',
-        summary: item.querySelector('span')?.textContent ?? '',
       })),
-    ].filter((card): card is { slug: string; url: string; name: string; summary: string } => !!card?.slug);
+    ].filter((card): card is { slug: string; url: string; name: string } => !!card?.slug);
 
     const showIndustry = (slug: string) => {
       const card = cards.find((entry) => entry.slug === slug);
       if (!card || !lead || !nameEl) return;
       lead.href = card.url;
       nameEl.textContent = card.name;
-      if (summaryEl) {
-        summaryEl.textContent = card.summary;
-        summaryEl.hidden = !card.summary;
-      }
       shots.forEach((shot) => {
         shot.hidden = shot.dataset.industryPhoto !== slug;
       });

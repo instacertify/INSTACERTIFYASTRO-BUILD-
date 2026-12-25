@@ -112,9 +112,8 @@ class ManageHomePage extends Page
                                 IconPicker::make(),
                                 ImageUpload::icon('iconImage', 'icons/home')->columnSpanFull(),
                                 Textarea::make('text')->rows(2)->maxLength(110)->columnSpanFull()->helperText('Fits two lines over the photo.'),
-                                ImageUpload::make('image', 'hero/slides', maxWidth: 1600)->label('Photo')->columnSpanFull()
-                                    ->imageEditorAspectRatioOptions([null, '4:3'])
-                                    ->helperText('Landscape, at least 1200 × 900 px, with a calm lower third. Leave empty to use the built-in photo for this icon.'),
+                                ImageUpload::media('image', 'hero/slides', maxWidth: 1600)->label('Photo, GIF, WebP or short video')->columnSpanFull()
+                                    ->helperText('Landscape, at least 1200 × 900 px. PNG, JPG, WebP, GIF, MP4 or WebM. Leave empty to use the built-in photo for this icon.'),
                             ])->columns(2)->maxItems(6)->reorderableWithDragAndDrop()->collapsible()->addActionLabel('Add slide')
                             ->itemLabel(fn (array $state) => $state['title'] ?? null)
                             ->visible(fn ($get) => ! $get('showForm')),
@@ -124,9 +123,9 @@ class ManageHomePage extends Page
                             TextInput::make('formSubtitle')->label('Form subtitle')->maxLength(120),
                         ]),
                     ]),
-                    Section::make('Background image')->compact()->columns(2)->collapsible()->schema([
-                        ImageUpload::media('image', 'hero', maxWidth: 2400)->label('Image, GIF or short video')->columnSpanFull()
-                            ->helperText('Landscape photo, GIF or a short MP4/WebM, at least 1920 × 1000 px. Leave empty for the built-in photo.'),
+                    Section::make('Hero image')->compact()->columns(2)->schema([
+                        ImageUpload::media('image', 'hero', maxWidth: 2400)->label('Hero image, GIF, WebP or short video')->columnSpanFull()
+                            ->helperText('Shown on the front page hero. PNG, JPG, WebP, GIF, AVIF, MP4 or WebM, up to 16 MB. Landscape, at least 1920 × 1000 px. Leave empty for the built-in photo. If scrolling slides are added below, those play instead.'),
                         TextInput::make('imageAlt')->label('Describe the image')->helperText('For screen readers and Google Images. Leave empty if purely decorative.'),
                         Select::make('overlay')->label('Text style')->options([
                             'light' => 'Dark text on a light wash (bright photos)',
@@ -135,6 +134,23 @@ class ManageHomePage extends Page
                         Select::make('position')->label('Keep this part of the photo in view')->options([
                             'center' => 'Centre', 'top' => 'Top', 'bottom' => 'Bottom', 'left' => 'Left', 'right' => 'Right',
                         ])->default('center')->selectablePlaceholder(false),
+                    ]),
+                    Section::make('Scrolling hero media')->compact()->schema([
+                        TextInput::make('slideSeconds')->label('Seconds on each slide')->numeric()->minValue(3)->maxValue(15)->default(5)
+                            ->helperText('Used when two or more slides are uploaded. The hero then changes on its own.'),
+                        Repeater::make('slides')->label('Slides')
+                            ->helperText('Add two or more images, animated GIF or WebP files, or short videos. They scroll on their own beside the headline. Drag to reorder.')
+                            ->schema([
+                                ImageUpload::media('image', 'hero/slides', maxWidth: 2400)->label('Image, GIF, WebP or video')->required()->columnSpanFull(),
+                                TextInput::make('imageAlt')->label('Describe this slide')->maxLength(140)
+                                    ->helperText('For screen readers and Google Images.'),
+                                Toggle::make('hidden')->label('Hide from the website'),
+                            ])
+                            ->reorderableWithDragAndDrop()
+                            ->collapsible()
+                            ->maxItems(8)
+                            ->addActionLabel('Add slide')
+                            ->itemLabel(fn (array $state) => ($state['imageAlt'] ?? null) ?: 'Hero slide'),
                     ]),
                 ]),
 
@@ -314,7 +330,7 @@ class ManageHomePage extends Page
                         TextInput::make('heroSecondaryLink')->label('Second button link')->placeholder('/contact'),
                     ]),
                     Section::make('Header')->compact()->columns(2)
-                        ->description('Words in the site header. Menu links themselves stay tied to the published pages.')
+                        ->description('Button words in the site header. Menu names here apply until Website → Header menu is saved; after that, edit the menu there.')
                         ->schema([
                             TextInput::make('headerTalk')->label('Talk button')->maxLength(30),
                             TextInput::make('headerSearch')->label('Search label')->maxLength(30),
@@ -430,7 +446,7 @@ class ManageHomePage extends Page
                 ->footer([
                     Actions::make([
                         Action::make('save')->label('Save home page')->submit('save')->keyBindings(['mod+s']),
-                    ]),
+                    ])->sticky(),
                 ]),
         ]);
     }

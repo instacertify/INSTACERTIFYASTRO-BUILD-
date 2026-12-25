@@ -29,7 +29,7 @@ const links = [
       <a href={`tel:${site.contact.phoneE164}`} class="tap hover:text-white">{site.contact.phone}</a>{' · '}
       <a href={`mailto:${site.contact.email}`} class="tap hover:text-white">{site.contact.email}</a> · {site.contact.hours}
     </p>
-    <p class="text-xs leading-relaxed text-brand-200">{note || 'Instacertify is a regulatory consultancy and testing marketplace for product testing and compliance solutions. We are not a regulatory body or agency.'}</p>
+    <p class="text-xs leading-relaxed text-brand-200">{note || 'Instacertify is a regulatory consultancy and testing marketplace for product testing and compliance solutions. We are not a government body, regulatory body or agency.'}</p>
     <ul class="flex flex-wrap gap-x-5 gap-y-2 border-t border-white/15 pt-4 text-sm">
       <li>© {year} Instacertify</li>
       {links.map((l) => <li><a href={l.href} class="tap hover:text-white">{l.label}</a></li>)}

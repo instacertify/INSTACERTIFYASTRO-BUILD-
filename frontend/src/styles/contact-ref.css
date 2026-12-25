@@ -124,6 +124,10 @@
   line-height: 1.65;
 }
 
+.contact-top .contact-lead {
+  max-width: none;
+}
+
 .contact-channels {
   display: grid;
   gap: 0;

@@ -11,6 +11,7 @@
   "contactPage": {
     "seoTitle": "Contact Instacertify – Free Certification Assessment & Quote",
     "seoDescription": "Get a free product certification assessment within 24 hours. Call +91 99991 18039, WhatsApp, or send your requirement — BIS, WPC, CE, FCC and 120+ approvals.",
+    "breadcrumb": "Contact",
     "kicker": "Contact Instacertify",
     "heading": "Get a free certification assessment",
     "intro": "Tell us about your product. Within one business day a specialist will send you the applicable standards, document list, cost and timeline — no obligation.",
@@ -21,6 +22,7 @@
       "Itemised quote — govt, lab and our fee",
       "Realistic timeline in writing"
     ],
+    "note": "",
     "stepOne": "Your requirement",
     "stepTwo": "Contact details",
     "requirementLabel": "What do you need?",

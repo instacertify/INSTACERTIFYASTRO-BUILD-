@@ -82,13 +82,13 @@ const contactPageSchema = {
 <Layout
   title={page.seoTitle}
   description={page.seoDescription}
-  jsonLd={[breadcrumbSchema(site.url, [{ label: 'Contact' }], 'contact'), contactPageSchema, ...branchSchema]}
+  jsonLd={[breadcrumbSchema(site.url, [{ label: word(page.breadcrumb, 'Contact') }], 'contact'), contactPageSchema, ...branchSchema]}
   bodyClass="home-ref contact-ref"
 >
   <section class="contact-top" id="enquiry" aria-labelledby="contact-hero-h">
     <div class="contact-wrap contact-top-grid">
       <div class="contact-top-copy">
-        <Breadcrumbs items={[{ label: 'Contact' }]} />
+        <Breadcrumbs items={[{ label: word(page.breadcrumb, 'Contact') }]} />
         <p class="contact-kicker">{word(page.kicker, 'Contact Instacertify')}</p>
         <h1 id="contact-hero-h">{word(page.heading, "Let's start a conversation.")}</h1>
         <p class="contact-lead">{word(page.intro, 'Whether you need product certification, testing support or regulatory guidance, our team is ready to help you move forward.')}</p>
@@ -97,7 +97,7 @@ const contactPageSchema = {
             {points.map((point) => <li>{point}</li>)}
           </ul>
         )}
-        <p class="contact-note">{site.contact.responseTime}</p>
+        <p class="contact-note">{word(page.note, site.contact.responseTime)}</p>
 
         <ul class="contact-channels">
           <li>

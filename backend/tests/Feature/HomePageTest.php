@@ -157,6 +157,54 @@ class HomePageTest extends TestCase
         $this->assertNull($slides[1]['iconImage']);
     }
 
+    public function test_hero_image_and_scrolling_slides_are_served_as_urls(): void
+    {
+        Setting::create(['key' => 'home', 'value' => ['hero' => [
+            'image' => 'hero/2026/12/port.webp',
+            'imageAlt' => 'Port cranes',
+            'slideSeconds' => 6,
+            'slides' => [
+                ['image' => 'hero/slides/2026/12/lab.webp', 'imageAlt' => 'Lab bench'],
+                ['image' => 'hero/slides/2026/12/loop.gif', 'imageAlt' => 'Moving line'],
+                ['image' => 'hero/slides/2026/12/hidden.webp', 'hidden' => true],
+                ['imageAlt' => 'No file'],
+            ],
+        ]]]);
+
+        $hero = $this->getJson('/api/v1/site')->assertOk()->json('data.home.hero');
+
+        $this->assertStringEndsWith('/hero/2026/12/port.webp', $hero['image']);
+        $this->assertSame(6, $hero['slideSeconds']);
+        $this->assertCount(2, $hero['slides']);
+        $this->assertStringEndsWith('/hero/slides/2026/12/lab.webp', $hero['slides'][0]['image']);
+        $this->assertSame('Lab bench', $hero['slides'][0]['imageAlt']);
+        $this->assertTrue($hero['slides'][1]['animated']);
+        $this->assertStringEndsWith('/hero/slides/2026/12/loop.gif', $hero['slides'][1]['image']);
+    }
+
+    public function test_admin_can_save_the_hero_image_and_scrolling_slides(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'editor']));
+
+        Livewire::test(ManageHomePage::class)
+            ->set('data.hero.image', ['hero/2026/12/port.webp'])
+            ->set('data.hero.imageAlt', 'Port cranes')
+            ->set('data.hero.slideSeconds', 7)
+            ->set('data.hero.slides', [
+                ['image' => ['hero/slides/2026/12/lab.webp'], 'imageAlt' => 'Lab bench', 'hidden' => false],
+                ['image' => ['hero/slides/2026/12/clip.mp4'], 'imageAlt' => 'Factory clip', 'hidden' => false],
+            ])
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $hero = Setting::get('home')['hero'];
+        $this->assertSame('hero/2026/12/port.webp', $hero['image']);
+        $this->assertSame('Factory clip', $hero['slides'][1]['imageAlt']);
+        $this->getJson('/api/v1/site')
+            ->assertJsonPath('data.home.hero.slideSeconds', 7)
+            ->assertJsonPath('data.home.hero.slides.1.imageAlt', 'Factory clip');
+    }
+
     public function test_what_we_do_tiles_are_edited_in_the_admin_and_served_by_the_api(): void
     {
         $this->assertSame(['/services/testing', '/certification', '/services/indian-registration-compliances', '/services/qualitiy'], array_column(HomePage::settings()['whatWeDo']['items'], 'href'));

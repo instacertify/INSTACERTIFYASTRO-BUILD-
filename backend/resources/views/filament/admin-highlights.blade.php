@@ -330,6 +330,176 @@
         outline-offset: 2px;
     }
 
+    /* Every admin section stays in the same column, and long lists scroll instead of clipping. */
+    .fi-main,
+    .fi-page,
+    .fi-page-content,
+    .fi-sc-form,
+    .fi-sc-tabs,
+    .fi-sc-tabs-tab,
+    .fi-section,
+    .fi-fo-repeater,
+    .fi-ta-ctn,
+    .fi-ta-main {
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .fi-main {
+        overflow-x: auto;
+        overflow-y: visible;
+    }
+
+    .fi-page-content,
+    .fi-sc-form,
+    .fi-sc-tabs-tab.fi-active {
+        overflow: visible;
+    }
+
+    .fi-section,
+    .fi-fo-repeater-item,
+    .fi-ta-ctn {
+        width: 100%;
+    }
+
+    .fi-section-header,
+    .fi-fo-repeater-item-header {
+        align-items: center;
+    }
+
+    .fi-section-header-heading,
+    .fi-fo-repeater-item-header-label,
+    .fi-tabs-item-label {
+        overflow-wrap: anywhere;
+    }
+
+    .fi-sc-tabs > .fi-tabs:not(.fi-vertical) {
+        position: sticky;
+        top: var(--topbar-height, 4rem);
+        z-index: 15;
+        display: flex;
+        flex-wrap: nowrap;
+        justify-content: flex-start;
+        align-items: stretch;
+        width: 100%;
+        max-width: 100%;
+        margin-inline: 0;
+        overflow-x: auto;
+        overflow-y: hidden;
+        overscroll-behavior-x: contain;
+        scrollbar-width: thin;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .fi-sc-tabs > .fi-tabs:not(.fi-vertical) .fi-tabs-item {
+        flex: 0 0 auto;
+        justify-content: center;
+        white-space: nowrap;
+    }
+
+    .fi-sc-tabs.fi-vertical {
+        align-items: flex-start;
+        gap: 1rem;
+    }
+
+    .fi-sc-tabs.fi-vertical > .fi-tabs.fi-vertical {
+        position: sticky;
+        top: calc(var(--topbar-height, 4rem) + 0.75rem);
+        z-index: 14;
+        flex: 0 0 16.5rem;
+        align-self: flex-start;
+        width: 16.5rem;
+        max-width: 16.5rem;
+        max-height: calc(100dvh - var(--topbar-height, 4rem) - 1.5rem);
+        overflow-x: hidden;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+    }
+
+    .fi-sc-tabs.fi-vertical > .fi-tabs.fi-vertical .fi-tabs-item {
+        justify-content: flex-start;
+        width: 100%;
+        white-space: normal;
+        text-align: start;
+    }
+
+    .fi-sc-tabs.fi-vertical > .fi-sc-tabs-tab.fi-active {
+        flex: 1 1 auto;
+        min-width: 0;
+        margin-inline-start: 0;
+    }
+
+    .fi-ta-ctn,
+    .fi-ta-ctn:not(.fi-ta-ctn-with-header) {
+        overflow-x: auto;
+        overflow-y: visible;
+    }
+
+    .fi-ta-content-ctn {
+        max-width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .fi-fo-file-upload,
+    .fi-fo-file-upload .filepond--root,
+    .fi-fo-rich-editor,
+    .fi-input-wrp {
+        max-width: 100%;
+    }
+
+    .fi-fo-repeater-items {
+        width: 100%;
+    }
+
+    .fi-sc-form .fi-sc-actions.fi-sticky .fi-ac {
+        z-index: 16;
+    }
+
+    .fi-page-content {
+        padding-bottom: 4.5rem;
+    }
+
+    .fi-modal-window {
+        max-height: calc(100dvh - 2rem);
+        overflow-y: auto;
+    }
+
+    .fi-dropdown-panel,
+    .fi-select-dropdown {
+        max-height: min(24rem, calc(100dvh - 6rem));
+        overflow-y: auto;
+    }
+
+    @media (max-width: 63.99rem) {
+        .fi-sc-tabs.fi-vertical {
+            flex-direction: column;
+        }
+
+        .fi-sc-tabs.fi-vertical > .fi-tabs.fi-vertical {
+            position: sticky;
+            top: var(--topbar-height, 4rem);
+            flex: 1 1 auto;
+            flex-direction: row;
+            width: 100%;
+            max-width: 100%;
+            max-height: none;
+            overflow-x: auto;
+            overflow-y: hidden;
+        }
+
+        .fi-sc-tabs.fi-vertical > .fi-tabs.fi-vertical .fi-tabs-item {
+            flex: 0 0 auto;
+            width: auto;
+            white-space: nowrap;
+        }
+
+        .fi-main {
+            padding-inline: 0.85rem;
+        }
+    }
+
     .ic-login-back {
         margin-top: 0.55rem;
     }

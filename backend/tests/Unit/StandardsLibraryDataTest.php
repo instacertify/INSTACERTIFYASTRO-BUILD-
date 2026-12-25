@@ -97,6 +97,12 @@ class StandardsLibraryDataTest extends TestCase
         $this->assertSame('LED Lamps for General Lighting', LibraryData::productName('LED LAMPS FOR GENERAL LIGHTING'));
     }
 
+    public function test_shorten_stops_at_a_complete_sentence(): void
+    {
+        $text = 'Mandatory since 29 Aug 2024: BIS certification for Carbon steel cast billet ingots, billets, blooms and slabs for re-rolling into steel (IS 2830). See the yearly fee by firm size, lab testing costs, HSN code and how to apply.';
+        $this->assertSame('Mandatory since 29 Aug 2024: BIS certification for Carbon steel cast billet ingots, billets, blooms and slabs for re-rolling into steel (IS 2830).', LibraryContent::shorten($text, 158));
+    }
+
     public function test_title_names_stop_at_a_clean_break(): void
     {
         $this->assertSame('Gas Cylinder Valves', LibraryContent::titleName('Gas Cylinder Valves for Small Refrigerant Cylinders', 30));

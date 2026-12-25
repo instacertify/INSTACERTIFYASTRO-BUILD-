@@ -14,6 +14,8 @@ import { createAutolinker } from '../lib/autolink';
 import { fixHeadings } from '../lib/outline';
 import { currentMediaUrl, responsive, responsiveHtml } from '../lib/images';
 import { CONSULTING_NOTE, ISI_OTHER_CHARGES, SCHEME, STATUS, isLabel, range, relatedStandards, rowStatusLine, rupees, statusLine } from '../lib/standards';
+import { tidyMetaDescription } from '../lib/seoMeta';
+import { sameTitle } from '../lib/repeatTitle';
 import type { StandardProduct } from '../lib/types';
 
 interface Props {
@@ -30,6 +32,7 @@ const trail = [
   { label: standard.title },
 ];
 
+const showCategory = !sameTitle(category.title, standard.title);
 const products = standard.products ?? [];
 const heroImage = standard.image ?? products.find((p) => p.image)?.image ?? null;
 const [description, thumbs, hero] = await Promise.all([
@@ -122,7 +125,7 @@ const jsonLd: Record<string, unknown>[] = [
     '@context': 'https://schema.org',
     '@type': 'Service',
     name: standard.title,
-    description: seo.description ?? standard.summary,
+    description: tidyMetaDescription(seo.description ?? standard.summary ?? ''),
     serviceType: standard.title,
     provider: { '@id': `${site.url}/#organization` },
     areaServed: 'IN',
@@ -136,14 +139,14 @@ if (standard.faqs?.length) {
 }
 ---
 
-<Layout title={seo.title ?? `${standard.title} – Products & certification | Instacertify`} description={seo.description ?? standard.summary} image={seo.image ?? heroImage ?? undefined} canonical={seo.canonical} seo={seo} modified={standard.updatedAt} jsonLd={jsonLd}>
+<Layout title={seo.title ?? `${standard.title} – Products & certification | Instacertify`} description={seo.description ?? standard.summary ?? ''} image={seo.image ?? heroImage ?? undefined} canonical={seo.canonical} seo={seo} modified={standard.updatedAt} jsonLd={jsonLd}>
   <section class="border-b border-slate-200 page-hero">
     <div class="container-page py-8 sm:py-12">
       <Breadcrumbs items={trail} />
       <div class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-center lg:gap-12 xl:grid-cols-[minmax(0,1fr)_26rem]">
         <div>
-          <p class="eyebrow">{category.title}</p>
-          <h1 class="mt-2 max-w-4xl page-title">{standard.title}</h1>
+          {showCategory && <p class="eyebrow">{category.title}</p>}
+          <h1 class:list={['max-w-4xl page-title', showCategory && 'mt-2']}>{standard.title}</h1>
           {standard.updatedAt && <p class="mt-3 text-sm text-slate-500">Updated <time datetime={standard.updatedAt}>{formatDate(standard.updatedAt)}</time></p>}
           <ReviewedBy seo={seo} class="mt-3" />
           {(status || standard.sector) && (

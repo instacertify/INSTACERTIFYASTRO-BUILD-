@@ -12,6 +12,7 @@ import LeadDialog from '../components/LeadDialog.astro';
 import CookieConsent from '../components/CookieConsent.astro';
 import { socialLinks } from '../lib/social';
 import { getSite, linkResolver } from '../lib/content';
+import { tidyMetaDescription } from '../lib/seoMeta';
 import { themeColor, themeStyle } from '../lib/theme';
 import { hasHeroWatermark, heroWatermarkStyle } from '../lib/heroWatermark';
 import { DEFAULT_SHARE_IMAGE, atHeight, currentMediaUrl } from '../lib/images';
@@ -90,15 +91,18 @@ const {
 const [site, resolveLink] = await Promise.all([getSite(), linkResolver()]);
 
 // Google truncates titles past ~60 characters and descriptions past ~160, so drop the brand suffix / cut at a word.
-const title = rawTitle.length > 60 ? rawTitle.replace(/\s+[|–-]\s+Instacertify$/, '') : rawTitle;
-const description = rawDescription.length > 160 ? rawDescription.slice(0, 157).replace(/\s+\S*$/, '') + '…' : rawDescription;
+let title = rawTitle.length > 60 ? rawTitle.replace(/\s+[|–-]\s+Instacertify$/, '') : rawTitle;
+if (title.length > 70) {
+  title = title.replace(/Medical Electrical Equipment/g, 'Medical Equipment').replace(/Medical electrical equipment/g, 'Medical equipment');
+}
+const description = tidyMetaDescription(rawDescription);
 const pathname = Astro.url.pathname.replace(/\.html$/, '').replace(/\/index$/, '').replace(/\/$/, '') || '/';
 // Admin-entered canonicals may carry www, a trailing slash or a retired URL; point them at the live page.
 const canonical = new URL(resolveLink(canonicalOverride) ?? pathname, Astro.site);
 const ogImage = new URL(image, Astro.site);
 const [ogWidth, ogHeight] = image === DEFAULT_SHARE_IMAGE.src ? [DEFAULT_SHARE_IMAGE.width, DEFAULT_SHARE_IMAGE.height] : [imageWidth, imageHeight];
 const socialTitle = ogTitle || seo?.ogTitle || title;
-const socialDescription = ogDescription || seo?.ogDescription || description;
+const socialDescription = tidyMetaDescription(ogDescription || seo?.ogDescription || description);
 const hidden = noindex || /noindex/i.test(seo?.robots ?? '');
 const follow = /nofollow/i.test(seo?.robots ?? '') ? 'nofollow' : 'follow';
 const robots = hidden ? `noindex, ${follow}` : `index, ${follow}, max-image-preview:large, max-snippet:-1, max-video-preview:-1`;
@@ -270,7 +274,7 @@ const ldJson = (schema: Record<string, unknown>) => JSON.stringify(schema).repla
       </script>
     )}
   </head>
-  <body class:list={['home-ref flex min-h-dvh flex-col', ctaBar && 'pb-[calc(4rem+env(safe-area-inset-bottom))] xl:pb-0', watermarkOn && 'has-hero-watermark', bodyClass]}>
+  <body class:list={['home-ref flex min-h-dvh flex-col', ctaBar && 'pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0', watermarkOn && 'has-hero-watermark', bodyClass]}>
     <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:rounded focus:bg-white focus:px-3 focus:py-2">
       Skip to content
     </a>

@@ -350,7 +350,7 @@ class ManageSite extends Page
                 ->footer([
                     Actions::make([
                         Action::make('save')->label('Save settings')->submit('save')->keyBindings(['mod+s']),
-                    ]),
+                    ])->sticky(),
                 ]),
         ]);
     }

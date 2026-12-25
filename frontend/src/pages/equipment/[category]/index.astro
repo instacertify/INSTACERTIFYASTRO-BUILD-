@@ -214,7 +214,6 @@ const calibrations = unique(instruments.map((item) => item.calibrationStatus));
                   {item.calibrationStatus && (
                     <p class="eq-note">{item.calibrationStatus}{item.calibrationSource ? ` · ${item.calibrationSource}` : ''}</p>
                   )}
-                  <p>{item.summary}</p>
                   {item.specifications?.length > 0 && (
                     <ul class="eq-specs">{item.specifications.slice(0, 3).map((spec) => <li>{spec.parameter}: {spec.value}</li>)}</ul>
                   )}
@@ -252,7 +251,6 @@ const calibrations = unique(instruments.map((item) => item.calibrationStatus));
             {otherCategoryPhotos[index] ? <img src={otherCategoryPhotos[index]!.src} srcset={otherCategoryPhotos[index]!.srcset} sizes="(min-width: 1024px) 280px, (min-width: 640px) 45vw, 100vw" width={otherCategoryPhotos[index]!.width} height={otherCategoryPhotos[index]!.height} alt={item.imageAlt || item.name} loading="lazy" decoding="async" /> : <div class="eq-ph">{item.name.slice(0, 1)}</div>}
             <div class="eq-card-body">
               <h3>{item.name}</h3>
-              <p>{item.summary}</p>
             </div>
           </a>
         ))}

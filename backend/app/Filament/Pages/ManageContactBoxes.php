@@ -41,7 +41,7 @@ class ManageContactBoxes extends Page
 
     protected static ?string $slug = 'contact-boxes';
 
-    protected static ?int $navigationSort = -7;
+    protected static ?int $navigationSort = -6;
 
     /** @var array<string, mixed> */
     public ?array $data = [];
@@ -113,12 +113,15 @@ class ManageContactBoxes extends Page
                 ]),
 
                 Tab::make('Contact page')->icon('heroicon-o-envelope')->schema([
-                    Text::make('The /contact page: the text beside the two-step form, the form itself, the contact tiles, the offices and the international band.'),
+                    Text::make(new HtmlString('The /contact page: the text beside the two-step form, the form itself, the contact tiles, the offices and the international band. The same wording, filled in with what the page shows now, is also under <a href="'.e(ManageContactPage::getUrl()).'" class="font-semibold text-primary-600 hover:underline">Website → Contact Us page</a>.')),
                     Section::make('Beside the form')->compact()->statePath('contactBoxes.contactPage')->schema([
                         self::text('contactPage', 'kicker', 'Small heading above the page title', 40),
                         self::text('contactPage', 'heading', 'Page heading', 90),
                         self::area('contactPage', 'intro', 'Introduction', 400),
                         self::list('points', 'Ticked points', 'Add point', 6),
+                        self::text('contactPage', 'note', 'Line under the points', 120)
+                            ->helperText('Leave empty to use the site-wide response promise from Site settings → Contact.'),
+                        self::text('contactPage', 'breadcrumb', 'Breadcrumb', 30),
                     ]),
                     Section::make('Form')->compact()->schema([
                         Grid::make(2)->statePath('contactBoxes.contactPage')->schema([
@@ -292,7 +295,7 @@ class ManageContactBoxes extends Page
                 ->footer([
                     Actions::make([
                         Action::make('save')->label('Save contact boxes')->submit('save')->keyBindings(['mod+s']),
-                    ]),
+                    ])->sticky(),
                 ]),
         ]);
     }
