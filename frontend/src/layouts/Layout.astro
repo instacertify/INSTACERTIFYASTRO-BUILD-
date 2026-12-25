@@ -1,6 +1,8 @@
 ---
 import '../styles/global.css';
+import '../styles/home-ref.css';
 import interLatin from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url';
+import manropeLatin from '@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2?url';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import LandingHeader from '../components/LandingHeader.astro';
@@ -9,9 +11,14 @@ import MobileCtaBar from '../components/MobileCtaBar.astro';
 import LeadDialog from '../components/LeadDialog.astro';
 import CookieConsent from '../components/CookieConsent.astro';
 import { socialLinks } from '../lib/social';
-import { getSite, linkResolver } from '../lib/content';
+import { getPageCopy, getSite, linkResolver } from '../lib/content';
+import { tidyMetaDescription } from '../lib/seoMeta';
 import { themeColor, themeStyle } from '../lib/theme';
-import { DEFAULT_SHARE_IMAGE, atHeight } from '../lib/images';
+import HeroWatermark from '../components/HeroWatermark.astro';
+import { hasHeroWatermark, heroChromeStyle } from '../lib/heroWatermark';
+import { getImage } from 'astro:assets';
+import heroLab from '../assets/home/hero-lab.jpg';
+import { DEFAULT_SHARE_IMAGE, atHeight, currentMediaUrl } from '../lib/images';
 import type { Link, Seo } from '../lib/types';
 
 interface Props {
@@ -50,6 +57,10 @@ interface Props {
   ctaBar?: boolean;
   /** The record's admin "SEO & sharing" panel; fills the social headline/description and robots when not passed directly. */
   seo?: Pick<Seo, 'ogTitle' | 'ogDescription' | 'robots' | 'schemaMode' | 'schema'> | null;
+  /** Hero photo to fetch before first paint, so the landing page's largest image is not delayed. */
+  preloadImage?: { src: string; srcset?: string; sizes?: string } | null;
+  /** Extra body class, used by the homepage visual system without restyling other templates. */
+  bodyClass?: string;
 }
 
 const {
@@ -77,27 +88,33 @@ const {
   whatsappText,
   ctaBar = true,
   seo,
+  preloadImage = null,
+  bodyClass,
 } = Astro.props;
-const [site, resolveLink] = await Promise.all([getSite(), linkResolver()]);
+const [site, resolveLink, copy] = await Promise.all([getSite(), linkResolver(), getPageCopy()]);
+const chrome = copy.chrome;
 
 // Google truncates titles past ~60 characters and descriptions past ~160, so drop the brand suffix / cut at a word.
-const title = rawTitle.length > 60 ? rawTitle.replace(/\s+[|–-]\s+Instacertify$/, '') : rawTitle;
-const description = rawDescription.length > 160 ? rawDescription.slice(0, 157).replace(/\s+\S*$/, '') + '…' : rawDescription;
+let title = rawTitle.length > 60 ? rawTitle.replace(/\s+[|–-]\s+Instacertify$/, '') : rawTitle;
+if (title.length > 70) {
+  title = title.replace(/Medical Electrical Equipment/g, 'Medical Equipment').replace(/Medical electrical equipment/g, 'Medical equipment');
+}
+const description = tidyMetaDescription(rawDescription);
 const pathname = Astro.url.pathname.replace(/\.html$/, '').replace(/\/index$/, '').replace(/\/$/, '') || '/';
 // Admin-entered canonicals may carry www, a trailing slash or a retired URL; point them at the live page.
 const canonical = new URL(resolveLink(canonicalOverride) ?? pathname, Astro.site);
 const ogImage = new URL(image, Astro.site);
 const [ogWidth, ogHeight] = image === DEFAULT_SHARE_IMAGE.src ? [DEFAULT_SHARE_IMAGE.width, DEFAULT_SHARE_IMAGE.height] : [imageWidth, imageHeight];
 const socialTitle = ogTitle || seo?.ogTitle || title;
-const socialDescription = ogDescription || seo?.ogDescription || description;
+const socialDescription = tidyMetaDescription(ogDescription || seo?.ogDescription || description);
 const hidden = noindex || /noindex/i.test(seo?.robots ?? '');
 const follow = /nofollow/i.test(seo?.robots ?? '') ? 'nofollow' : 'follow';
 const robots = hidden ? `noindex, ${follow}` : `index, ${follow}, max-image-preview:large, max-snippet:-1, max-video-preview:-1`;
-const faviconSource = site.favicon || '/favicon.png';
+const faviconSource = site.favicon ? currentMediaUrl(site.favicon) : '/favicon.png';
 const faviconType = /\.svg$/i.test(faviconSource) ? 'image/svg+xml' : /\.ico$/i.test(faviconSource) ? 'image/x-icon' : 'image/png';
 const uploadedIcon = site.favicon && faviconType === 'image/png';
-const favicon = uploadedIcon ? (await atHeight(site.favicon, 24, 'png'))!.src : faviconSource;
-const touchIcon = uploadedIcon ? (await atHeight(site.favicon, 90, 'png'))!.src : faviconSource;
+const favicon = uploadedIcon ? (await atHeight(site.favicon, 24, 'png'))?.src ?? faviconSource : faviconSource;
+const touchIcon = uploadedIcon ? (await atHeight(site.favicon, 90, 'png'))?.src ?? faviconSource : faviconSource;
 const matomoUrl = import.meta.env.PUBLIC_MATOMO_URL;
 const matomoSiteId = String(site.integrations?.matomoSiteId || import.meta.env.PUBLIC_MATOMO_SITE_ID || '1');
 const verification = Object.entries({
@@ -109,7 +126,9 @@ const verification = Object.entries({
   'ahrefs-site-verification': site.integrations?.ahrefsVerification,
 }).filter((entry): entry is [string, string] => !!entry[1]);
 
-const headOffice = site.offices?.find((o) => o.type === 'head' && o.street);
+const headOffice = site.offices?.find((o) => o.type === 'corporate' && o.street)
+  ?? site.offices?.find((o) => o.type === 'head' && o.street)
+  ?? site.offices?.find((o) => o.type === 'registered' && o.street);
 const organization = {
   '@context': 'https://schema.org',
   '@type': 'ProfessionalService',
@@ -178,8 +197,20 @@ const webpage = {
   ...(modified ? { dateModified: modified } : {}),
 };
 const themeCss = themeStyle(site);
+const heroFallback = await getImage({ src: heroLab, width: 1920, format: 'webp', quality: 68 });
+const watermarkCss = heroChromeStyle(site, heroFallback.src);
+const watermarkOn = hasHeroWatermark(site, heroFallback.src);
 const customSchema = seo?.schema ?? [];
-const schemas = [organization, website, webpage, ...(seo?.schemaMode === 'replace' && customSchema.length ? [] : jsonLd), ...customSchema];
+const automatic = [organization, website, webpage, ...(seo?.schemaMode === 'replace' && customSchema.length ? [] : jsonLd)];
+const schemaKey = (node: Record<string, unknown>) => `${[].concat(node['@type'] ?? []).join(',')}|${node['@id'] ?? node.url ?? ''}`;
+const seenSchema = new Set(automatic.map(schemaKey));
+const extraSchema = customSchema.filter((node) => {
+  const key = schemaKey(node);
+  if (seenSchema.has(key)) return false;
+  seenSchema.add(key);
+  return true;
+});
+const schemas = [...automatic, ...extraSchema];
 // Admin text may contain "</script>", which would end the tag early.
 const ldJson = (schema: Record<string, unknown>) => JSON.stringify(schema).replace(/</g, '\\u003c');
 ---
@@ -190,12 +221,17 @@ const ldJson = (schema: Record<string, unknown>) => JSON.stringify(schema).repla
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <link rel="preload" href={interLatin} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={manropeLatin} as="font" type="font/woff2" crossorigin />
+    {preloadImage && (
+      <link rel="preload" as="image" href={preloadImage.src} imagesrcset={preloadImage.srcset} imagesizes={preloadImage.sizes} fetchpriority="high" />
+    )}
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
     <meta name="robots" content={robots} />
     <meta name="theme-color" content={themeColor(site)} />
     {themeCss && <style is:inline set:html={themeCss} />}
+    {watermarkCss && <style is:inline set:html={watermarkCss} />}
     <link rel="icon" href={favicon} type={faviconType} />
     {faviconType === 'image/png' && <link rel="apple-touch-icon" href={touchIcon} />}
 
@@ -243,18 +279,19 @@ const ldJson = (schema: Record<string, unknown>) => JSON.stringify(schema).repla
       </script>
     )}
   </head>
-  <body class:list={['flex min-h-dvh flex-col', ctaBar && 'pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0']}>
+  <body class:list={['home-ref flex min-h-dvh flex-col', ctaBar && 'pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0', watermarkOn && 'has-hero-watermark', bodyClass]}>
     <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:rounded focus:bg-white focus:px-3 focus:py-2">
-      Skip to content
+      {chrome.skipToContent}
     </a>
     {/* Fixed to the bottom of the screen; first in the markup so it paints with the page instead of after it. */}
     <CookieConsent site={site} />
-    {minimal ? <LandingHeader site={site} quote={ctaBar} sections={sections} quoteLabel={landingHeader?.quote} menuQuote={landingHeader?.menuQuote} showPhone={landingHeader?.showPhone} /> : <Header site={site} />}
+    {minimal ? <LandingHeader site={site} quote={ctaBar} sections={sections} quoteLabel={landingHeader?.quote || chrome.landingQuote} menuQuote={landingHeader?.menuQuote || chrome.landingMenuQuote} showPhone={landingHeader?.showPhone} /> : <Header site={site} />}
     <main id="main" tabindex="-1" class:list={['flex-1 outline-none', minimal && 'text-base sm:text-[1.0625rem]']}>
       <slot />
     </main>
+    <HeroWatermark site={site} />
     {minimal ? <LandingFooter site={site} note={landingFooterNote} /> : <Footer site={site} />}
-    {ctaBar && <MobileCtaBar site={site} quoteHref={minimal ? '#quote' : undefined} whatsappText={whatsappText} callLabel={minimal ? landingHeader?.call : undefined} whatsappLabel={minimal ? landingHeader?.whatsapp : undefined} quoteLabel={minimal ? landingHeader?.quote : undefined} />}
+    {ctaBar && <MobileCtaBar site={site} quoteHref={minimal ? '#quote' : undefined} whatsappText={whatsappText || chrome.whatsappMessage} callLabel={minimal ? landingHeader?.call || chrome.mobileCall : chrome.mobileCall} whatsappLabel={minimal ? landingHeader?.whatsapp || chrome.mobileWhatsapp : chrome.mobileWhatsapp} quoteLabel={minimal ? landingHeader?.quote || chrome.mobileQuote : chrome.mobileQuote} whatsappAria={chrome.whatsappAria} />}
     {!minimal && pathname !== '/contact' && <LeadDialog site={site} auto={autoPopup} />}
     <script>
       document.querySelectorAll<HTMLElement>('.lite-yt').forEach((box) =>

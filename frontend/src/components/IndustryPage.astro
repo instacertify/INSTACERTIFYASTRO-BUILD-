@@ -40,18 +40,19 @@ const PER_PAGE = 6;
 <Layout
   title={customTitle ?? `${fullTitle.length <= 60 ? fullTitle : `${industry.name} Certification in India`} | Instacertify`}
   description={seo.description ?? `${industry.summary} ${industry.highlights.join(', ')}.`}
-  image={seo.image ?? industry.image ?? undefined}
+  image={seo.image ?? photo?.src ?? undefined}
   canonical={seo.canonical ?? `/industries/${industry.slug}`}
   seo={seo}
   jsonLd={[breadcrumbSchema(site.url, trail, `industries/${industry.slug}`)]}
+  preloadImage={photo ? { src: photo.src, srcset: photo.srcset, sizes: '100vw' } : null}
 >
-  <section class:list={['relative isolate overflow-hidden border-b border-slate-200', photo || img ? 'bg-white' : 'page-hero']}>
+  <section class:list={['relative isolate overflow-hidden border-b border-slate-200 page-hero', (photo || img) && 'hero-photo']}>
     {(photo || img) && (
       <>
         {photo ? (
-          <img src={photo.src} srcset={photo.srcset} sizes="100vw" alt="" loading="eager" decoding="async" class="absolute inset-0 -z-20 size-full object-cover" />
-        ) : img && <Image src={img} alt="" widths={[768, 1280, 1920]} sizes="100vw" loading="eager" class="absolute inset-0 -z-20 size-full object-cover" />}
-        <div aria-hidden="true" class="absolute inset-0 -z-10 bg-white/85 lg:bg-gradient-to-r lg:from-white/95 lg:via-white/80 lg:to-white/20"></div>
+          <img src={photo.src} srcset={photo.srcset} sizes="100vw" width={photo.width} height={photo.height} alt="" loading="eager" fetchpriority="high" decoding="async" class="absolute inset-0 -z-20 size-full object-cover" />
+        ) : img && <Image src={img} alt="" widths={[768, 1280, 1920]} sizes="100vw" loading="eager" fetchpriority="high" class="absolute inset-0 -z-20 size-full object-cover" />}
+        <div aria-hidden="true" class="absolute inset-0 -z-10" style="background:color-mix(in srgb, var(--hero-color, #e6f4f9) 88%, transparent)"></div>
       </>
     )}
     <div class="container-page relative py-12 sm:py-16">
@@ -67,12 +68,12 @@ const PER_PAGE = 6;
       <div class="mt-8 flex flex-col gap-3 sm:flex-row">
         {certification.services.length > 0 && (
           <a href="#certification" class="btn-primary">
-            <MaterialIcon name="verified" class="size-5" />Certification for {industry.name}
+            <MaterialIcon name="verified" class="size-5" />{fillCopy(copy.industry.certificationFor, { name: industry.name })}
           </a>
         )}
         {hasTesting && (
           <a href="#testing" class="btn-ghost">
-            <MaterialIcon name="science" class="size-5" />Testing for {industry.name}
+            <MaterialIcon name="science" class="size-5" />{fillCopy(copy.industry.testingFor, { name: industry.name })}
           </a>
         )}
       </div>
@@ -85,44 +86,44 @@ const PER_PAGE = 6;
       {certification.services.length > 0 && (
         <section id="certification" aria-labelledby="cert-h">
           <h2 id="cert-h" class="flex items-center gap-2.5 page-h2 section-title">
-            <MaterialIcon name="verified" class="size-8 shrink-0 text-brand-700" />Certification for {industry.name}
+            <MaterialIcon name="verified" class="size-8 shrink-0 text-brand-700" />{fillCopy(copy.industry.certificationFor, { name: industry.name })}
           </h2>
           <p class="mt-3 max-w-2xl text-slate-600">
-            {certification.text || `The marks, approvals and registrations ${industry.name.toLowerCase()} products need.`} Listed in the order most of our clients complete them.
+            {certification.text || fillCopy(copy.industry.certificationFallback, { name: industry.name.toLowerCase() })} {copy.industry.certificationOrder}
           </p>
           <div id="cert-tiles" class="mt-6 grid gap-4 sm:grid-cols-2">
             {certification.services.map((s, i) => <div data-tile hidden={i >= PER_PAGE}><ServiceCard service={s} copy={copy} /></div>)}
           </div>
-          <TilePager controls="cert-tiles" count={certification.services.length} perPage={PER_PAGE} label="Certification pages" />
+          <TilePager controls="cert-tiles" count={certification.services.length} perPage={PER_PAGE} label={copy.industry.certificationPages} />
         </section>
       )}
 
       {hasTesting && (
         <section id="testing" aria-labelledby="test-h" class:list={[certification.services.length > 0 && 'border-t border-slate-200 pt-12']}>
           <h2 id="test-h" class="flex items-center gap-2.5 page-h2 section-title">
-            <MaterialIcon name="science" class="size-8 shrink-0 text-brand-700" />Testing for {industry.name}
+            <MaterialIcon name="science" class="size-8 shrink-0 text-brand-700" />{fillCopy(copy.industry.testingFor, { name: industry.name })}
           </h2>
           <p class="mt-3 max-w-2xl text-slate-600">
-            {testing.text || `Lab tests for ${industry.name.toLowerCase()} products at NABL-accredited and BIS-recognised partner labs.`}
+            {testing.text || fillCopy(copy.industry.testingFallback, { name: industry.name.toLowerCase() })}
           </p>
           {testing.services.length > 0 && (
             <>
               <div id="test-tiles" class="mt-6 grid gap-4 sm:grid-cols-2">
                 {testing.services.map((s, i) => <div data-tile hidden={i >= PER_PAGE}><ServiceCard service={s} copy={copy} /></div>)}
               </div>
-              <TilePager controls="test-tiles" count={testing.services.length} perPage={PER_PAGE} label="Testing pages" />
+              <TilePager controls="test-tiles" count={testing.services.length} perPage={PER_PAGE} label={copy.industry.testingPages} />
             </>
           )}
           {testing.categories.length > 0 && (
             <>
-              <h3 class="mt-8 text-base font-bold text-slate-900">Every test, by product type</h3>
+              <h3 class="mt-8 text-base font-bold text-slate-900">{copy.industry.testsByProduct}</h3>
               <ul class="mt-2 divide-y divide-slate-200 border-y border-slate-200">
                 {testing.categories.map((c) => (
                   <li>
                     <a href={c.url} class="group flex items-center justify-between gap-4 py-3 text-base text-slate-700 hover:text-brand-700">
                       <span class="font-semibold">{named(c.label)}</span>
                       <span class="inline-flex shrink-0 items-center gap-1 text-sm text-slate-500 group-hover:text-brand-700">
-                        {c.count > 0 ? `${c.count} ${c.count === 1 ? 'test' : 'tests'}` : 'On request'}<Icon name="arrow-right" class="size-4" />
+                        {c.count > 0 ? `${c.count} ${c.count === 1 ? copy.industry.test : copy.industry.tests}` : copy.industry.onRequest}<Icon name="arrow-right" class="size-4" />
                       </span>
                     </a>
                   </li>

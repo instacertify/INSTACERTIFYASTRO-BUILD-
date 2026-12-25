@@ -18,6 +18,13 @@ const { finder, site, servicePath } = Astro.props;
 const [services, boxes] = await Promise.all([getServices(), getContactBoxes()]);
 const known = new Set(services.map((s) => s.path));
 const words = boxes.feeFinder;
+const copy = site.leadForm ?? {};
+const fieldLabels = {
+  name: copy.nameLabel || 'Name',
+  phone: copy.phoneLabel || 'Phone / WhatsApp',
+  email: copy.emailLabel || 'Email',
+  optional: boxes.form.optional || '(optional)',
+};
 const pick = (path: string) => (known.has(path) ? path : servicePath ?? '');
 
 const amount = (value: unknown, fallback: number) => Number(value) || fallback;
@@ -182,17 +189,17 @@ const tile = 'flex cursor-pointer flex-col rounded-xl border border-slate-300 px
 
         <div class="grid gap-4 sm:grid-cols-2">
           <div>
-            <label class="label" for="fee-name">Name</label>
+            <label class="label" for="fee-name">{fieldLabels.name}</label>
             <input id="fee-name" name="name" class="field" autocomplete="name" required minlength="2" placeholder={boxes.form.namePlaceholder} />
             <p data-error-for="name" class="mt-1 text-sm text-red-600" />
           </div>
           <div>
-            <label class="label" for="fee-phone">Phone / WhatsApp</label>
+            <label class="label" for="fee-phone">{fieldLabels.phone}</label>
             <input id="fee-phone" name="phone" type="tel" class="field" autocomplete="tel" inputmode="tel" required pattern="\+?[0-9 \-]{8,20}" title="Mobile number with country code, e.g. +91 98765 43210" placeholder={boxes.form.phonePlaceholder} />
             <p data-error-for="phone" class="mt-1 text-sm text-red-600" />
           </div>
           <div class="sm:col-span-2">
-            <label class="label" for="fee-email">Email <span class="font-normal text-slate-500">(optional)</span></label>
+            <label class="label" for="fee-email">{fieldLabels.email} <span class="font-normal text-slate-500">{fieldLabels.optional}</span></label>
             <input id="fee-email" name="email" type="email" class="field" autocomplete="email" placeholder={boxes.form.emailPlaceholder} />
             <p data-error-for="email" class="mt-1 text-sm text-red-600" />
           </div>
@@ -324,6 +331,8 @@ const tile = 'flex cursor-pointer flex-col rounded-xl border border-slate-300 px
         }).filter((r) => r >= 0);
         return ranks.length ? Math.min(...ranks) : -1;
       }
+      const digits = q.replace(/\D/g, '');
+      if (digits.length >= 4 && (p.h ?? '').startsWith(digits)) return 0;
       const tokens = q.split(' ').map(stem);
       if (!tokens.every((t) => p.key.includes(t))) return -1;
       if (p.key.startsWith(q)) return 0;
@@ -430,6 +439,12 @@ const tile = 'flex cursor-pointer flex-col rounded-xl border border-slate-300 px
       input.value = '';
       run();
       input.focus();
+    });
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && input.value) {
+        event.preventDefault();
+        clear.click();
+      }
     });
     more.addEventListener('click', renderRows);
     section.querySelectorAll<HTMLButtonElement>('[data-suggest]').forEach((b) =>

@@ -188,6 +188,19 @@ const checks = {
   WebSite(node, page) {
     if (!text(node.name) || !absolute(node.url)) error('WebSite: needs name and url', page);
   },
+
+  Product(node, page) {
+    if (!text(node.name)) error('Product: missing name', page);
+    if (node.url !== undefined && !absolute(node.url)) error('Product: url is not absolute', page, String(node.url));
+    checkImage(node.image, page, 'Product', false);
+    // Quote-only catalogues must not invent a public price, review or rating.
+    if (node.review || node.aggregateRating) error('Product: review or rating markup', page);
+    for (const offer of [].concat(node.offers ?? [])) {
+      if (offer?.price === undefined && offer?.lowPrice === undefined && offer?.priceSpecification?.price === undefined) {
+        error('Product: offer without a price', page);
+      }
+    }
+  },
 };
 
 const BUSINESS = ['LocalBusiness', 'ProfessionalService', 'Organization'];
@@ -238,7 +251,7 @@ for (const file of htmlFiles) {
       check?.(node, page, body, typeOf(node)[0], indexable);
     }
   }
-  for (const t of ['FAQPage', 'BreadcrumbList']) if (perType[t] > 1) error(`${t} appears ${perType[t]} times on one page`, page);
+  for (const t of ['FAQPage', 'BreadcrumbList', 'WebSite', 'WebPage', 'ProfessionalService', 'Organization']) if (perType[t] > 1) error(`${t} appears ${perType[t]} times on one page`, page);
   if (indexable && !perType.BreadcrumbList && /<nav aria-label="Breadcrumb"/.test(html)) warn('breadcrumb shown on the page but not in the markup', page);
 }
 

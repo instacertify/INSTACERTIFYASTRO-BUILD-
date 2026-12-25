@@ -33,6 +33,7 @@ class RedirectResource extends Resource
     public const TYPES = [
         301 => 'Permanent (301) — keeps Google ranking',
         302 => 'Temporary (302)',
+        Redirect::GONE => 'Gone (410) — the page is permanently removed',
         Redirect::SAME_PAGE => 'Same page, no redirect — the old URL keeps showing the new page',
     ];
 
@@ -51,8 +52,13 @@ class RedirectResource extends Resource
                         $fail("{$from} already has a redirect.");
                     }
                 }),
-            TextInput::make('to_path')->label('New URL')->required()->maxLength(255)->placeholder('/new-page or https://…')
+            TextInput::make('to_path')->label('New URL')->maxLength(255)->placeholder('/new-page or https://…')
+                ->required(fn (Get $get) => (int) $get('status_code') !== Redirect::GONE)
+                ->visible(fn (Get $get) => (int) $get('status_code') !== Redirect::GONE)
                 ->rule(fn (Get $get, ?Redirect $record) => function (string $attribute, mixed $value, Closure $fail) use ($get, $record) {
+                    if ((int) $get('status_code') === Redirect::GONE) {
+                        return;
+                    }
                     $to = Redirect::normalizeTo($value);
                     if (! preg_match(Redirect::TARGET_PATTERN, $to)) {
                         $fail('Start with / for a page on this site, or https:// for another website.');
@@ -65,7 +71,7 @@ class RedirectResource extends Resource
                         return;
                     }
                     $from = Redirect::normalizeFrom($get('from_path'));
-                    $others = Redirect::where('is_active', true)->when($record, fn ($q) => $q->whereKeyNot($record->getKey()))->pluck('to_path', 'from_path')->all();
+                    $others = Redirect::where('is_active', true)->where('status_code', '!=', Redirect::GONE)->when($record, fn ($q) => $q->whereKeyNot($record->getKey()))->pluck('to_path', 'from_path')->all();
                     if (Redirect::resolve($from, $to, $others) === null) {
                         $fail(Redirect::pathOf($to) === $from ? 'The new URL is the same as the old one.' : 'Other redirects send this URL back to the old one, so visitors would loop.');
                     }
@@ -83,7 +89,11 @@ class RedirectResource extends Resource
                 TextColumn::make('from_path')->label('From')->searchable(),
                 TextColumn::make('to_path')->label('To')->searchable(),
                 TextColumn::make('status_code')->label('Type')->badge()
-                    ->formatStateUsing(fn ($state) => (int) $state === Redirect::SAME_PAGE ? 'Same page' : $state),
+                    ->formatStateUsing(fn ($state) => match ((int) $state) {
+                        Redirect::SAME_PAGE => 'Same page',
+                        Redirect::GONE => '410 Gone',
+                        default => $state,
+                    }),
                 ToggleColumn::make('is_active')->label('Active'),
             ])
             ->recordActions([EditAction::make(), DeleteAction::make()]);

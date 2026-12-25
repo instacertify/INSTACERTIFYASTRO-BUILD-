@@ -29,6 +29,8 @@ interface Props {
   hero?: boolean;
   /** Hero only: tighter padding and a lighter title. */
   compact?: boolean;
+  /** Tighter type and spacing so the lead popup fits without an inner scrollbar. */
+  dense?: boolean;
   /** Landing pages: field labels and placeholders set on that page. Empty values keep the site-wide wording. */
   fields?: {
     name?: string | null;
@@ -63,6 +65,7 @@ const {
   showCompany = false,
   companyRequired = false,
   certification,
+  dense = false,
 } = Astro.props;
 
 const full = variant === 'full';
@@ -82,12 +85,29 @@ const labels = {
   phone: fields.phone || copy.phoneLabel || 'Phone / WhatsApp',
   email: fields.email || copy.emailLabel || (full ? 'Work email' : 'Email'),
   product: fields.product || copy.productLabel || (full ? 'Product' : 'Product or requirement'),
-  productPlaceholder: fields.productPlaceholder || copy.productPlaceholder || (full ? 'e.g. 20W USB-C charger' : 'e.g. Bluetooth speaker, BIS + WPC'),
+  productPlaceholder: fields.productPlaceholder || copy.productPlaceholder || 'Describe your requirement.',
   company: fields.company || 'Company name',
   certification: fields.certification || 'Required certification',
 };
-const optionalLabel = fields.optional || '(optional)';
-const requirements = { testing: 'Testing', certification: 'Certification', inspection: 'Inspection', other: 'Other' };
+const optionalLabel = fields.optional || form.optional || '(optional)';
+const requirements = {
+  testing: page.requirementTesting || 'Testing',
+  certification: page.requirementCertification || 'Certification',
+  inspection: page.requirementInspection || 'Inspection',
+  other: page.requirementOther || 'Other',
+};
+const manufacturers = {
+  indian: page.manufacturerIndian || 'Indian manufacturer',
+  foreign: page.manufacturerForeign || 'Foreign manufacturer',
+  importer: page.manufacturerImporter || 'Importer / brand owner',
+  other: page.manufacturerOther || 'Other',
+};
+const timelines = {
+  urgent: page.timelineUrgent || 'Urgent (under 1 month)',
+  '1-3-months': page.timelineShort || '1–3 months',
+  '3-6-months': page.timelineMedium || '3–6 months',
+  exploring: page.timelineExploring || 'Just exploring',
+};
 const requirementFor = (s: Service) => (s.kind === 'testing' ? 'testing' : /inspection/i.test(s.path) ? 'inspection' : 'certification');
 // Lets "/contact?service=…" links keep the service and pre-pick what the visitor needs.
 const serviceRequirements = full && services.length ? JSON.stringify(Object.fromEntries(services.map((s) => [s.path, requirementFor(s)]))) : undefined;
@@ -101,10 +121,10 @@ const presetRequirement = services.find((s) => s.path === servicePath);
     !bare && (full ? 'p-6 sm:p-8' : hero ? ['rounded-[1.25rem] border-brand-100 shadow-[0_24px_50px_-24px_rgb(28_118_163/0.45)]', compact ? 'p-5 sm:p-6' : 'p-6 sm:p-7'] : 'rounded-[1.25rem] p-5 shadow-[0_8px_28px_rgb(0_0_0/0.06)] sm:p-6'),
   ]}
 >
-  <form data-lead-form={id} data-service-requirements={serviceRequirements} data-redirect={redirect} novalidate={false} class:list={[hero && !compact ? 'space-y-5' : 'space-y-4']}>
+  <form data-lead-form={id} data-service-requirements={serviceRequirements} data-redirect={redirect} novalidate={false} class:list={[dense ? 'space-y-2.5' : hero && !compact ? 'space-y-5' : 'space-y-4']}>
     <div class:list={[caps && 'text-center', hero && ['border-b border-slate-100', compact ? 'pb-4' : 'pb-5']]}>
-      <p class:list={['text-slate-900', bare && 'pr-9', caps ? 'text-lg leading-snug font-bold tracking-[0.04em] uppercase sm:text-xl' : hero ? ['leading-tight tracking-[-0.01em] text-slate-950', compact ? 'text-xl font-semibold' : 'text-[1.375rem] font-bold'] : 'text-lg font-bold']}>{title}</p>
-      {subtitle && <p class:list={[hero ? 'mt-2 leading-relaxed text-slate-600' : 'mt-1 text-sm text-slate-500']}>{subtitle}</p>}
+      <p class:list={['text-slate-900', bare && 'pr-8', caps ? 'text-lg leading-snug font-bold tracking-[0.04em] uppercase sm:text-xl' : hero ? ['leading-tight tracking-[-0.01em] text-slate-950', compact ? 'text-xl font-semibold' : 'text-[1.375rem] font-bold'] : dense ? 'text-base leading-tight font-bold' : 'text-lg font-bold']}>{title}</p>
+      {subtitle && <p class:list={[hero ? 'mt-2 leading-relaxed text-slate-600' : dense ? 'mt-0.5 text-xs text-slate-500' : 'mt-1 text-sm text-slate-500']}>{subtitle}</p>}
     </div>
 
     <input type="hidden" name="type" value={full ? 'quote' : 'consultation'} />
@@ -132,7 +152,7 @@ const presetRequirement = services.find((s) => s.path === servicePath);
           <div>
             <label class="label" for={`${id}-requirement`}>{page.requirementLabel}</label>
             <select id={`${id}-requirement`} name="requirement" class="field" required>
-              <option value="">Select one</option>
+              <option value="">{page.selectOne || 'Select one'}</option>
               {Object.entries(requirements).map(([value, label]) => (
                 <option value={value} selected={presetRequirement && requirementFor(presetRequirement) === value}>{label}</option>
               ))}
@@ -148,19 +168,19 @@ const presetRequirement = services.find((s) => s.path === servicePath);
             <div>
               <label class="label" for={`${id}-mtype`}>{page.manufacturerLabel}</label>
               <select id={`${id}-mtype`} name="manufacturer_type" class="field">
-                <option value="indian">Indian manufacturer</option>
-                <option value="foreign">Foreign manufacturer</option>
-                <option value="importer">Importer / brand owner</option>
-                <option value="other">Other</option>
+                <option value="indian">{manufacturers.indian}</option>
+                <option value="foreign">{manufacturers.foreign}</option>
+                <option value="importer">{manufacturers.importer}</option>
+                <option value="other">{manufacturers.other}</option>
               </select>
             </div>
             <div>
               <label class="label" for={`${id}-timeline`}>{page.timelineLabel}</label>
               <select id={`${id}-timeline`} name="timeline" class="field">
-                <option value="urgent">Urgent (under 1 month)</option>
-                <option value="1-3-months" selected>1–3 months</option>
-                <option value="3-6-months">3–6 months</option>
-                <option value="exploring">Just exploring</option>
+                <option value="urgent">{timelines.urgent}</option>
+                <option value="1-3-months" selected>{timelines['1-3-months']}</option>
+                <option value="3-6-months">{timelines['3-6-months']}</option>
+                <option value="exploring">{timelines.exploring}</option>
               </select>
             </div>
           </div>
@@ -193,7 +213,7 @@ const presetRequirement = services.find((s) => s.path === servicePath);
             </div>
           </div>
           <div>
-            <label class="label" for={`${id}-message`}>{page.messageLabel} <span class="font-normal text-slate-500">(optional)</span></label>
+            <label class="label" for={`${id}-message`}>{page.messageLabel} <span class="font-normal text-slate-500">{optionalLabel}</span></label>
             <textarea id={`${id}-message`} name="message" rows="3" class="field py-2.5" maxlength="3000" placeholder={page.messagePlaceholder} />
           </div>
           <label class="flex items-start gap-2.5 text-sm text-slate-600">
@@ -213,7 +233,7 @@ const presetRequirement = services.find((s) => s.path === servicePath);
       </>
     ) : (
       <>
-        <div class:list={[grid || hero ? 'grid gap-4 sm:grid-cols-2' : 'space-y-4']}>
+        <div class:list={[dense ? 'grid gap-2 sm:grid-cols-2' : grid || hero ? 'grid gap-4 sm:grid-cols-2' : 'space-y-4']}>
           <div>
             <label class="label" for={`${id}-name`}>{labels.name}</label>
             <input id={`${id}-name`} name="name" class="field" autocomplete="name" required minlength="2" placeholder={form.namePlaceholder} />
@@ -231,7 +251,7 @@ const presetRequirement = services.find((s) => s.path === servicePath);
             <input id={`${id}-phone`} name="phone" type="tel" class="field" autocomplete="tel" inputmode="tel" required pattern="\+?[0-9 \-]{8,20}" title="Mobile number with country code, e.g. +91 98765 43210" placeholder={form.phonePlaceholder} />
             <p data-error-for="phone" class="mt-1 text-sm text-red-600 empty:hidden" />
           </div>
-          <div class:list={[hero && !showCompany && 'sm:col-span-2']}>
+          <div class:list={[(hero && !showCompany) || dense ? 'sm:col-span-2' : '']}>
             <label class="label" for={`${id}-email`}>{labels.email}{emailOptional && <span class="font-normal text-slate-500"> {optionalLabel}</span>}</label>
             <input id={`${id}-email`} name="email" type="email" class="field" autocomplete="email" required={!emailOptional} placeholder={form.emailPlaceholder} />
             <p data-error-for="email" class="mt-1 text-sm text-red-600 empty:hidden" />
@@ -243,12 +263,12 @@ const presetRequirement = services.find((s) => s.path === servicePath);
               <input type="hidden" name="message" value={`Required certification: ${certification}`} />
             </div>
           )}
-          <div class:list={[hero && 'sm:col-span-2']}>
+          <div class:list={[(hero || dense) && 'sm:col-span-2']}>
             <label class="label" for={`${id}-product`}>{labels.product}</label>
             <input id={`${id}-product`} name="product" class="field" maxlength="190" placeholder={labels.productPlaceholder} />
           </div>
         </div>
-        <div class="space-y-1.5 text-sm leading-snug text-slate-600">
+        <div class:list={[dense ? 'space-y-1 text-xs leading-snug text-slate-600' : 'space-y-1.5 text-sm leading-snug text-slate-600']}>
           <label class="flex min-h-6 items-start gap-2">
             <input type="checkbox" name="consent" value="1" required class="mt-px size-4 shrink-0 rounded border-slate-300 accent-brand-700" />
             <ConsentText text={form.consent} />
@@ -259,7 +279,7 @@ const presetRequirement = services.find((s) => s.path === servicePath);
             <span>{form.marketing}</span>
           </label>
         </div>
-        <button type="submit" class:list={[buttonClass, 'w-full']}>{button} <Icon name="arrow-right" class="size-4" /></button>
+        <button type="submit" class:list={[buttonClass, 'w-full', dense && 'min-h-10 text-sm']}>{button} <Icon name="arrow-right" class="size-4" /></button>
         {privacyNote && <p class="flex items-center justify-center gap-1.5 text-center text-xs text-slate-500"><Icon name="shield" class="size-3.5 shrink-0" />{privacyNote}</p>}
       </>
     )}

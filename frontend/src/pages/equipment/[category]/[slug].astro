@@ -1,0 +1,291 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import Breadcrumbs from '../../../components/Breadcrumbs.astro';
+import Icon from '../../../components/Icon.astro';
+import EquipmentQuoteDialog from '../../../components/EquipmentQuoteDialog.astro';
+import EquipmentShowcase from '../../../components/EquipmentShowcase.astro';
+import { getEquipment, getEquipmentInstrument, getSite } from '../../../lib/content';
+import { breadcrumbSchema } from '../../../lib/breadcrumbs';
+import { responsive, responsiveHtml } from '../../../lib/images';
+import { absoluteUrl } from '../../../lib/schema';
+import '../../../styles/equipment.css';
+
+export async function getStaticPaths() {
+  const catalogue = await getEquipment();
+  return (catalogue?.instruments ?? []).flatMap((item) => item.category ? [{ params: { category: item.category.slug, slug: item.slug } }] : []);
+}
+
+const { category, slug } = Astro.params;
+const [site, instrument, catalogue] = await Promise.all([getSite(), getEquipmentInstrument(category!, slug!), getEquipment()]);
+if (!instrument) return Astro.rewrite('/404');
+
+const trail = [
+  { label: 'Equipment', href: '/equipment' },
+  { label: instrument.category?.name || 'Category', href: instrument.category?.url },
+  { label: instrument.name },
+];
+const images = instrument.images?.length ? instrument.images : instrument.image ? [instrument.image] : [];
+const industryTags = instrument.industries?.length ? instrument.industries : instrument.industry ? [instrument.industry] : [];
+const facts = [
+  ['Product type', instrument.productType],
+  ['Subcategory', instrument.subcategory],
+  ['Measurement range', instrument.measurementRange],
+  ['Industry', industryTags.join(', ') || null],
+  ['Manufacturer', instrument.manufacturer],
+  ['Brand', instrument.brand],
+  ['Model', instrument.modelNumber],
+  ['Availability', instrument.availability],
+  ['Calibration', instrument.calibrationStatus],
+  ['Calibrated from', instrument.calibrationSource],
+  ['Calibration date', instrument.calibrationDate],
+].filter((entry): entry is [string, string] => Boolean(entry[1]));
+const page = catalogue?.page;
+const related = instrument.related ?? [];
+const relatedUrls = new Set(related.map((item) => item.url));
+const featured = (catalogue?.instruments ?? [])
+  .filter((item) => item.featured && item.slug !== instrument.slug && !relatedUrls.has(item.url))
+  .slice(0, 6);
+const descriptionHtml = await responsiveHtml(instrument.description, '(min-width: 1024px) 760px, 100vw');
+const gallery = await Promise.all(images.map(async (src) => ({
+  full: src,
+  photo: await responsive(src, [480, 800, 1200]),
+  thumb: await responsive(src, [160, 240]),
+})));
+const mainPhoto = gallery[0]?.photo ?? null;
+const gallerySizes = '(min-width: 1024px) 36rem, calc(100vw - 2rem)';
+const pageUrl = `${site.url}${instrument.url}`;
+const productImages = images.map((src) => absoluteUrl(site.url, src)).filter((src): src is string => Boolean(src));
+const productLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Product',
+  '@id': `${pageUrl}#product`,
+  name: instrument.name,
+  description: instrument.summary || instrument.name,
+  url: pageUrl,
+  sku: instrument.modelNumber || undefined,
+  mpn: instrument.modelNumber || undefined,
+  brand: instrument.brand ? { '@type': 'Brand', name: instrument.brand } : undefined,
+  manufacturer: instrument.manufacturer ? { '@type': 'Organization', name: instrument.manufacturer } : undefined,
+  category: instrument.category?.name,
+  image: productImages.length ? productImages : undefined,
+  ...(facts.length ? { additionalProperty: facts.map(([name, value]) => ({ '@type': 'PropertyValue', name, value })) } : {}),
+};
+---
+
+<Layout
+  title={instrument.seo?.title || `${instrument.name} | Instacertify Equipment`}
+  description={instrument.seo?.description || instrument.summary || `${instrument.name} is available on request.`}
+  image={images[0] || undefined}
+  preloadImage={mainPhoto ? { src: mainPhoto.src, srcset: mainPhoto.srcset, sizes: gallerySizes } : null}
+  jsonLd={[breadcrumbSchema(site.url, trail, `equipment/${category}/${slug}`), productLd]}
+>
+  <section class="eq-hero">
+    <div class="container-page py-8">
+      <Breadcrumbs items={trail} always />
+    </div>
+  </section>
+
+  <section class="eq-section">
+    <div class="container-page eq-detail">
+      <div class="eq-gallery">
+        {mainPhoto ? <img data-eq-main data-eq-full={gallery[0].full} src={mainPhoto.src} srcset={mainPhoto.srcset} sizes={gallerySizes} width={mainPhoto.width} height={mainPhoto.height} alt={instrument.imageAlt} fetchpriority="high" decoding="async" /> : <div class="eq-ph" style="height:18rem;">{instrument.name}</div>}
+        {images.length > 1 && (
+          <>
+            <div class="eq-gallery-bar">
+              <button type="button" data-eq-prev aria-label="Previous image">
+                <Icon name="chevron-right" class="size-5 rotate-180" />
+              </button>
+              <button type="button" data-eq-next aria-label="Next image">
+                <Icon name="chevron-right" class="size-5" />
+              </button>
+            </div>
+            <div class="eq-thumbs">
+              {gallery.map((item, index) => (
+                <button type="button" class:list={[index === 0 && 'is-active']} data-eq-thumb={item.photo?.src || item.full} data-eq-srcset={item.photo?.srcset} data-eq-full={item.full} aria-label={`Show image ${index + 1} of ${instrument.name}`}>
+                  <img src={item.thumb?.src || item.full} srcset={item.thumb?.srcset} width={item.thumb?.width} height={item.thumb?.height} alt="" loading="lazy" decoding="async" />
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+      <div>
+        <p class="eq-kicker">{instrument.category?.name}</p>
+        {instrument.featured && <p class="eq-featured">Featured instrument</p>}
+        <h1>{instrument.name}</h1>
+        <p class="eq-meta">{[instrument.brand, instrument.manufacturer, instrument.modelNumber].filter(Boolean).join(' · ')}</p>
+        {instrument.availability && <p class="eq-note">{instrument.availability}</p>}
+        <p class="eq-lead">{instrument.summary}</p>
+        {facts.length > 0 && (
+          <dl class="eq-facts">
+            {facts.map(([label, value]) => (
+              <div>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+        {instrument.specifications?.length > 0 && (
+          <ul class="eq-specs">{instrument.specifications.slice(0, 4).map((spec) => <li>{spec.parameter}: {spec.value}</li>)}</ul>
+        )}
+        <p class="eq-copy"><strong>{page?.requestPricingLabel || 'Request Pricing'}</strong></p>
+        <div class="eq-actions">
+          <button
+            type="button"
+            class="btn-primary"
+            data-eq-quote
+            data-product={instrument.name}
+            data-model={instrument.modelNumber ?? ''}
+            data-category={instrument.category?.slug ?? ''}
+            data-instrument={instrument.slug}
+          >{page?.instrumentQuoteButton || 'Request a Quote'}</button>
+          <button
+            type="button"
+            class="btn-ghost"
+            data-eq-quote
+            data-product={instrument.name}
+            data-model={instrument.modelNumber ?? ''}
+            data-category={instrument.category?.slug ?? ''}
+            data-instrument={instrument.slug}
+          >{page?.instrumentAskButton || 'Ask a Technical Question'}</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {descriptionHtml && (
+    <section class="eq-section"><div class="container-page"><h2>{page?.instrumentDescriptionHeading || 'Product description'}</h2><div class="eq-copy eq-rich" set:html={descriptionHtml} /></div></section>
+  )}
+
+  {instrument.features && instrument.features.length > 0 && (
+    <section class="eq-section"><div class="container-page"><h2>{page?.instrumentFeaturesHeading || 'Key features'}</h2><div class="eq-pills">{instrument.features.map((feature) => <span>{feature}</span>)}</div></div></section>
+  )}
+
+  {(instrument.calibrationStatus || instrument.calibrationDetails) && (
+    <section class="eq-section">
+      <div class="container-page">
+        <h2>{page?.instrumentCalibrationHeading || 'Calibration'}</h2>
+        <dl class="eq-facts">
+          {instrument.calibrationStatus && (
+            <div>
+              <dt>Status</dt>
+              <dd>{instrument.calibrationStatus}</dd>
+            </div>
+          )}
+          {instrument.calibrationSource && (
+            <div>
+              <dt>Calibrated from</dt>
+              <dd>{instrument.calibrationSource}</dd>
+            </div>
+          )}
+          {instrument.calibrationDate && (
+            <div>
+              <dt>Calibration date</dt>
+              <dd>{instrument.calibrationDate}</dd>
+            </div>
+          )}
+        </dl>
+        {instrument.calibrationDetails && <p class="eq-copy">{instrument.calibrationDetails}</p>}
+      </div>
+    </section>
+  )}
+
+  {instrument.specifications?.length > 0 && (
+    <section class="eq-section">
+      <div class="container-page">
+        <h2>{page?.instrumentSpecsHeading || 'Technical specifications'}</h2>
+        <table class="eq-table">
+          <tbody>
+            {instrument.specifications.map((spec) => <tr><th>{spec.parameter}</th><td>{spec.value}</td></tr>)}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  )}
+
+  {industryTags.length > 0 && (
+    <section class="eq-section"><div class="container-page"><h2>{page?.instrumentIndustriesHeading || 'Industries'}</h2><div class="eq-pills">{industryTags.map((item) => <span>{item}</span>)}</div></div></section>
+  )}
+
+  {instrument.applications && instrument.applications.length > 0 && (
+    <section class="eq-section"><div class="container-page"><h2>{page?.instrumentApplicationsHeading || 'Applications'}</h2><div class="eq-pills">{instrument.applications.map((item) => <span>{item}</span>)}</div></div></section>
+  )}
+
+  {instrument.standards && instrument.standards.length > 0 && (
+    <section class="eq-section"><div class="container-page"><h2>{page?.instrumentStandardsHeading || 'Applicable standards'}</h2><div class="eq-pills">{instrument.standards.map((item) => <span>{item}</span>)}</div></div></section>
+  )}
+
+  {instrument.documents && instrument.documents.length > 0 && (
+    <section class="eq-section">
+      <div class="container-page">
+        <h2>{page?.instrumentDownloadsHeading || 'Downloads'}</h2>
+        <div class="eq-pills">{instrument.documents.map((doc) => <a href={doc.url}>{doc.label}</a>)}</div>
+      </div>
+    </section>
+  )}
+
+  <EquipmentShowcase
+    heading={page?.instrumentRelatedHeading || 'Related instruments'}
+    intro={page?.instrumentRelatedCopy || 'Other instruments that may suit a similar application.'}
+    items={related}
+    showFeatured
+    viewLabel={page?.viewDetailsButton}
+    quoteLabel={page?.requestQuoteButton}
+  />
+
+  <EquipmentShowcase
+    heading={page?.instrumentFeaturedHeading || 'Featured instruments'}
+    intro={page?.instrumentFeaturedCopy || 'Other featured instruments from the catalogue.'}
+    items={featured}
+    showFeatured
+    viewLabel={page?.viewDetailsButton}
+    quoteLabel={page?.requestQuoteButton}
+  />
+
+  <EquipmentQuoteDialog />
+</Layout>
+
+<script>
+  const main = document.querySelector<HTMLImageElement>('[data-eq-main]');
+  const thumbs = [...document.querySelectorAll<HTMLButtonElement>('[data-eq-thumb]')];
+  const show = (index: number) => {
+    if (!thumbs.length) return;
+    const next = (index + thumbs.length) % thumbs.length;
+    const button = thumbs[next];
+    if (main && button?.dataset.eqThumb) {
+      main.src = button.dataset.eqThumb;
+      if (button.dataset.eqSrcset) main.srcset = button.dataset.eqSrcset;
+      else main.removeAttribute('srcset');
+      if (button.dataset.eqFull) main.dataset.eqFull = button.dataset.eqFull;
+    }
+    thumbs.forEach((thumb) => thumb.classList.toggle('is-active', thumb === button));
+  };
+  thumbs.forEach((button, index) => {
+    button.addEventListener('click', () => show(index));
+  });
+  document.querySelector('[data-eq-prev]')?.addEventListener('click', () => {
+    show(thumbs.findIndex((thumb) => thumb.classList.contains('is-active')) - 1);
+  });
+  document.querySelector('[data-eq-next]')?.addEventListener('click', () => {
+    show(thumbs.findIndex((thumb) => thumb.classList.contains('is-active')) + 1);
+  });
+  document.addEventListener('keydown', (event) => {
+    if (!thumbs.length || event.defaultPrevented) return;
+    if (document.querySelector('#eq-quote-dialog[open]')) return;
+    const target = event.target as HTMLElement | null;
+    if (target?.closest('input, textarea, select, [contenteditable="true"]')) return;
+    if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      show(thumbs.findIndex((thumb) => thumb.classList.contains('is-active')) - 1);
+    }
+    if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      show(thumbs.findIndex((thumb) => thumb.classList.contains('is-active')) + 1);
+    }
+  });
+  main?.addEventListener('click', () => {
+    const full = main.dataset.eqFull || main.src;
+    if (full) window.open(full, '_blank', 'noopener');
+  });
+</script>

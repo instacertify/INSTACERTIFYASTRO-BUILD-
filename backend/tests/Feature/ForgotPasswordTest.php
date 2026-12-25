@@ -27,8 +27,14 @@ class ForgotPasswordTest extends TestCase
 
     public function test_the_login_page_offers_forgot_password(): void
     {
-        $this->get('/admin/login')->assertOk()->assertSee('Forgot password?')->assertSee('/admin/password-reset/request');
-        $this->get('/admin/password-reset/request')->assertOk();
+        $this->get('/admin/login')
+            ->assertOk()
+            ->assertSee('Welcome back')
+            ->assertSee('Forgot password?')
+            ->assertSee('/admin/password-reset/request')
+            ->assertSee('Taking products further.')
+            ->assertSee('rgb(7 84 119 / 0.88)', false);
+        $this->get('/admin/password-reset/request')->assertOk()->assertSee('Reset your password');
     }
 
     public function test_the_reset_link_goes_to_the_account_email_only(): void

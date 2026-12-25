@@ -42,6 +42,5 @@ const sizes = row ? '(min-width: 640px) 224px, 100vw' : '(min-width: 1024px) 400
       {post.readingTime && <span>{post.readingTime} min read</span>}
     </div>
     <Heading class:list={['mt-2 text-base leading-snug font-semibold text-slate-900 group-hover:text-brand-700', row ? 'line-clamp-2' : 'line-clamp-3 sm:min-h-[4.125em]']}>{post.title}</Heading>
-    <p class:list={['mt-2 text-sm leading-relaxed text-slate-600', row ? 'line-clamp-2' : 'line-clamp-3']}>{post.excerpt}</p>
   </div>
 </a>

@@ -8,6 +8,7 @@ use App\Support\HeaderMenu;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
@@ -48,17 +49,17 @@ class ManageHeaderMenu extends Page
 
     public function getSubheading(): ?string
     {
-        return 'Top bar items open a dropdown; a dropdown link with its own links opens a flyout to the side. Drag the ↕ handle or use the arrows to reorder; click an item to open it.';
+        return 'This is the website menu: top bar items, then the groups in the panel, then the links under each group. Drag the ↕ handle or use the arrows to reorder. Hide an item to take it off the website after the next build.';
     }
 
     public function mount(): void
     {
-        $this->form->fill(['nav' => HeaderMenu::items()]);
+        $this->form->fill(['nav' => HeaderMenu::editorItems()]);
     }
 
     public function form(Schema $schema): Schema
     {
-        return $schema->statePath('data')->components([self::level(1)]);
+        return $schema->statePath('data')->components([self::topBar()]);
     }
 
     public function content(Schema $schema): Schema
@@ -70,7 +71,7 @@ class ManageHeaderMenu extends Page
                 ->footer([
                     Actions::make([
                         Action::make('save')->label('Save menu')->submit('save')->keyBindings(['mod+s']),
-                    ]),
+                    ])->sticky(),
                 ]),
         ]);
     }
@@ -84,43 +85,78 @@ class ManageHeaderMenu extends Page
         Notification::make()->success()->title('Header menu saved')->body('The website shows the changes after its next build.')->send();
     }
 
-    private static function level(int $level): Repeater
+    private static function topBar(): Repeater
     {
-        [$name, $add, $hint] = match ($level) {
-            1 => ['nav', 'Add top bar item', 'Top bar'],
-            2 => ['children', 'Add dropdown link', 'Dropdown'],
-            default => ['children', 'Add flyout link', 'Flyout'],
-        };
-
-        return Repeater::make($name)
-            ->label($level === 1 ? 'Top bar' : ($level === 2 ? 'Dropdown links' : 'Flyout links'))
-            ->helperText(match ($level) {
-                1 => 'Keep it to 5–7 items so the bar fits on laptops.',
-                2 => 'Leave empty for a plain link with no dropdown.',
-                default => 'Listed under the dropdown link in the menu panel. Lists of more than 15 links continue in the next column.',
-            })
+        return Repeater::make('nav')
+            ->label('Top bar')
+            ->helperText('Keep it to 5–7 items so the bar fits on laptops.')
             ->schema([
+                TextInput::make('id')->hidden()->dehydrated(),
                 ...self::linkFields(),
-                ...($level === 2 ? [
-                    TextInput::make('description')->label('Short note under the link')->maxLength(80)
-                        ->helperText('Shown in small grey text under this heading in the menu panel.')
-                        ->placeholder('e.g. BIS, CRS, WPC, TEC')->columnSpanFull(),
-                ] : []),
                 Toggle::make('hidden')->label('Hide from the website')->columnSpanFull(),
-                ...($level < HeaderMenu::LEVELS ? [self::level($level + 1)->columnSpanFull()] : []),
+                self::groups()->columnSpanFull(),
             ])
             ->columns(2)
             ->collapsed()
             ->cloneable()
             ->reorderableWithButtons()
             ->defaultItems(0)
-            ->maxItems($level === 1 ? 8 : 30)
-            ->addActionLabel($add)
-            ->itemLabel(function (array $state) use ($hint) {
-                $count = count(array_filter($state['children'] ?? [], fn ($c) => empty($c['hidden'])));
-                $label = ($state['label'] ?? null) ?: "New {$hint} item";
+            ->maxItems(8)
+            ->addActionLabel('Add top bar item')
+            ->itemLabel(function (array $state) {
+                $count = count(array_filter($state['groups'] ?? [], fn ($group) => empty($group['hidden'])));
+                $label = ($state['label'] ?? null) ?: 'New top bar item';
+
+                return $label.($count ? " · {$count} groups" : '').(empty($state['hidden']) ? '' : ' (hidden)');
+            });
+    }
+
+    private static function groups(): Repeater
+    {
+        return Repeater::make('groups')
+            ->label('Menu groups')
+            ->helperText('Each group is a heading in the menu panel, with its links listed underneath.')
+            ->schema([
+                ...self::linkFields(),
+                TextInput::make('description')->label('Short note under the heading')->maxLength(140)
+                    ->helperText('Shown in small grey text under this heading in the menu panel.')
+                    ->columnSpanFull(),
+                Select::make('icon')->label('Icon')->options(HeaderMenu::ICONS)->placeholder('No icon'),
+                Toggle::make('hidden')->label('Hide from the website')->columnSpanFull(),
+                self::links()->columnSpanFull(),
+            ])
+            ->columns(2)
+            ->collapsed()
+            ->cloneable()
+            ->reorderableWithButtons()
+            ->defaultItems(0)
+            ->maxItems(8)
+            ->addActionLabel('Add menu group')
+            ->itemLabel(function (array $state) {
+                $count = count(array_filter($state['links'] ?? [], fn ($link) => empty($link['hidden'])));
+                $label = ($state['label'] ?? null) ?: 'New menu group';
 
                 return $label.($count ? " · {$count} links" : '').(empty($state['hidden']) ? '' : ' (hidden)');
             });
+    }
+
+    private static function links(): Repeater
+    {
+        return Repeater::make('links')
+            ->label('Links')
+            ->helperText('Listed under the group heading. Lists of more than 15 links continue in the next column.')
+            ->schema([
+                ...self::linkFields(),
+                TextInput::make('description')->label('Short note')->maxLength(140)->columnSpanFull(),
+                Toggle::make('hidden')->label('Hide from the website')->columnSpanFull(),
+            ])
+            ->columns(2)
+            ->collapsed()
+            ->cloneable()
+            ->reorderableWithButtons()
+            ->defaultItems(0)
+            ->maxItems(30)
+            ->addActionLabel('Add link')
+            ->itemLabel(fn (array $state) => (($state['label'] ?? null) ?: 'New link').(empty($state['hidden']) ? '' : ' (hidden)'));
     }
 }

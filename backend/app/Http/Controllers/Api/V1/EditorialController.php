@@ -145,13 +145,19 @@ class EditorialController extends Controller
     public function redirects(): JsonResponse
     {
         $redirects = Redirect::where('is_active', true)->get(['from_path', 'to_path', 'status_code']);
-        $targets = $redirects->pluck('to_path', 'from_path')->all();
+        $targets = $redirects->where('status_code', '!=', Redirect::GONE)->pluck('to_path', 'from_path')->all();
 
         return response()->json([
             'data' => $redirects
-                ->map(fn (Redirect $r) => ($to = Redirect::resolve($r->from_path, $r->to_path, $targets))
-                    ? ['from' => $r->from_path, 'to' => $to, 'status' => $r->status_code]
-                    : null)
+                ->map(function (Redirect $r) use ($targets) {
+                    if ((int) $r->status_code === Redirect::GONE) {
+                        return ['from' => $r->from_path, 'to' => $r->from_path, 'status' => Redirect::GONE];
+                    }
+
+                    return ($to = Redirect::resolve($r->from_path, (string) $r->to_path, $targets))
+                        ? ['from' => $r->from_path, 'to' => $to, 'status' => $r->status_code]
+                        : null;
+                })
                 ->filter()
                 ->values(),
         ]);

@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 #[Fillable([
     'legacy_id', 'type', 'work_type', 'title', 'slug', 'excerpt', 'content', 'image', 'image_alt',
     'category_id', 'industry_category_id', 'author_id', 'reading_time', 'faqs', 'status', 'published_at', 'seo', 'show_client_logos',
+    'notification_number', 'government_source', 'effective_date', 'affected_products', 'technical_explanation', 'related_service_paths',
 ])]
 class Post extends Model
 {
@@ -39,7 +40,13 @@ class Post extends Model
 
     protected function casts(): array
     {
-        return ['faqs' => 'array', 'show_client_logos' => 'boolean'];
+        return [
+            'faqs' => 'array',
+            'show_client_logos' => 'boolean',
+            'effective_date' => 'date',
+            'affected_products' => 'array',
+            'related_service_paths' => 'array',
+        ];
     }
 
     protected static function booted(): void

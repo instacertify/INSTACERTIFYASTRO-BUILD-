@@ -4,7 +4,8 @@ import wordmark from '../assets/brand/logo-wordmark-white.png';
 import Icon from './Icon.astro';
 import NewsletterForm from './NewsletterForm.astro';
 import type { Site } from '../lib/types';
-import { getContactBoxes } from '../lib/content';
+import { fillCopy, getContactBoxes, getPageCopy } from '../lib/content';
+import { atHeight } from '../lib/images';
 import { socialLinks } from '../lib/social';
 import { shownEntities } from '../lib/entities';
 import { safeHref } from '../lib/safeHref';
@@ -14,7 +15,9 @@ interface Props {
 }
 
 const { site } = Astro.props;
-const { footerLocation } = await getContactBoxes();
+const [{ footerLocation }, copy] = await Promise.all([getContactBoxes(), getPageCopy()]);
+const words = copy.chrome;
+const logoImg = site.logo ? await atHeight(site.logo, 36) : null;
 const social = socialLinks(site);
 const entities = shownEntities(site);
 const year = new Date().getFullYear();
@@ -37,7 +40,7 @@ const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURICompo
   <div class="border-b border-white/10 bg-brand-800/60">
     <div class="container-page relative">
       <button type="button" data-back-to-top class="absolute top-0 right-4 inline-flex cursor-pointer items-center gap-1.5 rounded-b-lg border border-t-0 border-white/15 bg-brand-700 px-3 py-2.5 text-xs sm:py-1.5 font-medium text-brand-100 hover:text-white sm:right-6 lg:right-8">
-        <Icon name="chevron-up" class="size-3.5" />Back to top
+        <Icon name="chevron-up" class="size-3.5" />{words.footerBackToTop}
       </button>
 
       <div class:list={['grid gap-5 pt-14 pb-10 lg:items-center lg:gap-0', newsletter && 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)_minmax(0,1fr)]']}>
@@ -63,13 +66,13 @@ const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURICompo
   <div class="container-page">
     <div class="grid gap-10 pt-12 pb-12 lg:grid-cols-[18rem_minmax(0,1fr)] lg:gap-0">
       <div class="lg:border-r lg:border-white/15 lg:pr-10">
-        {site.logo ? (
+        {logoImg ? (
           <a href="/" aria-label={`${site.name} home`} class="inline-flex rounded-xl bg-white px-4 py-3 ring-4 ring-white/15 transition hover:ring-white/30 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent-400">
-            <img src={site.logo} alt={site.name} loading="eager" class="h-8 w-auto max-w-56 object-contain sm:h-9" />
+            <img src={logoImg.src} alt={site.name} width={logoImg.width} height={logoImg.height} loading="lazy" decoding="async" class="h-8 w-auto max-w-56 object-contain sm:h-9" />
           </a>
         ) : (
           <a href="/" aria-label={`${site.name} home`} class="inline-flex rounded-md transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent-400">
-            <Image src={wordmark} alt={site.name} width={231} height={40} densities={[1, 2]} loading="eager" class="h-10 w-auto" />
+            <Image src={wordmark} alt={site.name} width={231} height={40} densities={[1, 2]} loading="lazy" class="h-10 w-auto" />
           </a>
         )}
         <p class="mt-5 text-sm leading-relaxed text-brand-200">{site.description}</p>
@@ -96,7 +99,7 @@ const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURICompo
           ))}
 
           <div class="col-span-2 sm:col-span-1">
-            <p class="text-base font-semibold text-white">Contact {site.name}</p>
+            <p class="text-base font-semibold text-white">{fillCopy(words.footerContact, { name: site.name })}</p>
             <ul class="mt-2 text-sm text-brand-200 lg:mt-4 lg:space-y-2.5">
               <li><a href={`tel:${site.contact.phoneE164}`} class="flex min-h-10 w-fit items-center gap-2.5 hover:text-white lg:min-h-0"><Icon name="phone" class="size-4 shrink-0 text-accent-400" />{site.contact.phone}</a></li>
               <li><a href={`mailto:${site.contact.email}`} class="flex min-h-10 w-fit items-center gap-2.5 hover:text-white lg:min-h-0"><Icon name="mail" class="size-4 shrink-0 text-accent-400" />{site.contact.email}</a></li>
@@ -122,7 +125,7 @@ const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURICompo
         <div class="mt-10 flex flex-col gap-5 border-t border-white/15 pt-8 sm:flex-row sm:items-center lg:mt-auto">
           {social.length > 0 && (
             <div class="flex flex-wrap items-center gap-x-5 gap-y-3">
-              <p class="text-base font-semibold text-white">Connect with {site.name}</p>
+              <p class="text-base font-semibold text-white">{fillCopy(words.footerConnect, { name: site.name })}</p>
               <ul class="flex flex-wrap gap-2">
                 {social.map((s) => (
                   <li>
@@ -143,9 +146,9 @@ const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURICompo
           )}
           <div class="flex flex-wrap gap-3 self-start sm:ml-auto sm:self-auto">
             <a href="/pay" class="inline-flex h-11 items-center gap-2 rounded-full border border-white/40 px-5 text-sm font-semibold text-white transition-colors hover:border-white hover:bg-white hover:text-brand-700">
-              <Icon name="card" class="size-4" />Pay now
+              <Icon name="card" class="size-4" />{words.footerPay}
             </a>
-            <a href="/contact" class="btn-primary h-11 rounded-full px-6">Contact us <Icon name="arrow-right" class="size-4" /></a>
+            <a href="/contact" class="btn-primary h-11 rounded-full px-6">{words.footerContactButton} <Icon name="arrow-right" class="size-4" /></a>
           </div>
         </div>
       </div>
@@ -156,7 +159,7 @@ const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURICompo
     <div class="container-page flex flex-col gap-4 py-6 text-sm text-brand-200 sm:flex-row sm:items-center sm:justify-between">
       <div>
         <p>{copyright}</p>
-        <p class="mt-1 text-xs leading-relaxed">A private certification consultancy, not a government body. Government fees and lab testing are billed separately, against receipts.</p>
+        <p class="mt-1 text-xs leading-relaxed">{words.footerDisclaimer}</p>
       </div>
       <ul class="flex flex-wrap items-center gap-x-5 gap-y-2">
         {(site.footer.portals ?? []).map((p) => (
@@ -167,7 +170,7 @@ const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURICompo
           </li>
         ))}
         {bottomLinks.slice(0, 1).map((l) => <li><a href={safeHref(l.href) ?? '/'} class="tap hover:text-white">{l.label}</a></li>)}
-        <li><button type="button" data-cookie-settings class="tap cursor-pointer hover:text-white">Cookie settings</button></li>
+        <li><button type="button" data-cookie-settings class="tap cursor-pointer hover:text-white">{words.cookieSettings}</button></li>
         {bottomLinks.slice(1).map((l) => <li><a href={safeHref(l.href) ?? '/'} class="tap hover:text-white">{l.label}</a></li>)}
       </ul>
     </div>

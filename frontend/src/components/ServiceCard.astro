@@ -6,7 +6,6 @@ import type { Service } from '../lib/types';
 
 interface Props {
   service: Service;
-  compact?: boolean;
   /** Material Symbols icon shown beside the market label. */
   icon?: string | null;
   /** 2 when the cards sit directly under the page H1. */
@@ -14,7 +13,7 @@ interface Props {
   copy?: PageCopy;
 }
 
-const { service, compact = false, icon, level = 3, copy = await getPageCopy() } = Astro.props;
+const { service, icon, level = 3, copy = await getPageCopy() } = Astro.props;
 const Heading = `h${level}` as const;
 const tag = service.region ? regions(copy)[service.region]?.label : kinds(copy)[service.kind]?.short;
 ---
@@ -26,7 +25,6 @@ const tag = service.region ? regions(copy)[service.region]?.label : kinds(copy)[
     </p>
   )}
   <Heading class:list={['text-base font-bold text-slate-900 group-hover:text-brand-700', (icon || tag) && 'mt-2']}>{service.title}</Heading>
-  {!compact && <p class="mt-2 line-clamp-3 text-sm leading-relaxed text-slate-600">{service.summary}</p>}
   <span class="mt-auto inline-flex items-center gap-1 pt-4 text-sm font-semibold text-brand-700">
     Learn more <Icon name="arrow-right" class="size-4" />
   </span>

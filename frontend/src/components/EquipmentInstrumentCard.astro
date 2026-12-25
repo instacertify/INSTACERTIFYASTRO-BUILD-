@@ -1,0 +1,54 @@
+---
+import { responsive } from '../lib/images';
+
+interface Props {
+  item: {
+    name: string;
+    slug?: string;
+    url: string;
+    brand?: string | null;
+    modelNumber?: string | null;
+    summary?: string | null;
+    featured?: boolean;
+    calibrationStatus?: string | null;
+    calibrationSource?: string | null;
+    image?: string | null;
+    imageAlt?: string | null;
+    specifications?: { parameter: string; value: string }[];
+    category?: { slug?: string } | null;
+  };
+  showFeatured?: boolean;
+  viewLabel?: string;
+  quoteLabel?: string;
+}
+
+const { item, showFeatured = false, viewLabel = 'View Details', quoteLabel = 'Request Quote' } = Astro.props;
+const photo = item.image ? await responsive(item.image, [320, 480, 640]) : null;
+---
+
+<article class="eq-card">
+  {photo ? <img src={photo.src} srcset={photo.srcset} sizes="(min-width: 1024px) 280px, (min-width: 640px) 45vw, 100vw" width={photo.width} height={photo.height} alt={item.imageAlt || item.name} loading="lazy" decoding="async" /> : <div class="eq-ph">{item.name.slice(0, 1)}</div>}
+  <div class="eq-card-body">
+    <p class="eq-meta">{[item.brand, item.modelNumber].filter(Boolean).join(' · ')}</p>
+    <h3>{item.name}</h3>
+    {showFeatured && item.featured && <p class="eq-featured">Featured</p>}
+    {item.calibrationStatus && (
+      <p class="eq-note">{item.calibrationStatus}{item.calibrationSource ? ` · ${item.calibrationSource}` : ''}</p>
+    )}
+    {item.specifications && item.specifications.length > 0 && (
+      <ul class="eq-specs">{item.specifications.slice(0, 3).map((spec) => <li>{spec.parameter}: {spec.value}</li>)}</ul>
+    )}
+  </div>
+  <div class="eq-card-actions">
+    <a class="btn-ghost" href={item.url}>{viewLabel}</a>
+    <button
+      type="button"
+      class="btn-primary"
+      data-eq-quote
+      data-product={item.name}
+      data-model={item.modelNumber ?? ''}
+      data-category={item.category?.slug ?? ''}
+      data-instrument={item.slug ?? ''}
+    >{quoteLabel}</button>
+  </div>
+</article>

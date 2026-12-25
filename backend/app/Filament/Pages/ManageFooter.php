@@ -112,7 +112,7 @@ class ManageFooter extends Page
                 ->footer([
                     Actions::make([
                         Action::make('save')->label('Save footer')->submit('save')->keyBindings(['mod+s']),
-                    ]),
+                    ])->sticky(),
                 ]),
         ]);
     }

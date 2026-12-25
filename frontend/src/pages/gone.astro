@@ -1,0 +1,19 @@
+---
+import Layout from '../layouts/Layout.astro';
+import SiteSearch from '../components/SiteSearch.astro';
+---
+
+<Layout title="This page has been removed | Instacertify" description="This address is no longer in use. Search the site or return to the home page." noindex>
+  <section class="page-hero border-b border-slate-200">
+    <div class="container-page flex flex-col items-center py-20 text-center sm:py-28">
+      <p class="eyebrow">410</p>
+      <h1 class="mt-3 page-title">This page has been removed</h1>
+      <p class="page-lead mt-4 max-w-md text-slate-600">The address is permanently retired. Search the site or go back to the home page.</p>
+      <SiteSearch id="gone-search" class="mt-8 w-full max-w-xl text-left" />
+      <div class="mt-4 flex gap-6 text-sm font-semibold">
+        <a href="/" class="inline-flex min-h-11 items-center text-brand-700 hover:underline">Home</a>
+        <a href="/contact" class="inline-flex min-h-11 items-center text-brand-700 hover:underline">Contact</a>
+      </div>
+    </div>
+  </section>
+</Layout>

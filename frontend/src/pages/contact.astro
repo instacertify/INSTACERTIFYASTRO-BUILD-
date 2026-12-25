@@ -1,26 +1,59 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import Icon from '../components/Icon.astro';
 import Breadcrumbs from '../components/Breadcrumbs.astro';
 import LeadForm from '../components/LeadForm.astro';
-import { getContactBoxes, getServices, getSite } from '../lib/content';
+import { fillCopy, getContactBoxes, getServices, getSite } from '../lib/content';
 import { breadcrumbSchema } from '../lib/breadcrumbs';
+import type { Office } from '../lib/types';
+import '../styles/home-ref.css';
+import '../styles/contact-ref.css';
 
 const [site, services, boxes] = await Promise.all([getSite(), getServices(), getContactBoxes()]);
 const page = boxes.contactPage;
-const channels = [
-  { icon: 'phone' as const, title: page.callLabel, value: site.contact.phone, href: `tel:${site.contact.phoneE164}`, track: 'call' },
-  { icon: 'whatsapp' as const, title: page.whatsappLabel, value: page.whatsappText, href: `https://wa.me/${site.contact.whatsapp}`, track: 'whatsapp' },
-  { icon: 'mail' as const, title: page.emailLabel, value: site.contact.email, href: `mailto:${site.contact.email}`, track: 'email' },
-];
+const word = (value: string | null | undefined, fallback: string) => value?.trim() || fallback;
 const offices = site.offices ?? [];
-const officeNames = offices.length <= 4
-  ? offices.map((o) => o.name).join(', ').replace(/, ([^,]*)$/, ' and $1')
-  : `${offices.length} locations across India`;
+const primaryOffice = offices.find((office) => office.type === 'corporate')
+  ?? offices.find((office) => office.type === 'head')
+  ?? offices[0];
+const primaryIndex = Math.max(0, offices.indexOf(primaryOffice));
 const tel = (phone: string) => `tel:${phone.replace(/[^\d+]/g, '')}`;
-const branchSchema = offices.filter((o) => o.type !== 'head').map((o) => ({
+const phoneOf = (office: Office) => office.phone || site.contact.phone;
+const phoneHref = (office: Office) => tel(office.phone || site.contact.phoneE164);
+
+const placeOf = (office: Office) => [office.city, office.region].filter(Boolean).join(', ') || office.name;
+
+const TYPE_ORDER = [
+  'corporate', 'head', 'registered', 'regional', 'branch', 'sales',
+  'liaison', 'support', 'lab', 'training', 'warehouse', 'international',
+];
+
+const groupedOffices = TYPE_ORDER
+  .map((type) => ({
+    type,
+    label: offices.find((office) => office.type === type)?.typeLabel || type,
+    offices: offices.filter((office) => office.type === type),
+  }))
+  .filter((group) => group.offices.length > 0);
+
+const leftover = offices.filter((office) => !TYPE_ORDER.includes(office.type));
+if (leftover.length) {
+  groupedOffices.push({ type: 'other', label: word(page.otherOffices, 'Other offices'), offices: leftover });
+}
+
+const officeNames = offices
+  .map((office) => office.city || office.name)
+  .filter(Boolean)
+  .filter((name, index, list) => list.findIndex((other) => other.toLowerCase() === name.toLowerCase()) === index);
+const officesList = officeNames.length <= 1
+  ? (officeNames[0] ?? '')
+  : `${officeNames.slice(0, -1).join(', ')} and ${officeNames.at(-1)}`;
+const officesIntro = page.officesIntro ? fillCopy(page.officesIntro, { offices: officesList }) : '';
+const points = (page.points ?? []).map((point) => (typeof point === 'string' ? point : '')).filter(Boolean);
+
+const branchSchema = offices.filter((o) => o !== primaryOffice).map((o) => ({
   '@context': 'https://schema.org',
-  '@type': 'ProfessionalService',
+  '@type': 'LocalBusiness',
+  '@id': `${site.url}/contact#${o.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`,
   name: `${site.name} – ${o.name}`,
   address: {
     '@type': 'PostalAddress',
@@ -31,162 +64,230 @@ const branchSchema = offices.filter((o) => o.type !== 'head').map((o) => ({
     addressCountry: o.country,
   },
   telephone: o.phone || site.contact.phoneE164,
-  email: o.email || undefined,
   hasMap: o.mapLink,
   url: `${site.url}/contact`,
   parentOrganization: { '@id': `${site.url}/#organization` },
 }));
+
+const contactPageSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'ContactPage',
+  name: page.seoTitle,
+  description: page.seoDescription,
+  url: `${site.url}/contact`,
+  mainEntity: { '@id': `${site.url}/#organization` },
+};
 ---
 
 <Layout
   title={page.seoTitle}
   description={page.seoDescription}
-  jsonLd={[breadcrumbSchema(site.url, [{ label: 'Contact' }], 'contact'), ...branchSchema]}
+  jsonLd={[breadcrumbSchema(site.url, [{ label: word(page.breadcrumb, 'Contact') }], 'contact'), contactPageSchema, ...branchSchema]}
+  bodyClass="home-ref contact-ref"
 >
-  <section class="page-hero border-b border-slate-200">
-    <div class="container-page py-8 sm:py-12 lg:py-16">
-      <div class="grid gap-10 lg:grid-cols-[1fr_1.25fr] lg:gap-14">
-        <div>
-          <Breadcrumbs items={[{ label: 'Contact' }]} />
-          <h1 class="mt-5 page-title">{page.heading}</h1>
-          <p class="page-lead mt-4 text-slate-600">{page.intro}</p>
-
-          <ul class="mt-8 space-y-3">
-            {page.points.map((t) => (
-              <li class="flex gap-3 text-slate-700"><Icon name="check-circle" class="size-5 shrink-0 text-emerald-600" />{t}</li>
-            ))}
+  <section class="contact-top" id="enquiry" aria-labelledby="contact-hero-h">
+    <div class="contact-wrap contact-top-grid">
+      <div class="contact-top-copy">
+        <Breadcrumbs items={[{ label: word(page.breadcrumb, 'Contact') }]} />
+        <p class="contact-kicker">{word(page.kicker, 'Contact Instacertify')}</p>
+        <h1 id="contact-hero-h">{word(page.heading, "Let's start a conversation.")}</h1>
+        <p class="contact-lead">{word(page.intro, 'Whether you need product certification, testing support or regulatory guidance, our team is ready to help you move forward.')}</p>
+        {points.length > 0 && (
+          <ul class="contact-points">
+            {points.map((point) => <li>{point}</li>)}
           </ul>
-        </div>
+        )}
+        <p class="contact-note">{word(page.note, site.contact.responseTime)}</p>
 
-        <div>
-          <LeadForm id="contact" variant="full" services={services} redirect="/thank-you" />
-        </div>
+        <ul class="contact-channels">
+          <li>
+            <span>{word(page.callLabel, 'Phone')}</span>
+            <a href={`tel:${site.contact.phoneE164}`} data-track="call">{site.contact.phone}</a>
+          </li>
+          <li>
+            <span>{word(page.emailLabel, 'Email')}</span>
+            <a href={`mailto:${site.contact.email}`} data-track="email">{site.contact.email}</a>
+          </li>
+          <li>
+            <span>{word(page.whatsappLabel, 'WhatsApp')}</span>
+            <a href={`https://wa.me/${site.contact.whatsapp}`} target="_blank" rel="noopener" data-track="whatsapp">{page.whatsappText}</a>
+          </li>
+          {site.contact.hours && (
+            <li>
+              <span>{word(page.hoursLabel, 'Office hours')}</span>
+              <strong>{site.contact.hours}</strong>
+            </li>
+          )}
+        </ul>
       </div>
 
-      <ul class="mt-10 grid gap-3 sm:grid-cols-2 lg:mt-12 lg:grid-cols-4" aria-label="Other ways to reach us">
-        {channels.map((c) => (
-          <li>
-            <a href={c.href} target={c.href.startsWith('http') ? '_blank' : undefined} rel="noopener" class="card-hover flex h-full items-center gap-3 p-4" data-track={c.track}>
-              <span class:list={['flex size-11 shrink-0 items-center justify-center rounded-xl', c.icon === 'whatsapp' ? 'bg-emerald-50 text-[#128C4B]' : 'bg-brand-50 text-brand-700']}>
-                <Icon name={c.icon} />
-              </span>
-              <span class="min-w-0">
-                <span class="block text-xs text-slate-500">{c.title}</span>
-                <span class="block truncate text-base font-semibold text-slate-900">{c.value}</span>
-              </span>
-            </a>
-          </li>
-        ))}
-        {site.contact.hours && (
-          <li class="card flex h-full items-center gap-3 p-4">
-            <span class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><Icon name="clock" /></span>
-            <span class="min-w-0">
-              <span class="block text-xs text-slate-500">{page.hoursLabel}</span>
-              <span class="block text-base font-semibold text-slate-900">{site.contact.hours}</span>
-            </span>
-          </li>
-        )}
-      </ul>
+      <div class="enquiry-form contact-top-form">
+        <p class="contact-kicker">{word(page.formKicker, 'Send a requirement')}</p>
+        <h2 id="enquiry-h">{word(page.formHeading, 'Tell us what you are working on.')}</h2>
+        <LeadForm id="contact" variant="full" services={services} redirect="/thank-you" />
+      </div>
     </div>
   </section>
 
   {offices.length > 0 && (
-    <section class="section-tight border-t border-slate-200" aria-labelledby="offices-h">
-      <div class="container-page">
-        <h2 id="offices-h" class="page-h2 section-title">{page.officesHeading}</h2>
-        <p class="mt-2 max-w-2xl text-slate-600">{page.officesIntro.replaceAll('{offices}', officeNames)}</p>
+    <section class="contact-offices" aria-labelledby="offices-h" data-offices>
+      <div class="contact-wrap">
+        <div class="contact-section-head">
+          {word(page.officesKicker, 'Our offices') !== word(page.officesHeading, 'Multiple Quality Solutions. One Connected Team.') && (
+            <p class="contact-kicker">{word(page.officesKicker, 'Our offices')}</p>
+          )}
+          <h2 id="offices-h">{word(page.officesHeading, 'Multiple Quality Solutions. One Connected Team.')}</h2>
+          {officesIntro && <p>{officesIntro}</p>}
+        </div>
 
-        <div class="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]" data-offices>
-          <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
-            {offices.map((o, i) => (
-              <li data-office={i} data-city={o.name} data-active={String(i === 0)} class="group card relative p-5 transition data-[active=true]:border-brand-700 data-[active=true]:shadow-lg data-[active=true]:shadow-brand-700/10">
-                <button type="button" class="w-full text-left after:absolute after:inset-0 after:content-['']" aria-controls="office-map" aria-pressed={i === 0 ? 'true' : 'false'}>
-                  <span class="flex flex-wrap items-center gap-2 font-semibold text-slate-900">
-                    <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700 group-data-[active=true]:bg-brand-700 group-data-[active=true]:text-white"><Icon name={o.type === 'lab' ? 'flask' : 'map-pin'} class="size-4" /></span>
-                    {o.name}
-                    {o.typeLabel && (
-                      <span class:list={['rounded-full px-2 py-0.5 text-xs font-semibold', o.type === 'head' ? 'bg-brand-50 text-brand-700' : 'bg-slate-100 text-slate-600']}>{o.typeLabel}</span>
-                    )}
-                  </span>
-                  <span class="mt-3 block text-sm leading-relaxed text-slate-700">{o.address}</span>
-                  {o.landmark && <span class="mt-1 block text-sm text-slate-500">{o.landmark}</span>}
-                  {(o.hours || o.contactPerson) && (
-                    <span class="mt-3 flex flex-col gap-1 text-sm text-slate-600">
-                      {o.hours && <span class="flex items-center gap-2"><Icon name="clock" class="size-3.5 shrink-0 text-slate-400" />{o.hours}</span>}
-                      {o.contactPerson && <span class="flex items-center gap-2"><Icon name="user" class="size-3.5 shrink-0 text-slate-400" />{o.contactPerson}</span>}
-                    </span>
-                  )}
-                </button>
-                <div class="relative z-10 mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold">
-                  <a href={o.mapLink} target="_blank" rel="noopener" class="tap inline-flex items-center gap-1 text-brand-700 hover:underline">Get directions <Icon name="arrow-right" class="size-3.5" /></a>
-                  {o.phone && <a href={tel(o.phone)} class="inline-flex items-center gap-1 text-slate-700 hover:text-brand-700" data-track="call"><Icon name="phone" class="size-3.5" />{o.phone}</a>}
-                  {o.email && <a href={`mailto:${o.email}`} class="inline-flex min-w-0 items-center gap-1 text-slate-700 hover:text-brand-700" data-track="email"><Icon name="mail" class="size-3.5 shrink-0" /><span class="truncate">{o.email}</span></a>}
-                </div>
-              </li>
+        <div class="office-locator">
+          <aside class="office-strip" aria-label="Office locations">
+            {groupedOffices.map((group) => (
+              <div class="office-strip-group">
+                <p class="office-strip-label">{group.label}</p>
+                {group.offices.map((office) => {
+                  const index = offices.indexOf(office);
+                  return (
+                    <button
+                      type="button"
+                      class="office-strip-item"
+                      data-office={index}
+                      aria-pressed={index === primaryIndex ? 'true' : 'false'}
+                    >
+                      <span class="office-strip-place">{placeOf(office)}</span>
+                      <span class="office-strip-name">{office.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
             ))}
-          </ul>
+          </aside>
 
-          <div id="office-map" class="relative h-80 overflow-hidden rounded-2xl border border-slate-200 bg-slate-200 sm:h-96 lg:sticky lg:top-24 lg:h-[30rem]" aria-live="polite">
-            {offices.map((o, i) => (
-              <iframe
-                title={`Map of the Instacertify ${o.name} office`}
-                data-src={o.mapEmbed}
-                data-map={i}
-                class:list={['absolute inset-0 size-full border-0 transition-opacity duration-300', i === 0 ? 'opacity-100' : 'pointer-events-none opacity-0']}
-                inert={i !== 0}
-                loading="lazy"
-                referrerpolicy="no-referrer-when-downgrade"
-                allowfullscreen
-              ></iframe>
-            ))}
-            <button type="button" data-show-map class="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-slate-100 px-6 text-center">
-              <span class="text-base font-semibold text-slate-900">Show map</span>
-              <span class="max-w-xs text-sm text-slate-600">The map is loaded from Google only after you choose to show it.</span>
-            </button>
-            <p data-map-label class="pointer-events-none absolute top-3 right-3 z-20 rounded-full bg-white/95 px-3 py-1 text-sm font-semibold text-slate-800 shadow">{offices[0].name}</p>
+          <div class="office-stage">
+            <div class="office-stage-details" aria-live="polite">
+              {offices.map((office, index) => {
+                const featured = office === primaryOffice;
+                return (
+                  <article data-office-detail={index} hidden={index !== primaryIndex}>
+                    <p class="office-badge">{office.type === 'corporate' ? word(page.mainOffice, 'Main office') : office.type === 'head' ? word(page.headquarters, 'Headquarters') : office.typeLabel || word(page.officeFallback, 'Office')}</p>
+                    <h3>{placeOf(office)}</h3>
+                    <p class="office-stage-name">{office.name}</p>
+                    <address class="office-address">
+                      {office.address}
+                    </address>
+                    <dl class="office-meta">
+                      <div>
+                        <dt>{word(page.callMeta, 'Call')}</dt>
+                        <dd><a href={phoneHref(office)} data-track="call">{phoneOf(office)}</a></dd>
+                      </div>
+                      {featured && (
+                        <div>
+                          <dt>{office.email ? word(page.officeEmail, 'Email') : word(page.generalEmail, 'General email')}</dt>
+                          <dd>
+                            {office.email
+                              ? <a href={`mailto:${office.email}`} data-track="email">{office.email}</a>
+                              : <a href={`mailto:${site.contact.email}`} data-track="email">{site.contact.email}</a>}
+                          </dd>
+                        </div>
+                      )}
+                      <div>
+                        <dt>{word(page.businessHours, 'Business hours')}</dt>
+                        <dd>{office.hours || site.contact.hours || word(page.hoursFallback, 'Hours to be confirmed')}</dd>
+                      </div>
+                    </dl>
+                    <div class="office-actions">
+                      <a href={office.mapLink} class="contact-btn contact-btn-secondary" target="_blank" rel="noopener">{word(page.directions, 'Get Directions')}</a>
+                      {!featured && <a href={phoneHref(office)} class="contact-btn contact-btn-primary" data-track="call">{word(page.callOffice, 'Call This Office')}</a>}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+            <div class="map-frame" id="office-map">
+              {offices.map((office, index) => (
+                <iframe
+                  title={`Map of the Instacertify ${office.name} office`}
+                  data-src={office.mapEmbed}
+                  data-map={index}
+                  class:list={[index === primaryIndex ? 'is-active' : '']}
+                  inert={index !== primaryIndex}
+                  loading="lazy"
+                  referrerpolicy="no-referrer-when-downgrade"
+                  allowfullscreen
+                ></iframe>
+              ))}
+              {primaryOffice?.mapEmbed && (
+                <noscript>
+                  <iframe
+                    title={`Map of the Instacertify ${primaryOffice.name} office`}
+                    src={primaryOffice.mapEmbed}
+                    class="is-active"
+                    loading="lazy"
+                    referrerpolicy="no-referrer-when-downgrade"
+                  ></iframe>
+                </noscript>
+              )}
+            </div>
           </div>
         </div>
       </div>
     </section>
   )}
+
+  <section class="contact-international" aria-labelledby="international-h">
+    <div class="contact-wrap contact-international-inner">
+      <div>
+        <p class="contact-kicker">{word(page.internationalKicker, 'International clients')}</p>
+        <h2 id="international-h">{word(page.internationalHeading, 'Working across borders?')}</h2>
+        <p>{word(page.internationalText, 'Connect with our team for product testing, certification and regulatory compliance requirements for international markets.')}</p>
+      </div>
+      <a href="#enquiry" class="contact-btn contact-btn-primary">{word(page.internationalButton, 'Discuss Your Requirements')}</a>
+    </div>
+  </section>
 </Layout>
 
 <script>
   const root = document.querySelector<HTMLElement>('[data-offices]');
   if (root) {
-    const cards = [...root.querySelectorAll<HTMLElement>('[data-office]')];
+    const buttons = [...root.querySelectorAll<HTMLButtonElement>('[data-office]')];
+    const details = [...root.querySelectorAll<HTMLElement>('[data-office-detail]')];
     const maps = [...root.querySelectorAll<HTMLIFrameElement>('[data-map]')];
-    const label = root.querySelector<HTMLElement>('[data-map-label]');
-    const showMap = root.querySelector<HTMLButtonElement>('[data-show-map]');
-    let mapsOn = false;
 
-    const show = (index: number) => {
-      cards.forEach((card, i) => {
-        card.dataset.active = String(i === index);
-        card.querySelector('button')?.setAttribute('aria-pressed', String(i === index));
-      });
-      maps.forEach((map, i) => {
-        const active = i === index;
-        if (mapsOn && active && !map.getAttribute('src')) map.src = map.dataset.src!;
-        map.classList.toggle('opacity-0', !active);
-        map.classList.toggle('pointer-events-none', !active);
-        map.classList.toggle('opacity-100', active);
-        map.inert = !active;
-      });
-      if (label) label.textContent = cards[index].dataset.city ?? '';
+    const loadMap = (map: HTMLIFrameElement | undefined) => {
+      if (map && !map.getAttribute('src') && map.dataset.src) map.src = map.dataset.src;
     };
 
-    showMap?.addEventListener('click', () => {
-      mapsOn = true;
-      showMap.hidden = true;
-      const current = cards.findIndex((card) => card.dataset.active === 'true');
-      show(current < 0 ? 0 : current);
-    });
+    const show = (index: number) => {
+      buttons.forEach((button) => button.setAttribute('aria-pressed', String(Number(button.dataset.office) === index)));
+      details.forEach((detail) => {
+        detail.hidden = Number(detail.dataset.officeDetail) !== index;
+      });
+      maps.forEach((map) => {
+        const active = Number(map.dataset.map) === index;
+        if (active) loadMap(map);
+        map.classList.toggle('is-active', active);
+        map.inert = !active;
+      });
+    };
 
-    cards.forEach((card, i) => {
-      card.addEventListener('mouseenter', () => show(i));
-      card.addEventListener('focusin', () => show(i));
-      card.querySelector('button')?.addEventListener('click', () => show(i));
+    const frame = document.querySelector<HTMLElement>('#office-map');
+    const activeMap = () => maps.find((map) => map.classList.contains('is-active')) ?? maps[0];
+    if (frame && 'IntersectionObserver' in window) {
+      const observer = new IntersectionObserver((entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        loadMap(activeMap());
+        observer.disconnect();
+      }, { rootMargin: '240px' });
+      observer.observe(frame);
+    } else {
+      loadMap(activeMap());
+    }
+
+    buttons.forEach((button) => {
+      const index = Number(button.dataset.office);
+      button.addEventListener('click', () => show(index));
+      button.addEventListener('mouseenter', () => show(index));
+      button.addEventListener('focus', () => show(index));
     });
   }
 </script>

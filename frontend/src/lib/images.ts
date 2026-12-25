@@ -1,10 +1,12 @@
 import { getImage, inferRemoteSize } from 'astro:assets';
 import { linkResolver } from './content';
+import { mediaOrigins } from './media-url';
 import { sanitizeHtml } from './sanitize';
 
 export interface Responsive {
   src: string;
   srcset?: string;
+  avifSrcset?: string;
   width?: number;
   height?: number;
 }
@@ -13,10 +15,58 @@ export interface Responsive {
 export const DEFAULT_SHARE_IMAGE = { src: '/og-default.png', width: 1200, height: 630 } as const;
 
 const RASTER = /\.(jpe?g|png|webp|avif)(?:[?#]|$)/i;
+const ANIMATED = /\.gif(?:[?#]|$)/i;
+const VIDEO = /\.(mp4|webm)(?:[?#]|$)/i;
+
+export function mediaKind(src: string | null | undefined, animated = false): 'video' | 'animated' | 'image' | null {
+  if (!src) return null;
+  if (VIDEO.test(src)) return 'video';
+  if (animated || ANIMATED.test(src)) return 'animated';
+  return 'image';
+}
 const done = new Map<string, Promise<Responsive>>();
 const natural = new Map<string, ReturnType<typeof inferRemoteSize>>();
+const reachable = new Map<string, Promise<boolean>>();
+const media = mediaOrigins(import.meta.env.API_URL ?? '', import.meta.env.PUBLIC_API_URL ?? '');
+
+/** Point retired CMS image hosts at the public media origin. Admin records stay unchanged. */
+export function currentMediaUrl(src: string): string {
+  return media.currentMediaUrl(src);
+}
+
+async function mediaOk(src: string): Promise<boolean> {
+  if (!reachable.has(src)) {
+    reachable.set(
+      src,
+      fetch(src, { method: 'GET', headers: { Range: 'bytes=0-0' } })
+        .then((response) => response.ok || response.status === 206)
+        .catch(() => false),
+    );
+  }
+  return reachable.get(src)!;
+}
+
+/** Use a reachable copy of a CMS image. Missing legacy files are dropped so pages do not hotlink a dead host. */
+export async function resolveMedia(src: string | null | undefined): Promise<string | null> {
+  if (!src) return null;
+  if (!media.isManagedMedia(src)) return src;
+  const publicUrl = media.currentMediaUrl(src);
+  const fetchUrl = media.fetchMediaUrl(src);
+  if (await mediaOk(fetchUrl)) return publicUrl;
+  if (fetchUrl !== publicUrl && (await mediaOk(publicUrl))) return publicUrl;
+  if (publicUrl !== src && src !== fetchUrl && (await mediaOk(src))) return media.currentMediaUrl(src) || src;
+  return null;
+}
+
+/** Download from the in-network API when that host is reachable; keep the public URL for HTML. */
+async function readableSrc(src: string): Promise<string> {
+  const fetchUrl = media.fetchMediaUrl(src);
+  if (fetchUrl !== src && (await mediaOk(fetchUrl))) return fetchUrl;
+  return src;
+}
 
 async function build(src: string, widths: number[], quality: number): Promise<Responsive> {
+  src = await readableSrc(src);
   if (!natural.has(src)) natural.set(src, inferRemoteSize(src));
   const size = await natural.get(src)!;
   // A width above the original would only be labelled bigger, not made bigger.
@@ -25,25 +75,33 @@ async function build(src: string, widths: number[], quality: number): Promise<Re
   const width = Math.max(...fitting);
   const height = Math.round((width / size.width) * size.height);
   const image = await getImage({ src, width, height, widths: fitting, format: 'webp', quality });
-  return { src: image.src, srcset: image.srcSet.attribute || undefined, width, height };
+  let avifSrcset: string | undefined;
+  try {
+    const avif = await getImage({ src, width, height, widths: fitting, format: 'avif', quality: Math.max(45, quality - 15) });
+    avifSrcset = avif.srcSet.attribute || undefined;
+  } catch {
+    avifSrcset = undefined;
+  }
+  return { src: image.src, srcset: image.srcSet.attribute || undefined, avifSrcset, width, height };
 }
 
 /**
  * Resized WebP copies of a CMS image, made once per build however many pages use it.
  * Vector/animated images and images that can't be fetched keep their original URL.
  */
-export function responsive(src: string | null | undefined, widths: number[], quality = 72): Promise<Responsive | null> {
-  if (!src) return Promise.resolve(null);
-  if (!RASTER.test(src)) return Promise.resolve({ src });
+export async function responsive(src: string | null | undefined, widths: number[], quality = 72): Promise<Responsive | null> {
+  const resolved = await resolveMedia(src);
+  if (!resolved) return null;
+  if (!RASTER.test(resolved)) return { src: resolved };
 
-  const key = `${src}|${widths.join(',')}|${quality}`;
+  const key = `${resolved}|${widths.join(',')}|${quality}`;
   if (!done.has(key)) {
     done.set(
       key,
-      build(src, widths, quality)
+      build(resolved, widths, quality)
         .catch((error) => {
-          console.warn(`Image not optimised (${src}): ${error}`);
-          return { src };
+          console.warn(`Image not optimised (${resolved}): ${error}`);
+          return { src: resolved };
         }),
     );
   }
@@ -55,8 +113,10 @@ export function responsive(src: string | null | undefined, widths: number[], qua
  * Vector images and images that can't be fetched keep their original URL.
  */
 export async function atHeight(src: string | null | undefined, height: number, format: 'webp' | 'png' = 'webp'): Promise<Responsive | null> {
-  if (!src) return null;
-  if (!RASTER.test(src)) return { src, height };
+  const resolved = await resolveMedia(src);
+  if (!resolved) return null;
+  if (!RASTER.test(resolved)) return { src: resolved, height };
+  src = await readableSrc(resolved);
   try {
     if (!natural.has(src)) natural.set(src, inferRemoteSize(src));
     const size = await natural.get(src)!;
@@ -64,8 +124,8 @@ export async function atHeight(src: string | null | undefined, height: number, f
     const image = await getImage({ src, height: stored, width: Math.round((size.width * stored) / size.height), format, quality: 80 });
     return { src: image.src, width: Math.round((size.width * height) / size.height), height };
   } catch (error) {
-    console.warn(`Image not optimised (${src}): ${error}`);
-    return { src, height };
+    console.warn(`Image not optimised (${resolved}): ${error}`);
+    return { src: resolved, height };
   }
 }
 
@@ -74,11 +134,14 @@ export async function atHeight(src: string | null | undefined, height: number, f
  * The height is kept between min and max; vector logos use the middle of that range.
  */
 export async function atArea(src: string | null | undefined, area: number, min: number, max: number): Promise<Responsive | null> {
-  if (!src) return null;
+  const resolved = await resolveMedia(src);
+  if (!resolved) return null;
+  src = resolved;
   if (!RASTER.test(src)) return { src, height: Math.round((min + max) / 2) };
   try {
-    if (!natural.has(src)) natural.set(src, inferRemoteSize(src));
-    const size = await natural.get(src)!;
+    const sized = await readableSrc(src);
+    if (!natural.has(sized)) natural.set(sized, inferRemoteSize(sized));
+    const size = await natural.get(sized)!;
     const height = Math.round(Math.min(max, Math.max(min, Math.sqrt(area / (size.width / size.height)))));
     return atHeight(src, height);
   } catch {
@@ -112,8 +175,10 @@ export async function responsiveHtml(input: string | null | undefined, sizes: st
       if (/\ssrcset=/i.test(tag)) return tag;
       const src = tag.match(/\ssrc="([^"]+)"/i)?.[1];
       if (!src || !src.includes('/storage/')) return tag;
-      const image = await responsive(src.replace(/&amp;/g, '&'), BODY_WIDTHS);
-      if (!image?.srcset) return tag;
+      const original = src.replace(/&amp;/g, '&');
+      const image = await responsive(original, BODY_WIDTHS);
+      if (!image) return '';
+      if (!image.srcset) return tag.replace(/\ssrc="[^"]+"/i, ` src="${currentMediaUrl(original)}"`);
       const declared = Number(tag.match(/\swidth="(\d+)"/i)?.[1]) || 0;
       const sized = declared || /\sheight="/i.test(tag);
       // Without a width, srcset alone would stretch a small original to the column width.

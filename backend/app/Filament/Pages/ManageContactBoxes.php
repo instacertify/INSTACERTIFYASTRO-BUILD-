@@ -41,7 +41,7 @@ class ManageContactBoxes extends Page
 
     protected static ?string $slug = 'contact-boxes';
 
-    protected static ?int $navigationSort = -7;
+    protected static ?int $navigationSort = -6;
 
     /** @var array<string, mixed> */
     public ?array $data = [];
@@ -79,13 +79,17 @@ class ManageContactBoxes extends Page
                         TextInput::make('privacyNote')->label('Note under the button (optional)')->placeholder('e.g. No spam, ever.')->maxLength(160)->columnSpanFull()
                             ->helperText('Leave empty to show nothing. Data handling is explained in the Privacy Policy linked from the consent tick box.'),
                     ]),
-                    Section::make('Fields')->compact()->collapsed()->schema([
+                    Section::make('Fields')->compact()->schema([
                         Grid::make(2)->statePath('leadForm')->schema([
-                            TextInput::make('nameLabel')->label('Name label')->placeholder('Name')->maxLength(40),
-                            TextInput::make('phoneLabel')->label('Phone label')->placeholder('Phone / WhatsApp')->maxLength(40),
-                            TextInput::make('emailLabel')->label('Email label')->placeholder('Email')->maxLength(40),
-                            TextInput::make('productLabel')->label('Product label')->placeholder('Product or requirement')->maxLength(40),
-                            TextInput::make('productPlaceholder')->label('Example in the product field')->placeholder('e.g. Bluetooth speaker, BIS + WPC')->maxLength(80)->columnSpanFull(),
+                            TextInput::make('nameLabel')->label('Name heading')->placeholder('Name')->maxLength(40),
+                            TextInput::make('phoneLabel')->label('Phone heading')->placeholder('Phone / WhatsApp')->maxLength(40),
+                            TextInput::make('emailLabel')->label('Email heading')->placeholder('Email')->maxLength(40),
+                            TextInput::make('productLabel')->label('Requirement heading')->placeholder('Product or requirement')->maxLength(40),
+                            TextInput::make('productPlaceholder')->label('Hint in the requirement field')->placeholder('Describe your requirement.')->maxLength(80)->columnSpanFull()
+                                ->helperText('Shown in grey inside the requirement field on every enquiry form, unless a landing page sets its own hint.'),
+                        ]),
+                        Grid::make(1)->statePath('contactBoxes.form')->schema([
+                            self::text('form', 'optional', 'Word beside an optional field', 20),
                         ]),
                         Grid::make(3)->statePath('contactBoxes.form')->schema([
                             self::text('form', 'namePlaceholder', 'Example in the name field', 60),
@@ -109,28 +113,49 @@ class ManageContactBoxes extends Page
                 ]),
 
                 Tab::make('Contact page')->icon('heroicon-o-envelope')->schema([
-                    Text::make('The /contact page: the text beside the two-step form, the form itself, the contact tiles under it and the offices.'),
+                    Text::make(new HtmlString('The /contact page: the text beside the two-step form, the form itself, the contact tiles, the offices and the international band. The same wording, filled in with what the page shows now, is also under <a href="'.e(ManageContactPage::getUrl()).'" class="font-semibold text-primary-600 hover:underline">Website → Contact Us page</a>.')),
                     Section::make('Beside the form')->compact()->statePath('contactBoxes.contactPage')->schema([
+                        self::text('contactPage', 'kicker', 'Small heading above the page title', 40),
                         self::text('contactPage', 'heading', 'Page heading', 90),
                         self::area('contactPage', 'intro', 'Introduction', 400),
                         self::list('points', 'Ticked points', 'Add point', 6),
+                        self::text('contactPage', 'note', 'Line under the points', 120)
+                            ->helperText('Leave empty to use the site-wide response promise from Site settings → Contact.'),
+                        self::text('contactPage', 'breadcrumb', 'Breadcrumb', 30),
                     ]),
-                    Section::make('Form')->compact()->collapsed()->schema([
+                    Section::make('Form')->compact()->schema([
+                        Grid::make(2)->statePath('contactBoxes.contactPage')->schema([
+                            self::text('contactPage', 'formKicker', 'Small heading above the form', 40),
+                            self::text('contactPage', 'formHeading', 'Form heading', 90),
+                        ]),
                         Grid::make(2)->statePath('leadForm')->schema([
-                            TextInput::make('contactTitle')->label('Heading')->placeholder('Same as the Enquiry form tab')->maxLength(70),
+                            TextInput::make('contactTitle')->label('Heading inside the form')->placeholder('Same as the Enquiry form tab')->maxLength(70),
                             TextInput::make('contactButton')->label('Send button')->placeholder('Get my free quote')->maxLength(40),
                             TextInput::make('contactSubtitle')->label('Line under the heading')->placeholder('Takes under a minute. Two quick steps.')->maxLength(160)->columnSpanFull(),
                         ]),
                         Grid::make(2)->statePath('contactBoxes.contactPage')->schema([
                             self::text('contactPage', 'stepOne', 'Step 1 name', 40),
                             self::text('contactPage', 'stepTwo', 'Step 2 name', 40),
-                            self::text('contactPage', 'requirementLabel', '"What do you need?" label', 60),
+                            self::text('contactPage', 'requirementLabel', '"What do you need?" heading', 60),
+                            self::text('contactPage', 'selectOne', 'Empty choice in a list', 40),
+                            self::text('contactPage', 'requirementTesting', 'Choice: testing', 40),
+                            self::text('contactPage', 'requirementCertification', 'Choice: certification', 40),
+                            self::text('contactPage', 'requirementInspection', 'Choice: inspection', 40),
+                            self::text('contactPage', 'requirementOther', 'Choice: other requirement', 40),
                             self::text('contactPage', 'continue', 'Continue button', 40),
-                            self::text('contactPage', 'manufacturerLabel', '"You are a" label', 40),
-                            self::text('contactPage', 'timelineLabel', 'Timeline label', 40),
+                            self::text('contactPage', 'manufacturerLabel', '"You are a" heading', 40),
+                            self::text('contactPage', 'manufacturerIndian', 'Choice: Indian manufacturer', 40),
+                            self::text('contactPage', 'manufacturerForeign', 'Choice: foreign manufacturer', 40),
+                            self::text('contactPage', 'manufacturerImporter', 'Choice: importer or brand owner', 40),
+                            self::text('contactPage', 'manufacturerOther', 'Choice: other business', 40),
+                            self::text('contactPage', 'timelineLabel', 'Timeline heading', 40),
+                            self::text('contactPage', 'timelineUrgent', 'Choice: urgent', 40),
+                            self::text('contactPage', 'timelineShort', 'Choice: 1–3 months', 40),
+                            self::text('contactPage', 'timelineMedium', 'Choice: 3–6 months', 40),
+                            self::text('contactPage', 'timelineExploring', 'Choice: just exploring', 40),
                             self::text('contactPage', 'companyLabel', 'Company label', 40),
                             self::text('contactPage', 'back', 'Back button', 30),
-                            self::text('contactPage', 'messageLabel', 'Message label', 60),
+                            self::text('contactPage', 'messageLabel', 'Message heading', 60),
                             self::text('contactPage', 'messagePlaceholder', 'Example in the message field', 80),
                             self::consent('contactPage')->columnSpanFull(),
                             self::text('contactPage', 'marketing', 'Newsletter tick box', 160)->columnSpanFull(),
@@ -144,10 +169,29 @@ class ManageContactBoxes extends Page
                         self::text('contactPage', 'whatsappText', 'WhatsApp tile text', 60),
                         self::text('contactPage', 'hoursLabel', 'Office hours tile', 40),
                     ]),
-                    Section::make('Offices')->compact()->collapsed()->statePath('contactBoxes.contactPage')->schema([
-                        self::text('contactPage', 'officesHeading', 'Heading', 60),
+                    Section::make('Offices')->compact()->collapsed()->columns(2)->statePath('contactBoxes.contactPage')->schema([
+                        self::text('contactPage', 'officesKicker', 'Small heading above the offices', 40),
+                        self::text('contactPage', 'officesHeading', 'Heading', 90),
                         self::area('contactPage', 'officesIntro', 'Introduction', 300)
-                            ->helperText('{offices} is replaced with the office names, e.g. "Noida, Mumbai and Chennai".'),
+                            ->helperText('{offices} is replaced with the office names, e.g. "Noida, Mumbai and Chennai".')
+                            ->columnSpanFull(),
+                        self::text('contactPage', 'otherOffices', 'Leftover office group', 40),
+                        self::text('contactPage', 'mainOffice', 'Main office badge', 40),
+                        self::text('contactPage', 'headquarters', 'Headquarters badge', 40),
+                        self::text('contactPage', 'officeFallback', 'Office badge when no type is set', 40),
+                        self::text('contactPage', 'callMeta', 'Call label', 30),
+                        self::text('contactPage', 'officeEmail', 'Office email label', 30),
+                        self::text('contactPage', 'generalEmail', 'General email label', 40),
+                        self::text('contactPage', 'businessHours', 'Business hours label', 40),
+                        self::text('contactPage', 'hoursFallback', 'When hours are missing', 40),
+                        self::text('contactPage', 'directions', 'Directions button', 40),
+                        self::text('contactPage', 'callOffice', 'Call this office button', 40),
+                    ]),
+                    Section::make('International clients')->compact()->collapsed()->statePath('contactBoxes.contactPage')->schema([
+                        self::text('contactPage', 'internationalKicker', 'Small heading', 40),
+                        self::text('contactPage', 'internationalHeading', 'Heading', 90),
+                        self::area('contactPage', 'internationalText', 'Text', 300),
+                        self::text('contactPage', 'internationalButton', 'Button', 40),
                     ]),
                     Section::make('Search engines')->compact()->collapsed()->statePath('contactBoxes.contactPage')->schema([
                         self::text('contactPage', 'seoTitle', 'Page title', 70),
@@ -251,7 +295,7 @@ class ManageContactBoxes extends Page
                 ->footer([
                     Actions::make([
                         Action::make('save')->label('Save contact boxes')->submit('save')->keyBindings(['mod+s']),
-                    ]),
+                    ])->sticky(),
                 ]),
         ]);
     }

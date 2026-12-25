@@ -7,8 +7,9 @@ import Faq from './Faq.astro';
 import PostCard from './PostCard.astro';
 import LeadForm from './LeadForm.astro';
 import CtaBand from './CtaBand.astro';
-import { formatDate, getPageCopy, getPosts, getSite, postTypes } from '../lib/content';
+import { fillCopy, formatDate, getPageCopy, getPosts, getSite, postTypes } from '../lib/content';
 import { breadcrumbSchema } from '../lib/breadcrumbs';
+import { reviewerPerson } from '../lib/schema';
 import { createAutolinker } from '../lib/autolink';
 import { fixHeadings } from '../lib/outline';
 import { DEFAULT_SHARE_IMAGE, responsive, responsiveHtml } from '../lib/images';
@@ -21,13 +22,14 @@ interface Props {
 const { post } = Astro.props;
 const [all, site, copy] = await Promise.all([getPosts(post.type), getSite(), getPageCopy()]);
 const meta = postTypes(copy)[post.type];
+const words = copy.article;
 const seo = post.seo ?? {};
 const path = post.url.replace(/^\//, '');
 const trail = [{ label: 'Resources', href: '/resources' }, { label: meta.plural, href: `/${meta.listPath}` }, { label: post.title }];
 
 const sameCategory = all.filter((p) => p.slug !== post.slug && post.category && p.category?.slug === post.category.slug);
 const related = [...sameCategory, ...all.filter((p) => p.slug !== post.slug && !sameCategory.includes(p))].slice(0, 3);
-const content = await responsiveHtml(fixHeadings(createAutolinker(site, post.url)(post.content)), '(min-width: 1024px) 760px, 100vw');
+const content = await responsiveHtml(fixHeadings(createAutolinker(site, post.url)(post.content)), '(min-width: 1024px) min(100vw - 4rem, 90rem), 100vw');
 const [hero, authorPhoto] = await Promise.all([responsive(post.image, [480, 760, 1140], 66), responsive(post.author?.photo, [64, 128])]);
 const updated = post.updatedAt && post.publishedAt && post.updatedAt.slice(0, 10) > post.publishedAt.slice(0, 10) ? post.updatedAt : null;
 
@@ -68,6 +70,7 @@ const jsonLd: Record<string, unknown>[] = [
     wordCount,
     inLanguage: 'en-IN',
     isAccessibleForFree: true,
+    ...(reviewerPerson(seo) ? { reviewedBy: reviewerPerson(seo) } : {}),
   },
 ];
 if (post.faqs?.length) {
@@ -100,7 +103,7 @@ if (post.faqs?.length) {
 >
   <article>
     <header class="border-b border-slate-200 page-hero">
-      <div class="container-page py-8 sm:py-12"><div class="max-w-4xl">
+      <div class="container-page py-8 sm:py-12">
         <Breadcrumbs items={trail} />
         {post.category && <p class="eyebrow mt-6">{post.category.name}</p>}
         <h1 class="mt-2 page-title">{post.title}</h1>
@@ -109,44 +112,80 @@ if (post.faqs?.length) {
             {authorPhoto
               ? <img src={authorPhoto.src} srcset={authorPhoto.srcset} sizes="32px" alt="" width="32" height="32" class="size-8 rounded-full object-cover" />
               : <span class="flex size-8 items-center justify-center rounded-full bg-brand-100 text-brand-700"><Icon name="user" class="size-4" /></span>}
-            <span><span class="font-normal text-slate-500">By </span>{post.author?.name ?? editorial.name}</span>
+            <span><span class="font-normal text-slate-500">{words.by} </span>{post.author?.name ?? editorial.name}</span>
           </a>
-          {post.publishedAt && <span class="flex items-center gap-1.5"><Icon name="calendar" class="size-4" />Published <time datetime={post.publishedAt}>{formatDate(post.publishedAt)}</time></span>}
-          {updated && <span>Updated <time datetime={updated}>{formatDate(updated)}</time></span>}
-          {post.readingTime && <span class="flex items-center gap-1.5"><Icon name="clock" class="size-4" />{post.readingTime} min read</span>}
+          {post.publishedAt && <span class="flex items-center gap-1.5"><Icon name="calendar" class="size-4" />{words.published} <time datetime={post.publishedAt}>{formatDate(post.publishedAt)}</time></span>}
+          {updated && <span>{words.updated} <time datetime={updated}>{formatDate(updated)}</time></span>}
+          {post.readingTime && <span class="flex items-center gap-1.5"><Icon name="clock" class="size-4" />{fillCopy(words.minRead, { count: post.readingTime })}</span>}
           {post.industry && (
             <a href={`/${meta.listPath}/category/${post.industry.slug}`} class="tap flex items-center gap-1.5 hover:text-brand-700 hover:underline">
-              <Icon name="layers" class="size-4" />More on {post.industry.name}
+              <Icon name="layers" class="size-4" />{fillCopy(words.moreOn, { name: post.industry.name })}
             </a>
           )}
         </div>
-        {seo.reviewer && (
-          <p class="mt-3 flex items-center gap-1.5 text-sm text-emerald-700"><Icon name="check-circle" class="size-4" />Reviewed by {seo.reviewer}{seo.reviewerCredentials && `, ${seo.reviewerCredentials}`}{seo.reviewedAt && ` on ${formatDate(seo.reviewedAt)}`}</p>
+          {seo.reviewer && (
+          <p class="mt-3 flex items-center gap-1.5 text-sm text-emerald-700"><Icon name="check-circle" class="size-4" />{words.reviewedBy} {seo.reviewerUrl ? <a href={seo.reviewerUrl.replace(/^https?:\/\/[^/]+/, '')} class="font-medium hover:underline">{seo.reviewer}</a> : seo.reviewer}{seo.reviewerCredentials && `, ${seo.reviewerCredentials}`}{seo.reviewedAt && ` ${copy.chrome.reviewedOn} ${formatDate(seo.reviewedAt)}`}</p>
         )}
-      </div></div>
+        {post.type === 'update' && (post.notificationNumber || post.governmentSource || post.effectiveDate || post.affectedProducts?.length) && (
+          <dl class="mt-6 grid gap-3 rounded-xl border border-slate-200 bg-white p-4 text-sm sm:grid-cols-2">
+            {post.notificationNumber && <div><dt class="font-semibold text-slate-500">{words.notification}</dt><dd class="mt-0.5 text-slate-900">{post.notificationNumber}</dd></div>}
+            {post.effectiveDate && <div><dt class="font-semibold text-slate-500">{words.effectiveDate}</dt><dd class="mt-0.5 text-slate-900"><time datetime={post.effectiveDate}>{formatDate(post.effectiveDate)}</time></dd></div>}
+            {post.governmentSource && <div class="sm:col-span-2"><dt class="font-semibold text-slate-500">{words.governmentSource}</dt><dd class="mt-0.5"><a href={post.governmentSource} class="text-brand-700 hover:underline" rel="noopener noreferrer">{post.governmentSource}</a></dd></div>}
+            {!!post.affectedProducts?.length && <div class="sm:col-span-2"><dt class="font-semibold text-slate-500">{words.affectedProducts}</dt><dd class="mt-0.5 text-slate-900">{post.affectedProducts.join(', ')}</dd></div>}
+          </dl>
+        )}
+      </div>
     </header>
 
-    <div class="container-page grid gap-10 py-10 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-14 lg:py-14">
-      <div class="min-w-0">
+    <div class="article-flow container-page flex flex-col py-10 lg:flow-root lg:py-14">
+      <aside class="order-2 mt-10 lg:float-right lg:mt-0 lg:mb-8 lg:ml-14 lg:w-80">
+        <LeadForm id={`post-${post.slug}`} />
+      </aside>
+      <div class="order-1 contents">
         {hero && (
-          <img src={hero.src} srcset={hero.srcset} alt={post.imageAlt} width={imageWidth ?? 1200} height={imageHeight ?? 675} sizes="(min-width: 1024px) 760px, 100vw" loading="eager" fetchpriority="high" decoding="async" class="mb-8 h-auto w-full rounded-2xl bg-slate-100" />
+          <div class="article-block mb-8">
+            <img src={hero.src} srcset={hero.srcset} alt={post.imageAlt} width={imageWidth ?? 1200} height={imageHeight ?? 675} sizes="(min-width: 1024px) min(100vw - 28rem, 70rem), 100vw" loading="eager" fetchpriority="high" decoding="async" class="h-auto w-full rounded-2xl bg-slate-100" />
+          </div>
         )}
-        <div class="prose-body max-w-3xl text-slate-700" set:html={content} />
+        <div class="prose-body text-slate-700" set:html={content} />
+
+        {post.technicalExplanation && (
+          <section class="article-block mt-10" aria-labelledby="technical-h">
+            <h2 id="technical-h" class="page-h2 section-title">{words.technical}</h2>
+            <p class="mt-3 whitespace-pre-line text-slate-700">{post.technicalExplanation}</p>
+          </section>
+        )}
+
+        {!!post.relatedServices?.length && (
+          <section class="article-block mt-10" aria-labelledby="related-services-h">
+            <h2 id="related-services-h" class="page-h2 section-title">{words.relatedServices}</h2>
+            <ul class="mt-4 divide-y divide-slate-200 border-y border-slate-200">
+              {post.relatedServices.map((service) => (
+                <li>
+                  <a href={service.url} class="flex min-h-11 items-center justify-between gap-3 py-3 font-semibold text-brand-700 hover:underline">
+                    {service.title}
+                    <Icon name="arrow-right" class="size-4 shrink-0" />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         {!!post.faqs?.length && (
-          <section aria-labelledby="faq-h" class="mt-12 max-w-3xl">
-            <h2 id="faq-h" class="page-h2 section-title">Frequently asked questions</h2>
+          <section aria-labelledby="faq-h" class="article-block mt-12">
+            <h2 id="faq-h" class="page-h2 section-title">{words.faqs}</h2>
             <div class="mt-5"><Faq items={post.faqs} /></div>
           </section>
         )}
 
         {post.author && (
-          <aside class="mt-12 flex max-w-3xl gap-4 rounded-2xl border border-slate-200 bg-slate-50 p-5 sm:p-6" aria-label="About the author">
+          <aside class="article-block mt-12 flex gap-4 rounded-2xl border border-slate-200 bg-slate-50 p-5 sm:p-6" aria-label="About the author">
             {authorPhoto
               ? <img src={authorPhoto.src} srcset={authorPhoto.srcset} sizes="64px" alt="" width="64" height="64" loading="lazy" class="size-16 shrink-0 rounded-full object-cover" />
               : <span class="flex size-16 shrink-0 items-center justify-center rounded-full bg-brand-100 text-brand-700"><Icon name="user" class="size-7" /></span>}
             <div>
-              <p class="text-xs font-semibold tracking-wide text-slate-500 uppercase">Written by</p>
+              <p class="text-xs font-semibold tracking-wide text-slate-500 uppercase">{words.writtenBy}</p>
               <a href={post.author.url} class="tap mt-0.5 block text-lg font-semibold text-slate-900 hover:text-brand-700">{post.author.name}</a>
               {post.author.role && <p class="text-sm text-slate-600">{post.author.role}{post.author.company && `, ${post.author.company}`}</p>}
               {post.author.shortBio && <p class="mt-2 text-sm leading-relaxed text-slate-600">{post.author.shortBio}</p>}
@@ -154,17 +193,13 @@ if (post.faqs?.length) {
           </aside>
         )}
       </div>
-
-      <aside class="lg:self-start tall:sticky tall:top-24">
-        <LeadForm id={`post-${post.slug}`} />
-      </aside>
     </div>
   </article>
 
   {related.length > 0 && (
     <section class="section-tight border-t border-slate-200 surface-tint">
       <div class="container-page">
-        <h2 class="page-h2 section-title">Keep reading</h2>
+        <h2 class="page-h2 section-title">{words.keepReading}</h2>
         <div class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {related.map((p) => <PostCard post={p} />)}
         </div>

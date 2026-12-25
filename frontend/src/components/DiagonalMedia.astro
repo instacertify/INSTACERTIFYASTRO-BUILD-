@@ -1,0 +1,34 @@
+---
+interface Props {
+  /** hero: right-slanted photo. expertise: left-slanted photo. band: full-width rectangular. industry: mild angle. */
+  variant?: 'hero' | 'expertise' | 'band' | 'industry';
+  overlay?: 'teal' | 'blue' | 'none';
+  strip?: 'teal' | 'ocean' | 'orange' | 'none';
+  opacity?: number;
+  class?: string;
+}
+
+const {
+  variant = 'hero',
+  overlay = variant === 'band' ? 'blue' : 'teal',
+  strip = variant === 'band' ? 'none' : 'teal',
+  opacity,
+  class: className,
+} = Astro.props;
+
+const stripColor = strip === 'ocean' ? 'var(--ocean)' : strip === 'orange' ? 'var(--orange)' : 'var(--teal)';
+const style = [
+  strip !== 'none' ? `--diag-strip:${stripColor}` : '',
+  opacity != null ? `--diag-strip-opacity:${opacity}` : '',
+].filter(Boolean).join(';');
+---
+
+<figure
+  class:list={['diag-media', `diag-${variant}`, overlay !== 'none' && `diag-overlay-${overlay}`, strip !== 'none' && 'diag-has-strip', className]}
+  style={style || undefined}
+>
+  <div class="diag-media-frame">
+    <slot />
+  </div>
+  {strip !== 'none' && <span class="diag-strip" aria-hidden="true"></span>}
+</figure>

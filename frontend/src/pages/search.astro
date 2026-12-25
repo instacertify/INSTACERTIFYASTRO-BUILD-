@@ -46,6 +46,7 @@ const copy = await getPageCopy();
 
   const params = new URLSearchParams(location.search);
   input.value = params.get('q') ?? '';
+  input.dispatchEvent(new Event('input', { bubbles: true }));
   let filter = (params.get('type') ?? '') as SearchGroup | '';
   let run = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -59,7 +60,7 @@ const copy = await getPageCopy();
 
   const item = (e: SearchEntry, query: string) =>
     el('li', '', (() => {
-      const a = el('a', 'block rounded-lg px-3 py-3 hover:bg-slate-50 sm:px-4', el('span', 'block leading-snug font-semibold text-brand-700', highlight(e.t, query)), ...(e.d ? [el('span', 'mt-1 block text-sm text-slate-600', e.d)] : []));
+      const a = el('a', 'block rounded-lg px-3 py-3 hover:bg-slate-50 sm:px-4', el('span', 'block leading-snug font-semibold text-brand-700', highlight(e.t, query)));
       a.href = e.u;
       return a;
     })());

@@ -12,6 +12,8 @@ class ImageUpload
 {
     public const TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/svg+xml', 'image/avif'];
 
+    public const HERO_TYPES = [...self::TYPES, 'video/mp4', 'video/webm'];
+
     public static function make(string $name = 'image', string $directory = 'uploads', int $maxWidth = 1600): FileUpload
     {
         return FileUpload::make($name)
@@ -23,6 +25,19 @@ class ImageUpload
             ->visibility('public')
             ->maxSize(8 * 1024)
             ->helperText('PNG, JPG, WebP, GIF, AVIF or SVG, up to 8 MB. Photos are converted to WebP and resized automatically.')
+            ->saveUploadedFileUsing(fn (TemporaryUploadedFile $file) => self::store($file, $directory, $maxWidth));
+    }
+
+    /** Homepage hero: still photos, animated GIF, or a short MP4/WebM clip. */
+    public static function media(string $name = 'image', string $directory = 'hero', int $maxWidth = 2400): FileUpload
+    {
+        return FileUpload::make($name)
+            ->acceptedFileTypes(self::HERO_TYPES)
+            ->disk(config('instacertify.media_disk'))
+            ->directory($directory)
+            ->visibility('public')
+            ->maxSize(16 * 1024)
+            ->helperText('PNG, JPG, WebP, GIF, AVIF, SVG, MP4 or WebM, up to 16 MB. Still photos become WebP. Animated GIF, animated WebP and short videos stay as uploaded.')
             ->saveUploadedFileUsing(fn (TemporaryUploadedFile $file) => self::store($file, $directory, $maxWidth));
     }
 

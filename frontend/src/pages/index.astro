@@ -7,16 +7,19 @@ import LeadForm from '../components/LeadForm.astro';
 import Testimonials from '../components/Testimonials.astro';
 import Faq from '../components/Faq.astro';
 import CtaBand from '../components/CtaBand.astro';
+import DiagonalMedia from '../components/DiagonalMedia.astro';
 import RichCopy from '../components/RichCopy.astro';
 import LogoMarquee from '../components/LogoMarquee.astro';
 import HeroGlobe, { type GlobeMarket } from '../components/HeroGlobe.astro';
 import SiteSearch from '../components/SiteSearch.astro';
-import { POST_TYPES, eventPlace, formatDate, getEvents, getHome, getIndustries, getLatestPosts, getPageCopy, getServices, getSite, getTestimonials, kinds, postTypes, regions, serviceIcon } from '../lib/content';
-import { responsive } from '../lib/images';
+import { POST_TYPES, currentEvents, currentLatestPosts, eventPlace, formatDate, getContactBoxes, getHome, getIndustries, getPageCopy, getServices, getSite, getTestimonials, kinds, postFeaturedImage, postTypes, regions, serviceIcon } from '../lib/content';
+import { mediaKind, resolveMedia, responsive } from '../lib/images';
 import { safeHref } from '../lib/safeHref';
 import { stepIcon } from '../lib/stepIcons';
 import { boxClass, iconAlign, rowClass, selfClass, stackClass, textClass } from '../lib/iconAlign';
 import type { EventItem, Post, PostType, Service } from '../lib/types';
+import '../styles/home-ref.css';
+import worldDots from '../assets/world-dots.svg';
 
 import crs from '../assets/marks/crs.png';
 import isi from '../assets/marks/isi.png';
@@ -31,29 +34,78 @@ import imei from '../assets/marks/imei.webp';
 import schemeX from '../assets/marks/scheme-x.webp';
 import electronica from '../assets/events/electronica-2026.webp';
 import audit from '../assets/audits/thailand-washing-machine.jpeg';
+import heroPort from '../assets/home/expertise-port.jpg';
+import expertiseElectronics from '../assets/home/hero-electronics.jpg';
+import industryElectronics from '../assets/home/hero-electronics.jpg';
 
 const industryImages = import.meta.glob<{ default: ImageMetadata }>('../assets/industries/*.webp', { eager: true });
 
-const [site, home, services, industries, testimonials, copy] = await Promise.all([getSite(), getHome(), getServices(), getIndustries(), getTestimonials(), getPageCopy()]);
+const [site, home, services, industries, testimonials, copy, contactBoxes] = await Promise.all([getSite(), getHome(), getServices(), getIndustries(), getTestimonials(), getPageCopy(), getContactBoxes()]);
 const regionMeta = regions(copy);
 const kindMeta = kinds(copy);
 const typeMeta = postTypes(copy);
 
 const { hero, stats, marks: marksSection, popular, explore, whatWeDo, process, whyUs, promos, faq } = home;
+const copyWords = home.copy ?? {};
+const copySaved = home.copySaved === true;
+const word = (value: string | null | undefined, fallback: string) => value?.trim() || fallback;
+const heroKicker = copySaved ? word(copyWords.heroKicker, 'TIC, regulatory consultancy & quality solutions') : word(hero.badge, 'Making Certification Simple');
+const heroTitle = copySaved ? word(copyWords.heroTitle, 'Taking products further.') : word(hero.title, 'Be tested. Be certified.');
+const heroTitleLine2 = copySaved ? word(copyWords.heroTitleLine2, 'Across borders.') : (hero.highlight?.trim() || '');
+const heroIntro = copySaved ? word(copyWords.heroIntro, 'We bring together testing, inspection, certification and regulatory support through partner laboratories and certification bodies, so products can reach the market with confidence.') : word(hero.intro, 'Tell us your product and where you want to sell it. We handle the testing, the paperwork and the regulator for BIS, WPC, TEC, BEE, CE and 120+ more approvals.');
+const heroPrimaryLabel = copySaved ? word(copyWords.heroPrimaryLabel, 'Explore Our Services') : word(hero.buttonLabel, 'Get a free assessment');
+const heroPrimaryLink = copySaved ? (safeHref(copyWords.heroPrimaryLink) || '/services') : (safeHref(hero.buttonLink) || '/contact');
+const heroSecondaryLabel = word(copyWords.heroSecondaryLabel, 'Talk to an Expert');
+const heroSecondaryLink = safeHref(copyWords.heroSecondaryLink) || '/contact';
+const ctaHeading = copySaved ? word(copyWords.ctaHeading, 'Your next market starts with confidence.') : word(contactBoxes.cta.heading, 'Not sure which certification you need?');
+const ctaText = copySaved ? word(copyWords.ctaText, "Let's simplify your compliance journey.") : word(contactBoxes.cta.text, 'Send us the product name and the countries you sell in. A specialist replies with the standards that apply, the documents to prepare, the lab cost and the timeline. The assessment is free.');
+const ctaButton = copySaved ? word(copyWords.ctaButton, 'Talk to Our Experts') : word(contactBoxes.cta.button, 'Get a free assessment');
+const ctaLink = copySaved ? (safeHref(copyWords.ctaLink) || '/contact') : '/contact';
+const fill = (template: string, values: Record<string, string>) => Object.entries(values).reduce((text, [key, value]) => text.replaceAll(`{${key}}`, value), template);
 
-let heroImage: Awaited<ReturnType<typeof getImage>> | null = null;
-if (hero.image) {
-  try {
-    const { width, height } = await inferRemoteSize(hero.image);
-    const widths = [640, 960, 1280, 1920, 2400].filter((w) => w < width).concat(Math.min(width, 2400));
-    heroImage = await getImage({ src: hero.image, width: Math.min(width, 2400), height: Math.round((Math.min(width, 2400) / width) * height), widths, format: 'webp', quality: 70 });
-  } catch (error) {
-    console.warn(`Hero image skipped (${hero.image}): ${error}`);
+type HeroSlide = {
+  src: string;
+  kind: 'video' | 'animated' | 'image';
+  alt: string;
+  image: Awaited<ReturnType<typeof getImage>> | null;
+};
+
+async function heroSlide(src: string | null | undefined, alt: string, animated = false): Promise<HeroSlide | null> {
+  const resolved = src ? await resolveMedia(src) : null;
+  const kind = mediaKind(resolved, animated);
+  if (!resolved || !kind) return null;
+  let image: Awaited<ReturnType<typeof getImage>> | null = null;
+  if (kind === 'image') {
+    try {
+      const { width, height } = await inferRemoteSize(resolved);
+      const widths = [640, 960, 1280, 1920, 2400].filter((w) => w < width).concat(Math.min(width, 2400));
+      image = await getImage({ src: resolved, width: Math.min(width, 2400), height: Math.round((Math.min(width, 2400) / width) * height), widths, format: 'webp', quality: 70 });
+    } catch (error) {
+      console.warn(`Hero image skipped (${resolved}): ${error}`);
+    }
   }
+  return { src: kind === 'image' ? image?.src ?? resolved : resolved, kind, alt, image };
 }
-const dark = !!heroImage && hero.overlay === 'dark';
+
+const uploadedSlides = (hero.slides ?? []).filter((slide) => slide.image);
+const heroAlt = hero.imageAlt ?? 'Container ship and port cranes moving products to international markets';
+const heroSlides = (await Promise.all(
+  uploadedSlides.length
+    ? uploadedSlides.map((slide) => heroSlide(slide.image, slide.imageAlt?.trim() || heroAlt, slide.animated === true))
+    : [heroSlide(hero.image, heroAlt, hero.imageAnimated === true)],
+)).filter((slide): slide is HeroSlide => !!slide);
+const heroImage = heroSlides[0]?.image ?? null;
+const heroMediaSrc = heroSlides[0]?.src ?? null;
+const heroSlideSeconds = Math.min(15, Math.max(3, Number(hero.slideSeconds) || 5));
+const dark = !!(heroImage || heroMediaSrc) && hero.overlay === 'dark';
 const heroForm = hero.showForm === true;
+const showHeroSecondary = copyWords.heroSecondaryVisible !== false;
+const showHeroImage = copyWords.heroImageVisible !== false;
+const bundledHero = showHeroImage && !heroMediaSrc
+  ? await getImage({ src: heroPort, width: 1600, widths: [640, 960, 1280, 1600], sizes: '(min-width: 768px) 58vw, 100vw', format: 'webp', quality: 70 })
+  : null;
 // Markets on the hero globe; each shows only while its certification service is on the site.
+const marketWords = new Map((copyWords.markets ?? []).map((market) => [market.path, market]));
 const globeSpots: (GlobeMarket & { path: string })[] = [
   { path: 'certification/india/bis-crs-mark-certification', mark: 'BIS', country: 'India', lat: 22, lng: 79, home: true, side: 'bottom' },
   { path: 'certification/emea/ce-certification', mark: 'CE', country: 'European Union', lat: 49, lng: 10, side: 'right' },
@@ -66,7 +118,7 @@ const globeSpots: (GlobeMarket & { path: string })[] = [
   { path: 'certification/americas/fcc-certification', mark: 'FCC', country: 'United States', lat: 39, lng: -98 },
   { path: 'certification/americas/nom-certificate', mark: 'NOM', country: 'Mexico', lat: 23, lng: -102, side: 'bottom' },
   { path: 'certification/americas/anatel', mark: 'Anatel', country: 'Brazil', lat: -10, lng: -52, side: 'bottom' },
-];
+].map((spot) => ({ ...spot, mark: word(marketWords.get(spot.path)?.mark, spot.mark), country: word(marketWords.get(spot.path)?.country, spot.country) }));
 const servicePaths = new Set(services.map((s) => s.path));
 const globeMarkets = globeSpots.filter((m) => servicePaths.has(m.path));
 // Testing keywords that orbit the globe; each shows only while the testing page behind it is on the site.
@@ -101,19 +153,23 @@ const titleLines = hero.title.split(/(?<=[.!?])\s+/).filter(Boolean);
 const quoteLink = heroForm ? { href: '#quote' } : { href: '/contact', 'data-open-lead': '' };
 const objectPosition = { center: 'object-center', top: 'object-top', bottom: 'object-bottom', left: 'object-left', right: 'object-right' }[hero.position ?? 'center'];
 
-const marks = [
-  { src: crs, label: 'BIS CRS', href: '/certification/india/bis-crs-mark-certification' },
-  { src: isi, label: 'BIS ISI', href: '/certification/india/bis-isi-mark-domestic-manufacturers' },
-  { src: fmcs, label: 'BIS FMCS', href: '/certification/india/bis-isi-mark-fmcs' },
-  { src: wpc, label: 'WPC ETA', href: '/certification/india/wpc-eta-approval' },
-  { src: tec, label: 'TEC', href: '/certification/india/tec-approval' },
-  { src: bee, label: 'BEE', href: '/certification/india/bee-certification-services' },
-  { src: cdsco, label: 'CDSCO', href: '/certification/india/cdsco-medical-device' },
-  { src: peso, label: 'PESO', href: '/certification/india/peso-certification' },
-  { src: stqc, label: 'STQC', href: '/certification/india/stqc-certification' },
-  { src: imei, label: 'IMEI', href: '/certification/india/imei-icdr-registration' },
-  { src: schemeX, label: 'Scheme X', href: '/certification/india/scheme-x' },
-];
+const markImages = { crs, isi, fmcs, wpc, tec, bee, cdsco, peso, stqc, imei, schemeX };
+const marks = (marksSection.items?.length ? marksSection.items : [
+  { id: 'crs', label: 'BIS CRS', href: '/certification/india/bis-crs-mark-certification' },
+  { id: 'isi', label: 'BIS ISI', href: '/certification/india/bis-isi-mark-domestic-manufacturers' },
+  { id: 'fmcs', label: 'BIS FMCS', href: '/certification/india/bis-isi-mark-fmcs' },
+  { id: 'wpc', label: 'WPC ETA', href: '/certification/india/wpc-eta-approval' },
+  { id: 'tec', label: 'TEC', href: '/certification/india/tec-approval' },
+  { id: 'bee', label: 'BEE', href: '/certification/india/bee-certification-services' },
+  { id: 'cdsco', label: 'CDSCO', href: '/certification/india/cdsco-medical-device' },
+  { id: 'peso', label: 'PESO', href: '/certification/india/peso-certification' },
+  { id: 'stqc', label: 'STQC', href: '/certification/india/stqc-certification' },
+  { id: 'imei', label: 'IMEI', href: '/certification/india/imei-icdr-registration' },
+  { id: 'schemeX', label: 'Scheme X', href: '/certification/india/scheme-x' },
+]).flatMap((mark) => {
+  const src = markImages[mark.id as keyof typeof markImages];
+  return src ? [{ src, label: mark.label, href: mark.href }] : [];
+});
 
 // Admin-picked services keep their order; with none picked, the services marked "featured" are shown.
 type PopularCard = { service: Service; icon: string; iconImage?: string | null };
@@ -159,14 +215,7 @@ const stepAlign = {
 const bundledPromos = [electronica, audit];
 const promoCards = await Promise.all(
   (promos.items ?? []).map(async (p, i) => {
-    let remote: Awaited<ReturnType<typeof getImage>> | null = null;
-    if (p.image) {
-      try {
-        remote = await getImage({ src: p.image, inferSize: true, width: 320, format: 'webp', quality: 75 });
-      } catch (error) {
-        console.warn(`Promo image skipped (${p.image}): ${error}`);
-      }
-    }
+    const remote = p.image ? await responsive(p.image, [320]) : null;
     return { ...p, remote, bundled: !p.image ? bundledPromos[i] : undefined };
   }),
 );
@@ -181,16 +230,44 @@ const faqSchema = faq.items?.length
 const shown = (section: { visible?: boolean } | undefined) => section?.visible !== false;
 const showLogos = home.clientLogosEnabled !== false && (home.clientLogos ?? []).some((l) => l.image);
 const showStats = shown(stats) && (stats.items?.length ?? 0) > 0;
-
+const equipmentOn = site.equipment?.enabled !== false;
+const stripIcons = ['filing', 'testing', 'audit', 'equipment', 'quality'] as const;
+const serviceStrip = (copyWords.strip?.length ? copyWords.strip : [
+  { label: 'Regulatory Filing', href: '/certification' },
+  { label: 'Testing', href: '/services/testing' },
+  { label: 'Audit and Inspection', href: '/services/qualitiy/i-assurance' },
+  { label: 'Equipment', href: '/equipment' },
+  { label: 'Quality Management Solutions', href: '/services/qualitiy' },
+]).map((item, i) => ({
+  label: item.label,
+  href: item.href === '/equipment' && !equipmentOn ? '/services' : item.href,
+  icon: stripIcons[i] ?? 'quality',
+}));
+const viewDetails = word(copyWords.viewDetails, 'View details');
+const countries = stats.items?.find((s) => /countr/i.test(s.label))?.value || '40+';
 const fieldwork = home.fieldwork;
 const latest = home.latest;
 const latestTypes = shown(latest) ? (latest?.types ?? []).filter((t) => t in POST_TYPES) : [];
 const perType = Math.min(Math.max(Number(latest?.perType) || 3, 2), 5);
-const [audits, events, latestPosts] = await Promise.all([
-  shown(fieldwork) ? getLatestPosts('audit', 3) : [],
-  shown(fieldwork) ? getEvents() : [],
-  Promise.all(latestTypes.map((type) => getLatestPosts(type, perType))),
+const [audits, events, latestPosts, tickerNews, tickerTips] = await Promise.all([
+  shown(fieldwork) ? currentLatestPosts('audit', 3) : [],
+  shown(fieldwork) ? currentEvents() : [],
+  Promise.all(latestTypes.map((type) => currentLatestPosts(type, perType))),
+  currentLatestPosts('news', 6),
+  currentLatestPosts('blog', 4),
 ]);
+const customTips = (copyWords.tickerTips ?? [])
+  .map((tip) => ({ title: tip.title?.trim() ?? '', url: safeHref(tip.href) || '', publishedAt: tip.publishedAt?.trim() || null }))
+  .filter((tip) => tip.title && tip.url);
+const tipItems = copyWords.tickerTipsVisible === false
+  ? []
+  : customTips.length
+    ? customTips.map((tip) => ({ ...tip, kind: word(copyWords.tickerTipKind, 'Tip') }))
+    : tickerTips.map((post) => ({ title: post.title, url: post.url, publishedAt: post.publishedAt, kind: word(copyWords.tickerTipKind, 'Tip') }));
+const newsItems = tickerNews.map((post) => ({ title: post.title, url: post.url, publishedAt: post.publishedAt, kind: word(copyWords.tickerNewsKind, 'Regulatory') }));
+const tickerItems = Array.from({ length: Math.max(newsItems.length, tipItems.length) }, (_, i) => [newsItems[i] ?? null, tipItems[i] ?? null])
+  .flat()
+  .filter((item): item is { title: string; url: string; publishedAt: string | null; kind: string } => !!item);
 const [leadAudit, ...moreAudits] = audits;
 const [leadAuditImage, moreAuditImages, industryPhotos, latestImages] = await Promise.all([
   responsive(leadAudit?.image, [480, 720, 960]),
@@ -201,6 +278,21 @@ const [leadAuditImage, moreAuditImages, industryPhotos, latestImages] = await Pr
 const latestColumns = latestTypes
   .map((type, i) => ({ type, posts: latestPosts[i], image: latestImages[i] }))
   .filter((c) => c.posts.length > 0);
+const insightPosts = latestColumns.flatMap((column) => column.posts);
+const [insightLead, ...insightRest] = insightPosts;
+const insightSide = insightRest.slice(0, 4);
+const insightLeadMedia = insightLead ? await postFeaturedImage(insightLead) : null;
+const insightLeadImage = insightLeadMedia ? await responsive(insightLeadMedia.image, [640, 960, 1280]) : null;
+const insightSideMedia = await Promise.all(insightSide.map((post) => postFeaturedImage(post)));
+const insightRestImages = await Promise.all(insightSideMedia.map((media) => responsive(media?.image, [240, 480])));
+const industryLead = industries[0];
+const industryCards = industries.map((ind, i) => ({
+  slug: ind.slug,
+  url: ind.url,
+  name: ind.name,
+  photo: industryPhotos[i],
+  bundled: industryImages[`../assets/industries/${ind.slug}.webp`]?.default,
+}));
 const postTypeIcon: Record<PostType, string> = { blog: 'article', news: 'newspaper', update: 'campaign', audit: 'factory' };
 /** Banners often carry text, so only images close to the 2.2:1 frame are cropped to fill it. */
 const croppable = (p: Post) => !p.imageWidth || !p.imageHeight || Math.abs(p.imageWidth / p.imageHeight - 2.2) < 0.25;
@@ -229,165 +321,158 @@ const eventName = (title: string) => {
 };
 ---
 
-<Layout title={home.seo.title} description={home.seo.description} seo={home.seo} jsonLd={faq.visible !== false && faqSchema ? [faqSchema] : []}>
-  <!-- Hero -->
-  <section class:list={['relative isolate overflow-hidden', heroImage ? (dark ? 'panel-map bg-brand-700' : 'bg-white') : 'page-hero border-b border-slate-200']}>
-    {heroImage && (
-      <>
-        <img
-          src={heroImage.src}
-          srcset={heroImage.srcSet.attribute}
-          sizes="100vw"
-          alt={hero.imageAlt ?? ''}
-          width={heroImage.attributes.width}
-          height={heroImage.attributes.height}
-          fetchpriority="high"
-          decoding="async"
-          class:list={['absolute inset-0 -z-20 size-full object-cover', objectPosition]}
-        />
-        <div
-          aria-hidden="true"
-          class:list={[
-            'absolute inset-0 -z-10',
-            dark
-              ? 'bg-brand-700/80 lg:bg-gradient-to-r lg:from-brand-700/95 lg:via-brand-700/75 lg:to-brand-700/30'
-              : 'bg-white/85 lg:bg-gradient-to-r lg:from-white/95 lg:via-white/80 lg:to-white/20',
-          ]}
-        ></div>
-      </>
-    )}
-    <div class:list={['container-page relative grid items-center gap-10 py-8 sm:py-10 lg:gap-14', heroForm ? 'lg:grid-cols-[1.15fr_1fr] lg:py-12' : 'lg:grid-cols-[1.3fr_1fr] lg:py-8']}>
-      <div>
-        <h1 class:list={['font-bold tracking-[-0.025em]', dark && 'text-white']}>
-          {hero.badge && <span class:list={['home-kicker mb-4 block font-semibold tracking-normal sm:mb-5', dark ? 'text-brand-100' : 'text-brand-700']}>{hero.badge}</span>}
-          <span class="page-title block">
-            {titleLines.map((line) => <span class="block">{line}</span>)}
-            {hero.highlight && (
-              <span class:list={['relative inline-block pb-2', dark ? 'text-white' : 'text-brand-700']}>
-                {hero.highlight}
-                <span aria-hidden="true" class:list={['hero-underline absolute bottom-0 left-0 h-1.5 w-full origin-left rounded-full sm:h-2', dark ? 'bg-brand-200' : 'bg-brand-700']}></span>
-              </span>
-            )}
-          </span>
-        </h1>
-        {hero.intro && <RichCopy text={hero.intro} class={`page-lead mt-5 sm:mt-6 lg:max-w-xl ${dark ? 'text-brand-100' : 'text-slate-700'}`} />}
-
-        {hero.showSearch !== false ? (
-          <SiteSearch id="hero-search" dark={dark} class="mt-7 lg:max-w-xl" />
-        ) : (
-          <div class="mt-7 flex flex-col gap-3 sm:flex-row">
-            {hero.buttonLabel && (
-              <a href={hero.buttonLink || '/contact'} class="btn-primary h-12 px-6 text-base" data-track="quote" data-open-lead={heroForm ? undefined : ''}>
-                {hero.buttonLabel} <Icon name="arrow-right" class="size-4" />
-              </a>
-            )}
-            {hero.showPhone !== false && <a href={`tel:${site.contact.phoneE164}`} class="btn-ghost h-12 px-6 text-base" data-track="call"><Icon name="phone" class="size-4" />{site.contact.phone}</a>}
-          </div>
-        )}
-
+<Layout title={home.seo.title} description={home.seo.description} seo={home.seo} jsonLd={faq.visible !== false && faqSchema ? [faqSchema] : []} bodyClass="home-ref" preloadImage={!showHeroImage ? null : heroImage ? { src: heroImage.src, srcset: heroImage.srcSet.attribute, sizes: '(min-width: 768px) 56vw, 100vw' } : bundledHero ? { src: bundledHero.src, srcset: bundledHero.srcSet.attribute, sizes: '(min-width: 768px) 58vw, 100vw' } : heroSlides[0]?.kind === 'image' && heroMediaSrc ? { src: heroMediaSrc } : null}>
+  <section class:list={['ref-hero', !showHeroImage && 'ref-hero-copy-only']} aria-labelledby="home-hero-h">
+    <div class="ref-hero-copy">
+      <p class="ref-kicker">{heroKicker}</p>
+      <h1 id="home-hero-h">
+        <span class:list={[copySaved && 'ref-h1-line']}>{heroTitle}</span>
+        {heroTitleLine2 && <span>{heroTitleLine2}</span>}
+      </h1>
+      <RichCopy text={heroIntro} class="ref-lead" />
+      <div class="ref-actions">
+        <a href={heroPrimaryLink} class="ref-btn ref-btn-primary" {...(heroPrimaryLink === '/contact' ? { 'data-track': 'quote', 'data-open-lead': '' } : {})}>{heroPrimaryLabel} <Icon name="arrow-right" class="size-4" /></a>
+        {showHeroSecondary && <a href={heroSecondaryLink} class="ref-btn ref-btn-secondary" data-track="quote" data-open-lead>{heroSecondaryLabel}</a>}
       </div>
-
-      {heroForm ? (
-        <div id="quote">
-          <LeadForm id="hero" title={hero.formTitle || undefined} subtitle={hero.formSubtitle || undefined} />
-        </div>
-      ) : globeMarkets.length > 0 && (
-        <HeroGlobe
-          markets={globeMarkets}
-          tests={globeTests}
-          dark={dark}
-          label={`Globe showing the markets we certify products for: ${globeMarkets.map((m) => `${m.mark} for ${m.country}`).join(', ')}${globeTests.length ? `, circled by the testing we run: ${globeTests.join(', ')}` : ''}.`}
-        />
+      {showStats && (
+        <ul class="ref-stats">
+          {stats.items.map((s) => (
+            <li>
+              <p class="ref-stat-value">{s.value}</p>
+              <p class="ref-stat-label">{s.label}</p>
+            </li>
+          ))}
+        </ul>
       )}
     </div>
+    {showHeroImage && (
+    <div class="ref-hero-visual">
+      <DiagonalMedia variant="hero" overlay="teal">
+        {heroSlides.length > 1 ? (
+          <div class="hero-slides" data-hero-slides data-interval={heroSlideSeconds * 1000}>
+            {heroSlides.map((slide, index) => (
+              <div class:list={['hero-slide', index === 0 && 'is-active']} hidden={index !== 0}>
+                {slide.kind === 'video' ? (
+                  <video autoplay muted loop playsinline preload="metadata" aria-label={slide.alt}>
+                    <source src={slide.src} type={slide.src.toLowerCase().includes('.webm') ? 'video/webm' : 'video/mp4'} />
+                  </video>
+                ) : slide.kind === 'animated' || !slide.image ? (
+                  <img src={slide.src} alt={slide.alt} fetchpriority={index === 0 ? 'high' : 'low'} loading={index === 0 ? 'eager' : 'lazy'} decoding="async" />
+                ) : (
+                  <img
+                    src={slide.image.src}
+                    srcset={slide.image.srcSet.attribute}
+                    sizes="(min-width: 768px) 56vw, 100vw"
+                    alt={slide.alt}
+                    width={slide.image.attributes.width}
+                    height={slide.image.attributes.height}
+                    fetchpriority={index === 0 ? 'high' : 'low'}
+                    loading={index === 0 ? 'eager' : 'lazy'}
+                    decoding="async"
+                  />
+                )}
+              </div>
+            ))}
+          </div>
+        ) : heroSlides[0]?.kind === 'video' ? (
+          <video autoplay muted loop playsinline preload="metadata" aria-label={heroSlides[0].alt}>
+            <source src={heroSlides[0].src} type={heroSlides[0].src.toLowerCase().includes('.webm') ? 'video/webm' : 'video/mp4'} />
+          </video>
+        ) : heroSlides[0]?.kind === 'animated' ? (
+          <img src={heroSlides[0].src} alt={heroSlides[0].alt} fetchpriority="high" loading="eager" decoding="async" />
+        ) : heroImage ? (
+          <img
+            src={heroImage.src}
+            srcset={heroImage.srcSet.attribute}
+            sizes="(min-width: 768px) 56vw, 100vw"
+            alt={heroSlides[0]?.alt ?? heroAlt}
+            width={heroImage.attributes.width}
+            height={heroImage.attributes.height}
+            fetchpriority="high"
+            loading="eager"
+            decoding="async"
+          />
+        ) : heroMediaSrc ? (
+          <img src={heroMediaSrc} alt={heroSlides[0]?.alt ?? heroAlt} fetchpriority="high" loading="eager" decoding="async" />
+        ) : (
+          bundledHero && <img src={bundledHero.src} srcset={bundledHero.srcSet.attribute} sizes="(min-width: 768px) 58vw, 100vw" alt="Container ship and port cranes moving products to international markets" width={bundledHero.attributes.width} height={bundledHero.attributes.height} fetchpriority="high" loading="eager" decoding="async" />
+        )}
+      </DiagonalMedia>
+    </div>
+    )}
   </section>
 
-  <style>
-    @media (prefers-reduced-motion: no-preference) {
-      .hero-underline {
-        animation: hero-underline 0.7s 0.3s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-      }
-    }
-    @keyframes hero-underline {
-      from {
-        transform: scaleX(0);
-      }
-    }
-  </style>
+  {heroForm && (
+    <section id="quote" class="ref-section">
+      <div class="container-page max-w-xl">
+        <LeadForm id="hero" title={hero.formTitle || undefined} subtitle={hero.formSubtitle || undefined} />
+      </div>
+    </section>
+  )}
 
-  <style is:global>
-    .home-kicker {
-      font-size: 0.9375rem;
-      line-height: 1.35;
-    }
-    .home-stat-value {
-      font-size: 1.5rem;
-      line-height: 1.1;
-      letter-spacing: -0.02em;
-    }
-    .home-stat-label {
-      min-height: 2.7em;
-      font-size: 0.8125rem;
-      line-height: 1.35;
-      text-wrap: balance;
-    }
-    .home-card-title {
-      font-size: 1rem;
-      line-height: 1.3;
-      text-wrap: balance;
-    }
-    .home-card-copy {
-      font-size: 0.875rem;
-      line-height: 1.55;
-      text-wrap: pretty;
-    }
-    @media (min-width: 640px) {
-      .home-kicker {
-        font-size: 1.0625rem;
-      }
-      .home-stat-value {
-        font-size: 1.875rem;
-      }
-      .home-stat-label {
-        font-size: 0.875rem;
-      }
-      .home-card-title {
-        font-size: 1.125rem;
-      }
-      .home-card-copy {
-        font-size: 1rem;
-        line-height: 1.6;
-      }
-    }
-    @media (min-width: 1024px) {
-      .home-kicker {
-        font-size: 1.125rem;
-      }
-    }
-  </style>
+  {copyWords.stripVisible !== false && (
+  <nav class="ref-strip" aria-label="Service categories">
+    <div class="container-page">
+      <div class="ref-strip-inner">
+        {serviceStrip.map((item) => (
+          <a href={item.href}>
+            {item.icon === 'filing' && <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M7 4.5h7.2L18 8.3V19.5H7V4.5Z"/><path d="M14.2 4.5V8.3H18"/><path d="M9.4 12h5.4M9.4 15.2h5.4"/></svg>}
+            {item.icon === 'testing' && <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M9 3h6M10 3v6.2L5.8 18a2.4 2.4 0 0 0 2.1 3.5h8.2A2.4 2.4 0 0 0 18.2 18L14 9.2V3"/><path d="M8.2 14.5h7.6"/></svg>}
+            {item.icon === 'audit' && <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4.5 19.5V9.2L12 4.5l7.5 4.7v10.3"/><path d="M9 19.5v-6h6v6"/><path d="m9.2 11.2 1.8 1.8 3.8-3.8"/></svg>}
+            {item.icon === 'equipment' && <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="4.5" y="5" width="15" height="10.5" rx="1.2"/><path d="M8 19.5h8M12 15.5v4"/><path d="M8 9.2h3.2M8 12h8"/></svg>}
+            {item.icon === 'quality' && <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="8.2"/><path d="m8.6 12.2 2.3 2.3 4.6-4.8"/></svg>}
+            <span>{item.label}</span>
+          </a>
+        ))}
+      </div>
+    </div>
+  </nav>
+  )}
 
-  {(showLogos || showStats) && (
-    <section class="border-b border-slate-200 bg-white py-8 sm:py-10" aria-label="Our clients and track record">
-      {showLogos && <LogoMarquee logos={home.clientLogos ?? []} title={home.clientLogosTitle || 'Trusted by Leading Brands Across the Globe'} />}
-      {showStats && (
-        <div class:list={['container-page', showLogos && 'mt-8 sm:mt-10']}>
-          <ul class:list={['grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4']}>
-            {stats.items.map((s) => (
-              <li class:list={['flex gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_12px_28px_-24px_rgb(34_81_117/0.45)] sm:p-5', rowClass[align.stats], align.stats !== 'center' && 'items-start']}>
-                {(s.icon || s.iconImage) && (
-                  <span class="hidden size-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 sm:flex">
-                    <MaterialIcon name={s.icon} src={s.iconImage} class="size-6" />
-                  </span>
-                )}
-                <div class="flex w-full min-w-0 flex-col">
-                  <p class="home-stat-label order-2 text-slate-600">{s.label}</p>
-                  <p class="home-stat-value font-bold text-brand-700"><span data-count class="inline-block tabular-nums">{s.value}</span></p>
-                </div>
+  {showLogos && (
+    <section class="border-b border-slate-200 bg-white py-8" aria-label="Our clients">
+      <LogoMarquee logos={home.clientLogos ?? []} title={home.clientLogosTitle || 'Trusted by Leading Brands Across the Globe'} />
+    </section>
+  )}
+
+  {copyWords.expertiseVisible !== false && (
+  <section class="ref-expertise" aria-labelledby="expertise-h">
+    <div class="ref-expertise-photo">
+      <DiagonalMedia variant="expertise" overlay="teal">
+        <Image src={expertiseElectronics} alt="Engineer working on an electronics manufacturing line" widths={[640, 960, 1280, 1600]} sizes="(min-width: 768px) 54vw, 100vw" loading="lazy" />
+      </DiagonalMedia>
+    </div>
+    <div class="ref-expertise-copy">
+      <p class="ref-kicker">{word(copyWords.expertiseKicker, 'Our expertise')}</p>
+      <h2 id="expertise-h">{word(copyWords.expertiseHeading, 'Compliance solutions throughout the product lifecycle.')}</h2>
+        <p class="mt-4">{word(copyWords.expertiseText, 'From testing and inspection to certification, regulatory filings and quality systems, we coordinate the work through partner laboratories and certification bodies.')}</p>
+      <a href={safeHref(copyWords.expertiseLinkUrl) || '/services'} class="ref-text-link">{word(copyWords.expertiseLink, 'Explore Our Expertise')} <Icon name="arrow-right" class="size-4" /></a>
+    </div>
+  </section>
+  )}
+
+  {copyWords.tickerVisible !== false && tickerItems.length > 0 && (
+    <section class="ref-ticker" aria-label="New regulatory news and tips" style={`--ticker-duration: ${Math.max(28, tickerItems.length * 4.5)}s`}>
+      <p class="ref-ticker-label">
+        <span class="ref-ticker-live">{word(copyWords.tickerLive, 'New')}</span>
+        <span>{word(copyWords.tickerLabel, 'Regulatory and tips')}</span>
+      </p>
+      <div class="ref-ticker-viewport">
+        {[0, 1].map((copy) => (
+          <ul class="ref-ticker-list" aria-hidden={copy === 1 ? 'true' : undefined}>
+            {tickerItems.map((item) => (
+              <li>
+                <a href={item.url} tabindex={copy === 1 ? -1 : undefined}>
+                  <span class="ref-ticker-kind">{item.kind}</span>
+                  {item.publishedAt && <time datetime={item.publishedAt}>{formatDate(item.publishedAt)}</time>}
+                  <span class="ref-ticker-title">{item.title}</span>
+                  <span class="ref-ticker-sep" aria-hidden="true"></span>
+                </a>
               </li>
             ))}
           </ul>
-        </div>
-      )}
+        ))}
+      </div>
     </section>
   )}
 
@@ -399,25 +484,13 @@ const eventName = (title: string) => {
           <h2 id="what-we-do-h" class="page-h2 section-title">{whatWeDo.heading}</h2>
           {whatWeDo.intro && <p class="page-lead mt-3 text-slate-600">{whatWeDo.intro}</p>}
         </div>
-        <ul class="mt-10 grid grid-cols-2 gap-x-4 gap-y-10 sm:mt-12 sm:gap-x-8 lg:grid-cols-4">
-          {whatWeDo.items.map((item, i) => (
+        <ul class="ref-service-rows mt-10">
+          {whatWeDo.items.map((item) => (
             <li>
-              <a href={safeHref(item.href) || undefined} class:list={['group flex h-full flex-col', stackClass[align.whatWeDo]]}>
-                <span class:list={[
-                  'flex size-16 items-center justify-center rounded-full transition-transform duration-300 group-hover:-translate-y-1 motion-reduce:transition-none sm:size-24',
-                  ['bg-cta text-white', 'bg-brand-700 text-white', 'bg-brand-100 text-brand-800', 'bg-white text-brand-700 ring-1 ring-slate-200'][i % 4],
-                ]}>
-                  <MaterialIcon name={item.icon} src={item.iconImage} fallback="verified" class="size-8 sm:size-11" />
-                </span>
-                <h3 class="home-card-title mt-4 font-bold text-slate-950 group-hover:text-brand-700 sm:mt-5">{item.title}</h3>
-                {item.text && <p class="home-card-copy mt-1.5 max-w-xs text-slate-600 sm:mt-2">{item.text}</p>}
-                {item.href && (
-                  <span class="mt-auto pt-5" aria-hidden="true">
-                    <span class="flex size-9 items-center justify-center rounded-full border border-brand-700/30 text-brand-700 transition-colors group-hover:border-brand-700 group-hover:bg-brand-700 group-hover:text-white">
-                      <Icon name="arrow-right" class="size-4" />
-                    </span>
-                  </span>
-                )}
+              <a href={safeHref(item.href) || undefined}>
+                <h3>{item.title}</h3>
+                {item.text && <p>{item.text}</p>}
+                {item.href && <span>{viewDetails}</span>}
               </a>
             </li>
           ))}
@@ -426,78 +499,105 @@ const eventName = (title: string) => {
     </section>
   )}
 
-  {shown(process) && process.items?.length > 0 && (
-    <section id="how-it-works" class="section-tight scroll-mt-16 panel-map bg-brand-700 text-brand-100" style={`--steps: ${stepColumns}`} aria-labelledby="how-it-works-h">
+  {shown(home.industries) && industries.length > 0 && industryLead && (
+    <section class="ref-section ivory" aria-labelledby="industries-h">
       <div class="container-page">
-        <div class="mx-auto max-w-2xl sm:text-center">
-          {process.eyebrow && <p class="eyebrow mb-2 text-brand-200">{process.eyebrow}</p>}
-          <h2 id="how-it-works-h" class="page-h2 section-title text-white">{process.heading}</h2>
-          {process.intro && <p class="page-lead mt-3 text-balance text-brand-200">{process.intro}</p>}
-        </div>
-
-        <ol class="mt-10 grid sm:mt-12 sm:grid-cols-2 sm:gap-x-8 sm:gap-y-10 lg:grid-cols-(--steps) lg:gap-0">
-          {process.items.map((step, i) => (
-            <li class:list={['relative flex gap-4 pb-8 last:pb-0 sm:block sm:pb-0 lg:px-5', stepAlign.li]}>
-              {i < process.items.length - 1 && (
-                <span class:list={['absolute top-16 bottom-0 left-7 w-px bg-white/25 sm:hidden lg:top-7 lg:bottom-auto lg:block lg:h-px lg:w-auto', stepAlign.line]} aria-hidden="true"></span>
-              )}
-              <span class:list={['flex size-14 shrink-0 items-center justify-center rounded-full bg-white text-brand-700', stepAlign.box]}>
-                <MaterialIcon name={step.icon || stepIcon(step.title)} src={step.iconImage} class="size-7" />
-              </span>
-              <div class="pt-1 sm:pt-5">
-                <p class="text-xs font-semibold tracking-wider text-brand-200 uppercase">Step {i + 1}</p>
-                <h3 class="home-card-title mt-1 font-bold text-white">{step.title}</h3>
-                <p class:list={['mt-1.5 text-base leading-relaxed text-brand-200 sm:max-w-64', stepAlign.box]}>{step.text}</p>
-              </div>
+        <p class="ref-kicker">{word(home.industries.eyebrow, word(copyWords.industriesKicker, 'Industries we serve'))}</p>
+        <h2 id="industries-h">{home.industries.heading || 'Approvals by industry'}</h2>
+        <div class="ref-industries" data-industry-showcase>
+          <a href={industryLead.url} class="ref-industry-lead" data-industry-lead>
+            <DiagonalMedia variant="industry" overlay="teal">
+              {industryCards.map((card, i) => (
+                <span class="ref-industry-shot" data-industry-photo={card.slug} hidden={i !== 0}>
+                  {card.photo ? (
+                    <img src={card.photo.src} srcset={card.photo.srcset} sizes="(min-width: 768px) 560px, 100vw" alt={card.name} width="960" height="600" loading="lazy" decoding="async" />
+                  ) : card.bundled ? (
+                    <Image src={card.bundled} alt={card.name} widths={[640, 960]} sizes="(min-width: 768px) 560px, 100vw" loading="lazy" />
+                  ) : (
+                    <Image src={industryElectronics} alt={card.name} widths={[640, 960]} sizes="(min-width: 768px) 560px, 100vw" loading="lazy" />
+                  )}
+                </span>
+              ))}
+            </DiagonalMedia>
+            <strong data-industry-name>{industryLead.name}</strong>
+          </a>
+          <ul class="ref-industry-list">
+            {industries.slice(1).map((ind) => (
+              <li>
+                <a href={ind.url} data-industry-item={ind.slug}>
+                  <strong>{ind.name}</strong>
+                </a>
+              </li>
+            ))}
+            <li>
+              <a href={safeHref(home.industries.linkUrl) || '/industries'}>
+                <strong>{home.industries.linkLabel || 'All industries'}</strong>
+              </a>
             </li>
-          ))}
-        </ol>
-
-        {hero.buttonLabel && (
-          <div class="mt-10 sm:mt-12 sm:text-center">
-            <a {...quoteLink} class="btn-primary h-11 px-6" data-track="quote">{hero.buttonLabel} <Icon name="arrow-right" class="size-4" /></a>
-          </div>
-        )}
+          </ul>
+        </div>
       </div>
     </section>
   )}
 
-  {shown(home.industries) && industries.length > 0 && (
-    <section class="section-tight defer-render">
+  {shown(whyUs) && whyUs.items?.length > 0 && (
+    <section class="ref-section" aria-labelledby="why-h">
       <div class="container-page">
-        <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-          <div class="max-w-2xl">
-            {home.industries.eyebrow && <p class="eyebrow mb-2">{home.industries.eyebrow}</p>}
-            <h2 class="page-h2 section-title">{home.industries.heading}</h2>
-          </div>
-          {home.industries.linkLabel && <a href={safeHref(home.industries.linkUrl) || '/industries'} class="tap inline-flex items-center gap-1 text-sm font-semibold text-brand-700">{home.industries.linkLabel} <Icon name="arrow-right" class="size-4" /></a>}
+        <p class="ref-kicker">{word(whyUs.eyebrow, word(copyWords.whyKicker, 'Why Instacertify'))}</p>
+        <h2 id="why-h">{whyUs.heading}</h2>
+        {whyUs.intro && <p class="mt-4 max-w-3xl">{whyUs.intro}</p>}
+        <div class="ref-why">
+          {whyUs.items.map((w) => (
+            <article>
+              <h3>{w.title}</h3>
+              <p>{w.text}</p>
+            </article>
+          ))}
         </div>
-        <div class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {industries.map((ind, i) => {
-            const img = industryImages[`../assets/industries/${ind.slug}.webp`]?.default;
-            const photo = industryPhotos[i];
-            return (
-              <a href={ind.url} class="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_12px_28px_-24px_rgb(34_81_117/0.4)] transition-colors hover:border-brand-300">
-                <div class="aspect-[2/1] overflow-hidden bg-brand-700 max-sm:hidden">
-                  {photo ? (
-                    <img src={photo.src} srcset={photo.srcset} sizes="(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw" alt="" loading="lazy" decoding="async" class="size-full object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none" />
-                  ) : img && <Image src={img} alt="" widths={[400, 640]} sizes="(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw" class="size-full object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none" />}
-                </div>
-                <div class="flex flex-1 items-start justify-between gap-4 p-5">
-                  <div class="min-w-0">
-                    <h3 class="home-card-title font-bold text-slate-950 group-hover:text-brand-700">{ind.name}</h3>
-                    <p class="home-card-copy mt-1 line-clamp-2 text-slate-600">{ind.summary}</p>
-                  </div>
-                  <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-700 text-white transition-colors group-hover:bg-cta" aria-hidden="true">
-                    <Icon name="arrow-right" class="size-4" />
-                  </span>
-                </div>
-              </a>
-            );
-          })}
-        </div>
+        {whyUs.linkLabel && <a href={safeHref(whyUs.linkUrl) || '/about'} class="ref-text-link">{whyUs.linkLabel} <Icon name="arrow-right" class="size-4" /></a>}
       </div>
     </section>
+  )}
+
+  {shown(process) && process.items?.length > 0 && (
+    <section id="how-it-works" class="ref-section ivory scroll-mt-16" aria-labelledby="how-it-works-h">
+      <div class="container-page">
+        <p class="ref-kicker">{word(process.eyebrow, word(copyWords.processKicker, 'Our approach'))}</p>
+        <h2 id="how-it-works-h">{process.heading}</h2>
+        {process.intro && <p class="mt-4 max-w-3xl">{process.intro}</p>}
+        <ol class="ref-steps">
+          {process.items.map((step) => (
+            <li>
+              <h3>{step.title}</h3>
+              <p>{step.text}</p>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  )}
+
+  {copyWords.reachVisible !== false && (
+  <section class="ref-section" aria-labelledby="reach-h">
+    <div class="container-page ref-reach">
+      <div class="ref-map">
+        <img src={worldDots.src} alt="" width="1440" height="540" loading="lazy" decoding="async" />
+      </div>
+      <div>
+        <p class="ref-kicker">{word(copyWords.reachKicker, 'Global reach')}</p>
+        <h2 id="reach-h">{fill(word(copyWords.reachHeading, 'Market access across {countries} countries.'), { countries })}</h2>
+        <p class="mt-4">{word(copyWords.reachText, 'We coordinate testing, inspection, documentation and filings for India and international markets through partner laboratories and certification bodies.')}</p>
+        {globeMarkets.length > 0 && (
+          <ul class="ref-markets">
+            {globeMarkets.map((m) => (
+              <li><a href={`/${m.path}`}>{m.mark} · {m.country}</a></li>
+            ))}
+          </ul>
+        )}
+        <a href={safeHref(copyWords.reachLinkUrl) || '/certification'} class="ref-text-link">{word(copyWords.reachLink, 'View global certifications')} <Icon name="arrow-right" class="size-4" /></a>
+      </div>
+    </div>
+  </section>
   )}
 
   {fieldwork && shown(fieldwork) && (leadAudit || homeEvents.length > 0) && (
@@ -508,12 +608,12 @@ const eventName = (title: string) => {
           <h2 id="fieldwork-h" class="page-h2 section-title">{fieldwork.heading}</h2>
           {fieldwork.intro && <p class="page-lead mt-3 text-slate-600">{fieldwork.intro}</p>}
         </div>
-        <div class="mt-10 grid gap-10 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-14 [&>*+*]:border-slate-300/80 max-lg:[&>*+*]:border-t max-lg:[&>*+*]:pt-10 lg:[&>*+*]:border-l lg:[&>*+*]:pl-14">
+        <div class="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-12 [&>*+*]:border-slate-300/80 max-lg:[&>*+*]:border-t max-lg:[&>*+*]:pt-8 lg:[&>*+*]:border-l lg:[&>*+*]:pl-12">
           {leadAudit && (
             <div>
               <div class="flex items-center justify-between gap-4 border-b border-slate-200 pb-3">
-                <h3 class="home-card-title flex min-w-0 items-center gap-2 font-bold text-slate-950"><MaterialIcon name="factory" class="size-5 shrink-0 text-brand-700" />Recent audits & inspections</h3>
-                <a href="/resources/audits" class="tap inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-brand-700 hover:text-brand-800">All audits <Icon name="arrow-right" class="size-4" /></a>
+                <h3 class="home-card-title flex min-w-0 items-center gap-2 font-bold text-slate-950"><MaterialIcon name="factory" class="size-5 shrink-0 text-brand-700" />{word(copyWords.auditsHeading, 'Recent audits & inspections')}</h3>
+                <a href="/resources/audits" class="tap inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-brand-700 hover:text-brand-800">{word(copyWords.auditsLink, 'All audits')} <Icon name="arrow-right" class="size-4" /></a>
               </div>
               <a href={leadAudit.url} class="group mt-6 grid gap-5 sm:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] sm:items-center">
                 {leadAuditImage && (
@@ -522,7 +622,6 @@ const eventName = (title: string) => {
                 <span class="min-w-0">
                   <span class="text-sm text-slate-500">{formatDate(leadAudit.publishedAt)}</span>
                   <span class="mt-1 block line-clamp-3 text-lg leading-snug font-bold text-slate-950 group-hover:text-brand-700 sm:text-xl">{leadAudit.title}</span>
-                  {leadAudit.excerpt && <span class="mt-2 block line-clamp-3 text-sm leading-relaxed text-slate-600 sm:text-base">{leadAudit.excerpt}</span>}
                 </span>
               </a>
               {moreAudits.length > 0 && (
@@ -546,11 +645,11 @@ const eventName = (title: string) => {
             <div>
               <div class="flex items-center justify-between gap-4 border-b border-slate-200 pb-3">
                 <h3 class="home-card-title flex min-w-0 items-center gap-2 font-bold text-slate-950"><MaterialIcon name="event" class="size-5 shrink-0 text-brand-700" />{eventsHeading}</h3>
-                <a href="/resources/events" class="-my-3 inline-flex min-h-11 shrink-0 items-center gap-1 text-sm font-semibold text-brand-700 hover:text-brand-800">All events <Icon name="arrow-right" class="size-4" /></a>
+                <a href="/resources/events" class="-my-3 inline-flex min-h-11 shrink-0 items-center gap-1 text-sm font-semibold text-brand-700 hover:text-brand-800">{word(copyWords.eventsLink, 'All events')} <Icon name="arrow-right" class="size-4" /></a>
               </div>
               <ul class="divide-y divide-slate-200">
                 {homeEvents.map((e) => {
-                  const { name, tagline } = eventName(e.title);
+                  const { name } = eventName(e.title);
                   return (
                     <li>
                       <a href={e.url} class="group flex items-start gap-4 py-4">
@@ -562,9 +661,8 @@ const eventName = (title: string) => {
                         <span class="min-w-0 pt-0.5">
                           <span class="block font-semibold text-slate-900 group-hover:text-brand-700">
                             {name}
-                            {isPast(e) && <span class="ml-1.5 rounded bg-slate-100 px-1.5 py-0.5 align-middle text-xs font-medium text-slate-600">Past event</span>}
+                            {isPast(e) && <span class="ml-1.5 rounded bg-slate-100 px-1.5 py-0.5 align-middle text-xs font-medium text-slate-600">{word(copyWords.pastEvent, 'Past event')}</span>}
                           </span>
-                          {tagline && <span class="mt-0.5 block line-clamp-1 text-sm text-slate-600">{tagline}</span>}
                           {eventPlace(e) && <span class="mt-0.5 flex items-center gap-1 text-sm text-slate-500"><Icon name="map-pin" class="size-3.5 shrink-0" /><span class="truncate">{eventPlace(e)}</span></span>}
                         </span>
                       </a>
@@ -573,7 +671,7 @@ const eventName = (title: string) => {
                 })}
               </ul>
               <p class="mt-4 border-t border-slate-200 pt-4 text-sm text-slate-600">
-                Exhibiting abroad or launching at a fair? <a {...quoteLink} class="font-semibold text-brand-700 hover:underline" data-track="quote">Ask which approvals your product needs first</a>.
+                {word(copyWords.eventsNote, 'Exhibiting abroad or launching at a fair?')} <a {...quoteLink} class="font-semibold text-brand-700 hover:underline" data-track="quote">{word(copyWords.eventsNoteLink, 'Ask which approvals your product needs first')}</a>.
               </p>
             </div>
           )}
@@ -597,7 +695,7 @@ const eventName = (title: string) => {
           <ul aria-label={marksSection.title || 'Approvals we file most often'} class="-mx-4 mt-8 flex snap-x gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:thin] sm:mx-0 sm:px-0">
             {marks.map((m) => (
               <li class="min-w-23 flex-1 shrink-0 snap-start">
-                <a href={safeHref(m.href) || '/services'} class="group flex h-full flex-col items-center gap-2 rounded-xl border border-slate-200 bg-white px-2 pt-3 pb-2.5 text-center shadow-[0_10px_24px_-22px_rgb(34_81_117/0.4)] transition-colors hover:border-brand-300 hover:bg-brand-50">
+                <a href={safeHref(m.href) || '/services'} class="group flex h-full flex-col items-center gap-2 border border-slate-200 bg-white px-2 pt-3 pb-2.5 text-center transition-colors hover:border-brand-700 hover:bg-brand-50">
                   <Image src={m.src} alt="" width={48} height={48} densities={[1, 2]} class="size-12 object-contain" />
                   <span class="text-sm font-semibold text-slate-700 group-hover:text-brand-700">{m.label}</span>
                 </a>
@@ -610,17 +708,16 @@ const eventName = (title: string) => {
         <ul class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {popularCards.map((c) => (
             <li>
-              <a href={c.service.url} class:list={['card-hover group flex h-full flex-col p-5', textClass[align.popular]]}>
+              <a href={c.service.url} class:list={['group flex h-full flex-col border border-slate-200 bg-white p-5 transition-colors hover:border-brand-700', textClass[align.popular]]}>
                 <span class:list={['flex justify-between gap-3', rowClass[align.popular], align.popular !== 'center' && 'items-start']}>
-                  <span class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
+                  <span class="flex size-11 shrink-0 items-center justify-center bg-brand-50 text-brand-700">
                     <MaterialIcon name={c.icon} src={c.iconImage} class="size-6" />
                   </span>
                   {tag(c.service) && <span class="pt-0.5 text-sm font-medium text-slate-500">{tag(c.service)}</span>}
                 </span>
                 <h3 class="home-card-title mt-4 font-bold text-slate-950 group-hover:text-brand-700">{c.service.title}</h3>
-                {c.service.summary && <p class="home-card-copy mt-2 line-clamp-3 text-slate-600">{c.service.summary}</p>}
                 <span class:list={['mt-auto inline-flex items-center gap-1 pt-4 text-sm font-semibold text-brand-700', selfClass[align.popular]]}>
-                  View details <Icon name="arrow-right" class="size-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" />
+                  {viewDetails} <Icon name="arrow-right" class="size-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" />
                 </span>
               </a>
             </li>
@@ -637,7 +734,7 @@ const eventName = (title: string) => {
         <div class="max-w-2xl">
           {explore.eyebrow && <p class="eyebrow mb-2">{explore.eyebrow}</p>}
           <h2 id="explore-h" class="page-h2 section-title">{explore.heading}</h2>
-          <p class="page-lead mt-3 text-slate-600">Pick a market or a service to see the approvals we handle for it.</p>
+          <p class="page-lead mt-3 text-slate-600">{word(copyWords.exploreIntro, 'Pick a market or a service to see the approvals we handle for it.')}</p>
         </div>
         <div data-explore class="mt-8 grid gap-4 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-6">
           <div role="tablist" aria-label={explore.heading} class="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0 lg:flex-col lg:overflow-visible lg:pb-0">
@@ -649,22 +746,21 @@ const eventName = (title: string) => {
                 aria-controls={t.id}
                 aria-selected={i === 0 ? 'true' : 'false'}
                 tabindex={i === 0 ? 0 : -1}
-                class="group flex min-h-12 shrink-0 items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 text-left text-base font-semibold whitespace-nowrap text-slate-800 transition-colors hover:border-brand-300 aria-selected:border-brand-700 aria-selected:bg-brand-700 aria-selected:text-white lg:whitespace-normal"
+                class="group flex min-h-12 shrink-0 items-center gap-3 border border-slate-200 bg-white px-4 text-left text-base font-semibold whitespace-nowrap text-slate-800 transition-colors hover:border-brand-700 aria-selected:border-brand-700 aria-selected:bg-brand-700 aria-selected:text-white lg:whitespace-normal"
               >
-                <MaterialIcon name={t.icon} src={t.iconImage} fallback="public" class="size-5 shrink-0 text-brand-700 group-aria-selected:text-white" />
+                <MaterialIcon name={t.icon} src={t.iconImage} fallback="public" class="explore-tab-icon size-5 shrink-0" />
                 <span class="flex-1">{t.title}</span>
                 {t.count > 0 && <span class="text-sm font-medium text-slate-500 tabular-nums group-aria-selected:text-brand-100">{t.count}</span>}
               </button>
             ))}
           </div>
           {exploreTabs.map((t, i) => (
-            <div role="tabpanel" id={t.id} aria-labelledby={`${t.id}-tab`} hidden={i !== 0} class="card p-5 sm:p-8">
-              <h3 class="flex items-center gap-2.5 text-lg font-bold text-slate-950 sm:text-xl lg:text-2xl">
+            <div role="tabpanel" id={t.id} aria-labelledby={`${t.id}-tab`} hidden={i !== 0} class="border border-slate-200 bg-white p-5 sm:p-8">
+              <h3 class="flex items-center gap-2.5 border-b border-slate-200 pb-3 text-lg font-bold text-brand-700 sm:text-xl lg:text-2xl">
                 <MaterialIcon name={t.icon} src={t.iconImage} fallback="public" class="size-6 shrink-0 text-brand-700" />{t.title}
               </h3>
-              {t.text && <p class="mt-2 max-w-2xl leading-relaxed text-slate-600">{t.text}</p>}
               {t.services.length > 0 && (
-                <ul class="mt-6 grid gap-x-8 border-t border-slate-200 sm:grid-cols-2">
+                <ul class="mt-4 grid gap-x-8 sm:grid-cols-2">
                   {t.services.map((s) => (
                     <li class="border-b border-slate-200">
                       <a href={s.url} class="group flex min-h-12 items-center justify-between gap-3 py-2.5 font-semibold text-slate-900 hover:text-brand-700">
@@ -677,7 +773,7 @@ const eventName = (title: string) => {
               )}
               {t.href && (
                 <a href={safeHref(t.href) || '/services'} class="btn-secondary mt-6">
-                  {t.count > t.services.length ? `See all ${t.count} in ${t.title}` : `More about ${t.title}`} <Icon name="arrow-right" class="size-4" />
+                  {t.count > t.services.length ? fill(word(copyWords.exploreSeeAll, 'See all {count} in {title}'), { count: String(t.count), title: t.title }) : fill(word(copyWords.exploreMore, 'More about {title}'), { title: t.title })} <Icon name="arrow-right" class="size-4" />
                 </a>
               )}
             </div>
@@ -687,72 +783,42 @@ const eventName = (title: string) => {
     </section>
   )}
 
-  {latest && latestColumns.length > 0 && (
-    <section class="section-tight defer-render" style={`--latest: repeat(${latestColumns.length}, minmax(0, 1fr))`} aria-labelledby="latest-h">
+  {insightLead && (
+    <section class="ref-section ivory" aria-labelledby="latest-h">
       <div class="container-page">
-        <div class="max-w-2xl">
-          {latest.eyebrow && <p class="eyebrow mb-2">{latest.eyebrow}</p>}
-          <h2 id="latest-h" class="page-h2 section-title">{latest.heading}</h2>
-          {latest.intro && <p class="page-lead mt-3 text-slate-600">{latest.intro}</p>}
-        </div>
-        <div class="mt-10 grid gap-10 lg:grid-cols-(--latest) [&>*+*]:border-slate-200 max-lg:[&>*+*]:border-t max-lg:[&>*+*]:pt-10 lg:[&>*+*]:border-l lg:[&>*+*]:pl-10">
-          {latestColumns.map(({ type, posts: [first, ...rest], image }) => (
-            <div class="min-w-0">
-              <div class="flex items-center justify-between gap-4 border-b border-slate-200 pb-3">
-                <h3 class="home-card-title flex min-w-0 items-center gap-2 font-bold text-slate-950"><MaterialIcon name={postTypeIcon[type]} class="size-5 shrink-0 text-brand-700" />{typeMeta[type].plural}</h3>
-                <a href={`/${typeMeta[type].listPath}`} aria-label={`See all ${typeMeta[type].plural.toLowerCase()}`} class="-my-3 inline-flex min-h-11 shrink-0 items-center gap-1 text-sm font-semibold text-brand-700 hover:text-brand-800">See all <Icon name="arrow-right" class="size-4" /></a>
-              </div>
-              <a href={first.url} class="group mt-5 block">
-                {image ? (
-                  <img src={image.src} srcset={image.srcset} sizes={`(min-width: 1024px) ${Math.round(1200 / latestColumns.length)}px, 100vw`} alt={first.imageAlt || ''} width="880" height="400" loading="lazy" decoding="async" class:list={['aspect-[2.2/1] w-full rounded-xl bg-slate-50', croppable(first) ? 'object-cover' : 'object-contain']} />
-                ) : (
-                  <span class="flex aspect-[2.2/1] w-full items-center justify-center rounded-xl bg-brand-50 text-brand-700" aria-hidden="true">
-                    <MaterialIcon name={postTypeIcon[type]} class="size-12 opacity-60" />
-                  </span>
-                )}
-                <span class="mt-4 block text-sm text-slate-500">{formatDate(first.publishedAt)}</span>
-                <span class="home-card-title mt-1 block line-clamp-3 font-bold text-slate-950 group-hover:text-brand-700">{first.title}</span>
-                {first.excerpt && <span class="home-card-copy mt-2 block line-clamp-2 text-slate-600">{first.excerpt}</span>}
-              </a>
-              {rest.length > 0 && (
-                <ul class="mt-5 divide-y divide-slate-200 border-t border-slate-200">
-                  {rest.map((p) => (
-                    <li>
-                      <a href={p.url} class="group block py-3.5">
-                        <span class="block line-clamp-2 font-semibold text-slate-900 group-hover:text-brand-700">{p.title}</span>
-                        <span class="mt-0.5 block text-sm text-slate-500">{formatDate(p.publishedAt)}</span>
-                      </a>
-                    </li>
-                  ))}
-                </ul>
+        <p class="ref-kicker">{word(copyWords.latestKicker, 'Knowledge and insights')}</p>
+        <h2 id="latest-h">{latest?.heading || 'Regulatory updates and technical articles'}</h2>
+        {latest?.intro && <p class="mt-4 max-w-3xl">{latest.intro}</p>}
+        <div class="ref-insights">
+          <a href={insightLead.url} class="ref-insight-lead">
+            <span class="ref-insight-media">
+              {insightLeadImage ? (
+                <img src={insightLeadImage.src} srcset={insightLeadImage.srcset} sizes="(min-width: 768px) 640px, 100vw" alt={insightLeadMedia?.imageAlt || insightLead.imageAlt || ''} width={insightLeadMedia?.imageWidth ?? 1600} height={insightLeadMedia?.imageHeight ?? 900} loading="lazy" decoding="async" class="is-cover" />
+              ) : (
+                <span class="ref-insight-fallback">{insightLead.category?.name ?? 'Instacertify'}</span>
               )}
-            </div>
-          ))}
+            </span>
+            <span class="ref-meta">{formatDate(insightLead.publishedAt)}</span>
+            <strong>{insightLead.title}</strong>
+          </a>
+          <div class="ref-insight-side">
+            {insightSide.map((post, i) => (
+              <a href={post.url}>
+                <span class="ref-insight-media">
+                  {insightRestImages[i] ? (
+                    <img src={insightRestImages[i]!.src} srcset={insightRestImages[i]!.srcset} sizes="(min-width: 1024px) 220px, 40vw" alt="" width={insightSideMedia[i]?.imageWidth ?? 851} height={insightSideMedia[i]?.imageHeight ?? 384} loading="lazy" decoding="async" class="is-cover" />
+                  ) : (
+                    <span class="ref-insight-fallback">{post.category?.name ?? 'Instacertify'}</span>
+                  )}
+                </span>
+                <span>
+                  <span class="ref-meta">{formatDate(post.publishedAt)}</span>
+                  <strong>{post.title}</strong>
+                </span>
+              </a>
+            ))}
+          </div>
         </div>
-      </div>
-    </section>
-  )}
-
-  {shown(whyUs) && (
-    <section class="section-tight defer-render border-t border-slate-200" aria-labelledby="why-h">
-      <div class="container-page grid gap-10 lg:grid-cols-[1fr_1.4fr] lg:gap-16">
-        <div>
-          {whyUs.eyebrow && <p class="eyebrow mb-2">{whyUs.eyebrow}</p>}
-          <h2 id="why-h" class="page-h2 section-title">{whyUs.heading}</h2>
-          {whyUs.intro && <p class="page-lead mt-4 text-slate-700">{whyUs.intro}</p>}
-          {whyUs.linkLabel && <a href={safeHref(whyUs.linkUrl) || '/about'} class="tap mt-6 inline-flex items-center gap-1 font-semibold text-brand-700">{whyUs.linkLabel} <Icon name="arrow-right" class="size-4" /></a>}
-        </div>
-        <ul class="grid gap-x-8 gap-y-8 sm:grid-cols-2">
-          {whyUs.items?.map((w) => (
-            <li class:list={['border-t-2 border-brand-700 pt-5', textClass[align.whyUs]]}>
-              <span class:list={['flex size-12 items-center justify-center rounded-xl bg-brand-50 text-brand-700', boxClass[align.whyUs]]}>
-                <MaterialIcon name={w.icon} src={w.iconImage} fallback="check_circle" class="size-6" />
-              </span>
-              <h3 class="home-card-title mt-4 font-bold">{w.title}</h3>
-              <p class="mt-1.5 text-base leading-relaxed text-slate-600">{w.text}</p>
-            </li>
-          ))}
-        </ul>
       </div>
     </section>
   )}
@@ -773,7 +839,7 @@ const eventName = (title: string) => {
     <section class="section-tight defer-render">
       <div class="container-page grid gap-4 md:grid-cols-2">
         {promoCards.map((p) => (
-          <a href={safeHref(p.href) || undefined} class="card-hover group flex gap-5 overflow-hidden p-4">
+          <a href={safeHref(p.href) || undefined} class="group flex gap-5 overflow-hidden border border-slate-200 bg-white p-4 transition-colors hover:border-brand-700">
             {p.remote ? (
               <img src={p.remote.src} alt={p.imageAlt ?? ''} width={144} height={112} loading="lazy" decoding="async" class="h-28 w-36 shrink-0 rounded-xl object-cover" />
             ) : p.bundled ? (
@@ -803,16 +869,24 @@ const eventName = (title: string) => {
           <div class:list={[faq.items.length > 1 && 'max-lg:[&>div]:rounded-b-none max-lg:[&>div]:border-b-0']}><Faq items={faq.items.slice(0, Math.ceil(faq.items.length / 2))} openFirst={false} /></div>
           <div class="max-lg:[&>div]:rounded-t-none">
             {faq.items.length > 1 && <Faq items={faq.items.slice(Math.ceil(faq.items.length / 2))} openFirst={false} />}
-            {faq.intro && <p class="mt-5 px-5 text-slate-700">{faq.intro} <a href="/contact" class="font-semibold text-brand-700 underline-offset-2 hover:underline">Ask a specialist</a>.</p>}
+            {faq.intro && <p class="mt-5 px-5 text-slate-700">{faq.intro} <a href="/contact" class="font-semibold text-brand-700 underline-offset-2 hover:underline">{word(copyWords.faqLink, 'Ask a specialist')}</a>.</p>}
           </div>
         </div>
       </div>
     </section>
   )}
 
-  <CtaBand />
+  {copyWords.ctaVisible !== false && (
+  <section class="ref-cta" aria-labelledby="home-cta-h">
+    <div class="container-page">
+      <h2 id="home-cta-h">{ctaHeading}</h2>
+      <p>{ctaText}</p>
+      <a href={ctaLink} class="ref-btn ref-btn-primary" data-track="quote" data-open-lead>{ctaButton} <Icon name="arrow-right" class="size-4" /></a>
+    </div>
+  </section>
+  )}
 
-  <div data-subscribe-notice hidden role="status" class="fixed inset-x-4 top-4 z-50 mx-auto flex max-w-md items-start gap-3 rounded-xl border border-emerald-200 bg-white p-4 text-sm text-slate-800 shadow-lg">
+  <div data-subscribe-notice hidden role="status" data-subscribed={word(copyWords.subscribed, 'You’re subscribed. Thanks for confirming your email.')} data-unsubscribed={word(copyWords.unsubscribed, 'You’ve been unsubscribed. We won’t send you any more updates.')} class="fixed inset-x-4 top-4 z-50 mx-auto flex max-w-md items-start gap-3 rounded-xl border border-emerald-200 bg-white p-4 text-sm text-slate-800 shadow-lg">
     <Icon name="check-circle" class="mt-px size-5 shrink-0 text-emerald-600" />
     <p data-subscribe-text class="flex-1 font-medium"></p>
     <button type="button" data-subscribe-close class="-m-2 flex size-9 shrink-0 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100" aria-label="Close"><Icon name="x" class="size-4" /></button>
@@ -820,13 +894,47 @@ const eventName = (title: string) => {
 </Layout>
 
 <script>
+  const heroSlides = document.querySelector<HTMLElement>('[data-hero-slides]');
+  if (heroSlides) {
+    const slides = [...heroSlides.querySelectorAll<HTMLElement>('.hero-slide')];
+    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const interval = Number(heroSlides.dataset.interval) || 5000;
+    let index = 0;
+    let timer = 0;
+    const show = (next: number) => {
+      slides[index]?.classList.remove('is-active');
+      if (slides[index]) slides[index].hidden = true;
+      index = next;
+      slides[index]?.classList.add('is-active');
+      if (slides[index]) slides[index].hidden = false;
+    };
+    const stop = () => {
+      window.clearInterval(timer);
+      timer = 0;
+    };
+    const start = () => {
+      if (reduceMotion || slides.length < 2 || timer) return;
+      timer = window.setInterval(() => show((index + 1) % slides.length), interval);
+    };
+    heroSlides.addEventListener('mouseenter', stop);
+    heroSlides.addEventListener('mouseleave', start);
+    if ('IntersectionObserver' in window) {
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => (entry.isIntersecting ? start() : stop()));
+      }, { threshold: 0.35 });
+      observer.observe(heroSlides);
+    } else {
+      start();
+    }
+  }
+
   // Newsletter confirm and unsubscribe links from emails land here with ?subscribed=1 or ?unsubscribed=1.
   const notice = document.querySelector<HTMLElement>('[data-subscribe-notice]');
   const params = new URLSearchParams(location.search);
   const subscription = params.has('subscribed') ? 'subscribed' : params.has('unsubscribed') ? 'unsubscribed' : null;
   if (notice && subscription) {
     notice.querySelector('[data-subscribe-text]')!.textContent =
-      subscription === 'subscribed' ? 'You’re subscribed. Thanks for confirming your email.' : 'You’ve been unsubscribed. We won’t send you any more updates.';
+      subscription === 'subscribed' ? (notice.dataset.subscribed ?? '') : (notice.dataset.unsubscribed ?? '');
     notice.hidden = false;
     notice.querySelector('[data-subscribe-close]')!.addEventListener('click', () => (notice.hidden = true));
     setTimeout(() => (notice.hidden = true), 10_000);
@@ -858,6 +966,73 @@ const eventName = (title: string) => {
       });
     });
   });
+
+  // Industry showcase: hover or focus a sector to swap the photo and write-up; otherwise rotate gently.
+  const industryShowcase = document.querySelector<HTMLElement>('[data-industry-showcase]');
+  if (industryShowcase) {
+    const lead = industryShowcase.querySelector<HTMLAnchorElement>('[data-industry-lead]');
+    const nameEl = industryShowcase.querySelector<HTMLElement>('[data-industry-name]');
+    const shots = [...industryShowcase.querySelectorAll<HTMLElement>('[data-industry-photo]')];
+    const items = [...industryShowcase.querySelectorAll<HTMLAnchorElement>('[data-industry-item]')];
+    const cards = [
+      lead && nameEl ? { slug: shots[0]?.dataset.industryPhoto ?? '', url: lead.getAttribute('href') ?? '', name: nameEl.textContent ?? '' } : null,
+      ...items.map((item) => ({
+        slug: item.dataset.industryItem ?? '',
+        url: item.getAttribute('href') ?? '',
+        name: item.querySelector('strong')?.textContent ?? '',
+      })),
+    ].filter((card): card is { slug: string; url: string; name: string } => !!card?.slug);
+
+    const showIndustry = (slug: string) => {
+      const card = cards.find((entry) => entry.slug === slug);
+      if (!card || !lead || !nameEl) return;
+      lead.href = card.url;
+      nameEl.textContent = card.name;
+      shots.forEach((shot) => {
+        shot.hidden = shot.dataset.industryPhoto !== slug;
+      });
+      items.forEach((item) => item.classList.toggle('is-active', item.dataset.industryItem === slug));
+    };
+
+    let index = 0;
+    let timer = 0;
+    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const stopRotate = () => {
+      window.clearInterval(timer);
+      timer = 0;
+    };
+    const startRotate = () => {
+      if (reduceMotion || cards.length < 2 || timer) return;
+      timer = window.setInterval(() => {
+        index = (index + 1) % cards.length;
+        showIndustry(cards[index].slug);
+      }, 4200);
+    };
+
+    items.forEach((item) => {
+      const preview = () => {
+        stopRotate();
+        const slug = item.dataset.industryItem ?? '';
+        index = Math.max(0, cards.findIndex((card) => card.slug === slug));
+        showIndustry(slug);
+      };
+      item.addEventListener('mouseenter', preview);
+      item.addEventListener('focus', preview);
+    });
+    industryShowcase.addEventListener('mouseleave', startRotate);
+    industryShowcase.addEventListener('focusout', (event) => {
+      if (!industryShowcase.contains(event.relatedTarget as Node | null)) startRotate();
+    });
+
+    if ('IntersectionObserver' in window) {
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => (entry.isIntersecting ? startRotate() : stopRotate()));
+      }, { threshold: 0.35 });
+      observer.observe(industryShowcase);
+    } else {
+      startRotate();
+    }
+  }
 
   // Numbers count up once when they scroll into view.
   const counters = [...document.querySelectorAll<HTMLElement>('[data-count]')];

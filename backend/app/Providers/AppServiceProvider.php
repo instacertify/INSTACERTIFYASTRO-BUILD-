@@ -34,7 +34,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         // Matches the Team & roles form, so a reset or a password change cannot set a weaker password.
-        Password::defaults(fn () => Password::min(12));
+        Password::defaults(fn () => Password::min(12)->letters()->numbers());
 
         RateLimiter::for('leads', fn (Request $request) => [
             Limit::perMinute(5)->by($request->ip()),
@@ -60,8 +60,9 @@ class AppServiceProvider extends ServiceProvider
                 Models\Standard::class, Models\Page::class, Models\Faq::class,
                 Models\Redirect::class, Models\Office::class, Models\IndustryCategory::class,
                 Models\LandingPage::class, Models\Scheme::class,
+                Models\EquipmentCategory::class, Models\EquipmentBrand::class, Models\EquipmentInstrument::class,
             ],
-            CrmPolicy::class => [Models\Lead::class, Models\Subscriber::class, Models\Payment::class],
+            CrmPolicy::class => [Models\Lead::class, Models\Subscriber::class, Models\Payment::class, Models\EquipmentEnquiry::class],
             AdminPolicy::class => [Models\User::class, Models\ConsentLog::class, Activity::class, PersonalAccessToken::class, Models\LegalEntity::class],
             VacancyPolicy::class => [Models\Vacancy::class],
             JobApplicationPolicy::class => [Models\JobApplication::class],

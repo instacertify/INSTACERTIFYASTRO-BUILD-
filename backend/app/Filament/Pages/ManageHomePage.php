@@ -64,7 +64,7 @@ class ManageHomePage extends Page
 
     public function getSubheading(): ?string
     {
-        return 'Edit the text, tiles and icons on the website\'s front page. Each section can be hidden without losing its content.';
+        return 'Edit every heading, line and button on the front page, including the header words. Use Show sections to turn off any block that is not needed. Hidden sections keep their content.';
     }
 
     public function mount(): void
@@ -86,19 +86,48 @@ class ManageHomePage extends Page
     {
         return $schema->statePath('data')->components([
             Tabs::make()->persistTabInQueryString()->tabs([
+                Tab::make('Show sections')->icon(Heroicon::OutlinedEye)->schema([
+                    Section::make('Homepage sections')->columns(2)
+                        ->description('Turn off any section that is not needed. The content stays saved and can be shown again later.')
+                        ->schema([
+                            Toggle::make('stats.visible')->label('Numbers in the hero'),
+                            Toggle::make('copy.heroSecondaryVisible')->label('Second hero button'),
+                            Toggle::make('copy.heroImageVisible')->label('Hero photo'),
+                            Toggle::make('hero.showForm')->label('Enquiry form under the hero'),
+                            Toggle::make('copy.stripVisible')->label('Service strip'),
+                            Toggle::make('clientLogosEnabled')->label('Client logos'),
+                            Toggle::make('copy.expertiseVisible')->label('Expertise'),
+                            Toggle::make('copy.tickerVisible')->label('News ticker'),
+                            Toggle::make('copy.tickerTipsVisible')->label('Tips in the ticker'),
+                            Toggle::make('whatWeDo.visible')->label('What we do'),
+                            Toggle::make('industries.visible')->label('Industries'),
+                            Toggle::make('whyUs.visible')->label('Why choose us'),
+                            Toggle::make('process.visible')->label('How it works'),
+                            Toggle::make('copy.reachVisible')->label('Global reach'),
+                            Toggle::make('fieldwork.visible')->label('Audits and events'),
+                            Toggle::make('marks.visible')->label('Approval marks'),
+                            Toggle::make('popular.visible')->label('Popular certifications'),
+                            Toggle::make('explore.visible')->label('Browse by market'),
+                            Toggle::make('latest.visible')->label('Latest resources'),
+                            Toggle::make('testimonials.visible')->label('Client stories'),
+                            Toggle::make('promos.visible')->label('Promo cards'),
+                            Toggle::make('faq.visible')->label('FAQ'),
+                            Toggle::make('copy.ctaVisible')->label('Closing band'),
+                        ]),
+                ]),
                 Tab::make('Hero')->icon(Heroicon::OutlinedSparkles)->statePath('hero')->schema([
-                    Section::make('Headline')->columns(2)->schema([
-                        TextInput::make('badge')->label('Small line above the headline (optional)')->maxLength(60)->columnSpanFull()
-                            ->helperText('Part of the page’s main heading for Google, so name the services, e.g. “Making certification simple for BIS, WPC, TEC & CE”.'),
-                        TextInput::make('title')->label('Headline')->required()->maxLength(90)->columnSpanFull()
-                            ->helperText('Each sentence starts a new line, e.g. “Be tested. Be certified.”'),
-                        TextInput::make('highlight')->label('Coloured end of the headline')->maxLength(60)->helperText('Shown on its own line, underlined.'),
+                    Section::make('Headline')->columns(2)->collapsed()->schema([
+                        TextInput::make('badge')->label('Earlier small line (kept for older layouts)')->maxLength(60)->columnSpanFull()
+                            ->helperText('The current front page headline is edited under Current page text.'),
+                        TextInput::make('title')->label('Earlier headline')->required()->maxLength(90)->columnSpanFull()
+                            ->helperText('Kept so older layouts and previews still have a headline. The current front page uses Current page text.'),
+                        TextInput::make('highlight')->label('Coloured end of the earlier headline')->maxLength(60),
                         WordEditor::body('intro', 300)->columnSpanFull(),
                         Toggle::make('showSearch')->label('Show the site search bar under the headline')->live()->columnSpanFull()
                             ->helperText('Visitors search certifications, testing, standards, products, HSN codes and guides. It takes the place of the main button and phone number here.'),
-                        TextInput::make('buttonLabel')->label('Main button text')->required()->maxLength(40)
+                        TextInput::make('buttonLabel')->label('Earlier main button text')->required()->maxLength(40)
                             ->helperText(fn ($get) => $get('showSearch') ? 'Still shown under “How it works” further down the page.' : null),
-                        TextInput::make('buttonLink')->label('Main button link')->required()->placeholder('/contact'),
+                        TextInput::make('buttonLink')->label('Earlier main button link')->required()->placeholder('/contact'),
                         Toggle::make('showPhone')->label('Show the phone number button next to it')->columnSpanFull()
                             ->visible(fn ($get) => ! $get('showSearch')),
                     ]),
@@ -112,9 +141,8 @@ class ManageHomePage extends Page
                                 IconPicker::make(),
                                 ImageUpload::icon('iconImage', 'icons/home')->columnSpanFull(),
                                 Textarea::make('text')->rows(2)->maxLength(110)->columnSpanFull()->helperText('Fits two lines over the photo.'),
-                                ImageUpload::make('image', 'hero/slides', maxWidth: 1600)->label('Photo')->columnSpanFull()
-                                    ->imageEditorAspectRatioOptions([null, '4:3'])
-                                    ->helperText('Landscape, at least 1200 × 900 px, with a calm lower third. Leave empty to use the built-in photo for this icon.'),
+                                ImageUpload::media('image', 'hero/slides', maxWidth: 1600)->label('Photo, GIF, WebP or short video')->columnSpanFull()
+                                    ->helperText('Landscape, at least 1200 × 900 px. PNG, JPG, WebP, GIF, MP4 or WebM. Leave empty to use the built-in photo for this icon.'),
                             ])->columns(2)->maxItems(6)->reorderableWithDragAndDrop()->collapsible()->addActionLabel('Add slide')
                             ->itemLabel(fn (array $state) => $state['title'] ?? null)
                             ->visible(fn ($get) => ! $get('showForm')),
@@ -124,9 +152,9 @@ class ManageHomePage extends Page
                             TextInput::make('formSubtitle')->label('Form subtitle')->maxLength(120),
                         ]),
                     ]),
-                    Section::make('Background image')->compact()->columns(2)->collapsible()->schema([
-                        ImageUpload::make('image', 'hero', maxWidth: 2400)->label('Image')->columnSpanFull()
-                            ->helperText('Landscape photo, at least 1920 × 1000 px. Leave empty for the plain background.'),
+                    Section::make('Hero image')->compact()->columns(2)->schema([
+                        ImageUpload::media('image', 'hero', maxWidth: 2400)->label('Hero image, GIF, WebP or short video')->columnSpanFull()
+                            ->helperText('Shown on the front page hero. PNG, JPG, WebP, GIF, AVIF, MP4 or WebM, up to 16 MB. Landscape, at least 1920 × 1000 px. Leave empty for the built-in photo. If scrolling slides are added below, those play instead.'),
                         TextInput::make('imageAlt')->label('Describe the image')->helperText('For screen readers and Google Images. Leave empty if purely decorative.'),
                         Select::make('overlay')->label('Text style')->options([
                             'light' => 'Dark text on a light wash (bright photos)',
@@ -135,6 +163,23 @@ class ManageHomePage extends Page
                         Select::make('position')->label('Keep this part of the photo in view')->options([
                             'center' => 'Centre', 'top' => 'Top', 'bottom' => 'Bottom', 'left' => 'Left', 'right' => 'Right',
                         ])->default('center')->selectablePlaceholder(false),
+                    ]),
+                    Section::make('Scrolling hero media')->compact()->schema([
+                        TextInput::make('slideSeconds')->label('Seconds on each slide')->numeric()->minValue(3)->maxValue(15)->default(5)
+                            ->helperText('Used when two or more slides are uploaded. The hero then changes on its own.'),
+                        Repeater::make('slides')->label('Slides')
+                            ->helperText('Add two or more images, animated GIF or WebP files, or short videos. They scroll on their own beside the headline. Drag to reorder.')
+                            ->schema([
+                                ImageUpload::media('image', 'hero/slides', maxWidth: 2400)->label('Image, GIF, WebP or video')->required()->columnSpanFull(),
+                                TextInput::make('imageAlt')->label('Describe this slide')->maxLength(140)
+                                    ->helperText('For screen readers and Google Images.'),
+                                Toggle::make('hidden')->label('Hide from the website'),
+                            ])
+                            ->reorderableWithDragAndDrop()
+                            ->collapsible()
+                            ->maxItems(8)
+                            ->addActionLabel('Add slide')
+                            ->itemLabel(fn (array $state) => ($state['imageAlt'] ?? null) ?: 'Hero slide'),
                     ]),
                 ]),
 
@@ -153,6 +198,14 @@ class ManageHomePage extends Page
                     Section::make('Approval marks strip')->statePath('marks')->compact()->columns(2)->schema([
                         Toggle::make('visible')->label('Show this section')->columnSpanFull(),
                         TextInput::make('title')->label('Heading')->maxLength(80),
+                        Repeater::make('items')->label('Marks')->columnSpanFull()
+                            ->schema([
+                                TextInput::make('label')->required()->maxLength(40),
+                                TextInput::make('href')->label('Link')->required()->placeholder('/certification/india'),
+                                TextInput::make('id')->hidden()->dehydrated(),
+                            ])->columns(2)->reorderableWithDragAndDrop()->collapsed()
+                            ->itemLabel(fn (array $state) => $state['label'] ?? null)
+                            ->helperText('The logo stays with each mark. Edit the name visitors see and the page it opens.'),
                     ]),
                     Section::make('Client logos')->compact()
                         ->description('One logo library for the home page and the certification and testing service pages.')
@@ -294,6 +347,126 @@ class ManageHomePage extends Page
                         ->helperText('Also published to Google as FAQ structured data.'),
                 ]),
 
+                Tab::make('Current page text')->icon(Heroicon::OutlinedPencilSquare)->statePath('copy')->schema([
+                    Section::make('Headline')->compact()->columns(2)->schema([
+                        TextInput::make('heroKicker')->label('Small line above the headline')->maxLength(80)->columnSpanFull(),
+                        TextInput::make('heroTitle')->label('First headline line')->maxLength(80),
+                        TextInput::make('heroTitleLine2')->label('Second headline line')->maxLength(80),
+                        Textarea::make('heroIntro')->label('Introduction')->rows(3)->maxLength(400)->columnSpanFull(),
+                        TextInput::make('heroPrimaryLabel')->label('Main button text')->maxLength(40),
+                        TextInput::make('heroPrimaryLink')->label('Main button link')->placeholder('/services'),
+                        TextInput::make('heroSecondaryLabel')->label('Second button text')->maxLength(40),
+                        TextInput::make('heroSecondaryLink')->label('Second button link')->placeholder('/contact'),
+                        Toggle::make('heroSecondaryVisible')->label('Show the second hero button')->columnSpanFull(),
+                        Toggle::make('heroImageVisible')->label('Show the hero photo')->columnSpanFull(),
+                    ]),
+                    Section::make('Header')->compact()->columns(2)
+                        ->description('Button words in the site header. Menu names here apply until Website → Header menu is saved; after that, edit the menu there.')
+                        ->schema([
+                            TextInput::make('headerTalk')->label('Talk button')->maxLength(30),
+                            TextInput::make('headerSearch')->label('Search label')->maxLength(30),
+                            TextInput::make('headerCall')->label('Call button')->maxLength(30),
+                            TextInput::make('headerViewAll')->label('View-all link')->maxLength(40)->helperText('{label} is the menu name.'),
+                            TextInput::make('headerAll')->label('All-links label')->maxLength(40)->helperText('{label} is the group name.'),
+                            Repeater::make('nav')->label('Top menu names')->columnSpanFull()
+                                ->schema([
+                                    TextInput::make('id')->hidden()->dehydrated(),
+                                    TextInput::make('label')->required()->maxLength(40),
+                                ])->reorderable(false)->addable(false)->deletable(false)
+                                ->itemLabel(fn (array $state) => $state['label'] ?? null),
+                            Repeater::make('navGroups')->label('Menu group headings')->columnSpanFull()
+                                ->schema([
+                                    TextInput::make('label')->required()->maxLength(60),
+                                    TextInput::make('description')->maxLength(140),
+                                ])->columns(2)->collapsed()->reorderable(false)->addable(false)->deletable(false)
+                                ->itemLabel(fn (array $state) => $state['label'] ?? null),
+                            Repeater::make('navLinks')->label('Fixed menu links')->columnSpanFull()
+                                ->schema([
+                                    TextInput::make('href')->hidden()->dehydrated(),
+                                    TextInput::make('label')->required()->maxLength(40),
+                                    TextInput::make('description')->maxLength(140),
+                                ])->columns(2)->collapsed()->reorderable(false)->addable(false)->deletable(false)
+                                ->itemLabel(fn (array $state) => $state['label'] ?? null),
+                        ]),
+                    Section::make('Service strip')->compact()->schema([
+                        Toggle::make('stripVisible')->label('Show this section'),
+                        Repeater::make('strip')->hiddenLabel()->schema([
+                            TextInput::make('label')->required()->maxLength(40),
+                            TextInput::make('href')->label('Link')->required(),
+                        ])->columns(2)->reorderableWithDragAndDrop()->maxItems(6)
+                            ->itemLabel(fn (array $state) => $state['label'] ?? null),
+                    ]),
+                    Section::make('Expertise')->compact()->columns(2)->schema([
+                        Toggle::make('expertiseVisible')->label('Show this section')->columnSpanFull(),
+                        TextInput::make('expertiseKicker')->label('Small label above the heading')->maxLength(40),
+                        TextInput::make('expertiseHeading')->label('Heading')->maxLength(120)->columnSpanFull(),
+                        Textarea::make('expertiseText')->label('Text')->rows(3)->maxLength(400)->columnSpanFull(),
+                        TextInput::make('expertiseLink')->label('Link text')->maxLength(40),
+                        TextInput::make('expertiseLinkUrl')->label('Link')->placeholder('/services'),
+                    ]),
+                    Section::make('News ticker')->compact()->columns(2)->schema([
+                        Toggle::make('tickerVisible')->label('Show this section')->columnSpanFull(),
+                        Toggle::make('tickerTipsVisible')->label('Show tips')->columnSpanFull()
+                            ->helperText('Turn this off to remove tips from the ticker. Regulatory news can stay.'),
+                        TextInput::make('tickerLive')->label('Live label')->maxLength(20),
+                        TextInput::make('tickerLabel')->label('Ticker heading')->maxLength(40),
+                        TextInput::make('tickerNewsKind')->label('News label')->maxLength(20),
+                        TextInput::make('tickerTipKind')->label('Tip label')->maxLength(20),
+                        Repeater::make('tickerTips')->label('Tips')->columnSpanFull()
+                            ->helperText('Leave empty to keep showing the latest blog guides. Add a tip to choose the wording and link. Delete a tip to remove it.')
+                            ->schema([
+                                TextInput::make('title')->label('Tip')->required()->maxLength(140),
+                                TextInput::make('href')->label('Link')->required()->placeholder('/resources/blogs/example'),
+                                TextInput::make('publishedAt')->label('Date')->placeholder('2026-12-07')->maxLength(20),
+                            ])->columns(3)->reorderableWithDragAndDrop()->maxItems(8)
+                            ->itemLabel(fn (array $state) => $state['title'] ?? null),
+                    ]),
+                    Section::make('Section labels')->compact()->columns(2)->schema([
+                        TextInput::make('viewDetails')->label('Card link text')->maxLength(30),
+                        TextInput::make('industriesKicker')->label('Industries small label')->maxLength(40),
+                        TextInput::make('industriesLinkHint')->label('All-industries line')->maxLength(60),
+                        TextInput::make('whyKicker')->label('Why-us small label')->maxLength(40),
+                        TextInput::make('processKicker')->label('How-it-works small label')->maxLength(40),
+                        TextInput::make('latestKicker')->label('Insights small label')->maxLength(40),
+                        TextInput::make('exploreIntro')->label('Line under the browse heading')->maxLength(160)->columnSpanFull(),
+                        TextInput::make('exploreSeeAll')->label('See-all link')->maxLength(60)->helperText('{count} and {title} are filled in.'),
+                        TextInput::make('exploreMore')->label('More-about link')->maxLength(60)->helperText('{title} is filled in.'),
+                        TextInput::make('faqLink')->label('FAQ contact link')->maxLength(40),
+                    ]),
+                    Section::make('Global reach')->compact()->columns(2)->schema([
+                        Toggle::make('reachVisible')->label('Show this section')->columnSpanFull(),
+                        TextInput::make('reachKicker')->label('Small label above the heading')->maxLength(40),
+                        TextInput::make('reachHeading')->label('Heading')->maxLength(90)->helperText('{countries} is the countries figure from the numbers strip.')->columnSpanFull(),
+                        Textarea::make('reachText')->label('Text')->rows(3)->maxLength(400)->columnSpanFull(),
+                        TextInput::make('reachLink')->label('Link text')->maxLength(40),
+                        TextInput::make('reachLinkUrl')->label('Link')->placeholder('/certification'),
+                        Repeater::make('markets')->label('Market names')->columnSpanFull()
+                            ->schema([
+                                TextInput::make('path')->hidden()->dehydrated(),
+                                TextInput::make('mark')->required()->maxLength(20),
+                                TextInput::make('country')->required()->maxLength(40),
+                            ])->columns(2)->collapsed()->reorderable(false)->addable(false)->deletable(false)
+                            ->itemLabel(fn (array $state) => trim(($state['mark'] ?? '').' · '.($state['country'] ?? '')) ?: null),
+                    ]),
+                    Section::make('Audits and events labels')->compact()->columns(2)->schema([
+                        TextInput::make('auditsHeading')->label('Audits heading')->maxLength(60),
+                        TextInput::make('auditsLink')->label('All audits link')->maxLength(30),
+                        TextInput::make('eventsLink')->label('All events link')->maxLength(30),
+                        TextInput::make('pastEvent')->label('Past event label')->maxLength(30),
+                        TextInput::make('eventsNote')->label('Line under the events')->maxLength(80)->columnSpanFull(),
+                        TextInput::make('eventsNoteLink')->label('Events contact link')->maxLength(80)->columnSpanFull(),
+                    ]),
+                    Section::make('Closing band')->compact()->columns(2)->schema([
+                        Toggle::make('ctaVisible')->label('Show this section')->columnSpanFull(),
+                        TextInput::make('ctaHeading')->label('Heading')->maxLength(90)->columnSpanFull(),
+                        TextInput::make('ctaText')->label('Line under the heading')->maxLength(120)->columnSpanFull(),
+                        TextInput::make('ctaButton')->label('Button text')->maxLength(40),
+                        TextInput::make('ctaLink')->label('Button link')->placeholder('/contact'),
+                        TextInput::make('subscribed')->label('Newsletter confirmed message')->maxLength(120)->columnSpanFull(),
+                        TextInput::make('unsubscribed')->label('Newsletter stopped message')->maxLength(120)->columnSpanFull(),
+                    ]),
+                ]),
+
                 Tab::make('SEO')->icon(Heroicon::OutlinedMagnifyingGlass)->statePath('seo')->schema([
                     TextInput::make('title')->label('Browser and Google title')->required()->maxLength(70)
                         ->hint(fn (?string $state) => mb_strlen((string) $state).'/70'),
@@ -314,7 +487,7 @@ class ManageHomePage extends Page
                 ->footer([
                     Actions::make([
                         Action::make('save')->label('Save home page')->submit('save')->keyBindings(['mod+s']),
-                    ]),
+                    ])->sticky(),
                 ]),
         ]);
     }
@@ -322,7 +495,27 @@ class ManageHomePage extends Page
     public function save(): void
     {
         $setting = Setting::firstOrNew(['key' => 'home']);
-        $setting->value = HomePage::merge(HomePage::settings(), $this->form->getState());
+        $value = HomePage::merge(HomePage::settings(), $this->form->getState());
+        $previous = Setting::get('home') ?? [];
+        $copy = is_array($value['copy'] ?? null) ? $value['copy'] : [];
+        $previousCopy = is_array($previous['copy'] ?? null) ? $previous['copy'] : null;
+        $previousHasCopyText = is_array($previousCopy) && ! HomePage::copyMatchesDefaults($previousCopy);
+        // Saving other home page fields must not lock in the default Current page text.
+        if (! $previousHasCopyText && HomePage::copyMatchesDefaults($copy)) {
+            $flags = [];
+            foreach (HomePage::copyVisibilityKeys() as $key) {
+                $default = HomePage::defaults()['copy'][$key] ?? true;
+                if (array_key_exists($key, $copy) && (bool) $copy[$key] !== (bool) $default) {
+                    $flags[$key] = (bool) $copy[$key];
+                }
+            }
+            if ($flags !== []) {
+                $value['copy'] = $flags;
+            } else {
+                unset($value['copy']);
+            }
+        }
+        $setting->value = $value;
         $setting->save();
 
         Notification::make()->success()->title('Home page saved')->body('The website shows the changes after its next build.')->send();

@@ -15,6 +15,7 @@ use App\Filament\Resources\Posts\Pages\ListPosts;
 use App\Models\Category;
 use App\Models\Post;
 use App\Models\Scheme;
+use App\Models\Service;
 use App\Support\Discover;
 use App\Support\SchemeClassifier;
 use BackedEnum;
@@ -24,9 +25,12 @@ use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ReplicateAction;
+use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TagsInput;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\ToggleButtons;
 use Filament\Navigation\NavigationItem;
@@ -120,6 +124,20 @@ class PostResource extends Resource
                         DiscoverFields::summary(),
                         WordEditor::article(ImageUpload::inEditor(RichEditor::make('content')->required(), 'posts/inline'), media: true)
                             ->extraInputAttributes(['style' => 'min-height: 24rem']),
+                        Section::make('Regulatory notice')
+                            ->visible(fn (Get $get) => $get('type') === 'update')
+                            ->columns(2)
+                            ->schema([
+                                TextInput::make('notification_number')->label('Notification number')->maxLength(120),
+                                DatePicker::make('effective_date')->label('Effective date'),
+                                TextInput::make('government_source')->label('Government source')->url()->maxLength(500)->columnSpanFull()
+                                    ->helperText('Official gazette, ministry or BIS page for this notice.'),
+                                TagsInput::make('affected_products')->label('Affected products')->placeholder('Add a product and press Enter')->columnSpanFull(),
+                                Textarea::make('technical_explanation')->label('Technical explanation')->rows(4)->columnSpanFull(),
+                            ]),
+                        Select::make('related_service_paths')->label('Related services')->multiple()->searchable()->preload()
+                            ->options(fn () => Service::query()->orderBy('title')->pluck('title', 'path'))
+                            ->helperText('Shown under the article so readers can open the matching certification or testing page.'),
                         FaqRepeater::make(),
                     ]),
                 Group::make()->columnSpan(1)->schema([

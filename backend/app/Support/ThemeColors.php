@@ -145,6 +145,24 @@ class ThemeColors
         return $hex;
     }
 
+    /** Darken a hue until white text on it meets WCAG AA. */
+    public static function overlayInk(mixed $hex, float $min = 4.5): string
+    {
+        return self::readableOnWhite(self::hex($hex) ?? '#075477', $min);
+    }
+
+    public static function rgba(string $hex, float $alpha): string
+    {
+        [$r, $g, $b] = self::rgb(self::hex($hex) ?? '#075477');
+
+        return sprintf('rgb(%d %d %d / %s)', $r, $g, $b, rtrim(rtrim(number_format($alpha, 2, '.', ''), '0'), '.'));
+    }
+
+    public static function mixHex(string $from, string $to, float $amount): string
+    {
+        return self::mix(self::hex($from) ?? '#075477', self::hex($to) ?? '#ffffff', $amount);
+    }
+
     /** @return array<string, string> */
     private static function brandScale(string $brand): array
     {

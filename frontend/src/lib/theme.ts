@@ -15,5 +15,5 @@ export function themeStyle(site: Site): string {
 
 export function themeColor(site: Site): string {
   const brand = site.colors?.brand;
-  return brand && HEX.test(brand) ? brand : '#225175';
+  return brand && HEX.test(brand) ? brand : '#075477';
 }

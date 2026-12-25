@@ -12,10 +12,13 @@ use Filament\Actions\EditAction;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Password;
 use UnitEnum;
 
 class UserResource extends Resource
@@ -35,14 +38,40 @@ class UserResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->columns(2)->components([
-            TextInput::make('name')->required(),
-            TextInput::make('email')->email()->required()->unique(ignoreRecord: true),
+            TextInput::make('name')->required()->maxLength(255),
+            TextInput::make('email')->label('Login email')->email()->required()->maxLength(255)->unique(ignoreRecord: true),
             TextInput::make('password')->password()->revealable()
                 ->required(fn (string $operation) => $operation === 'create')
                 ->dehydrated(fn (?string $state) => filled($state))
-                ->minLength(12)
-                ->helperText(fn (string $operation) => $operation === 'edit' ? 'Leave blank to keep the current password.' : 'At least 12 characters.'),
-            Radio::make('role')->options(User::ROLES)->required()->default('editor'),
+                ->rule(Password::default())
+                ->autocomplete('new-password')
+                ->helperText(fn (string $operation) => $operation === 'edit' ? 'Leave blank to keep the current password. At least 12 characters, with letters and numbers.' : 'At least 12 characters, with letters and numbers.'),
+            TextInput::make('password_confirmation')->label('Confirm password')->password()->revealable()
+                ->dehydrated(false)
+                ->autocomplete('new-password')
+                ->same('password')
+                ->required(fn (Get $get, string $operation) => $operation === 'create' || filled($get('password')))
+                ->visible(fn (Get $get, string $operation) => $operation === 'create' || filled($get('password'))),
+            TextInput::make('currentPassword')->label('Your current password')->password()->revealable()
+                ->dehydrated(false)
+                ->autocomplete('current-password')
+                ->currentPassword()
+                ->visible(fn (?User $record, string $operation) => $operation === 'edit' && $record?->is(auth()->user()))
+                ->required(fn (Get $get, ?User $record, string $operation) => $operation === 'edit'
+                    && $record?->is(auth()->user())
+                    && (filled($get('password')) || $get('email') !== $record->email))
+                ->helperText('Required to change your own login email or password.'),
+            Radio::make('role')->options(User::ROLES)->required()->default('editor')
+                ->disabled(fn (?User $record) => $record?->isLastAdmin() ?? false)
+                ->dehydrated()
+                ->helperText(fn (?User $record) => $record?->isLastAdmin() ? 'The last admin must keep the admin role.' : null)
+                ->rules([
+                    fn (?User $record) => function (string $attribute, mixed $value, \Closure $fail) use ($record) {
+                        if ($record?->isLastAdmin() && $value !== 'admin') {
+                            $fail('The last admin cannot be changed to another role.');
+                        }
+                    },
+                ]),
         ]);
     }
 
@@ -55,8 +84,18 @@ class UserResource extends Resource
         ])->recordActions([
             Action::make('activity')->icon('heroicon-o-clock')->color('gray')
                 ->url(fn (User $record) => ActivityResource::getUrl('index', ['filters' => ['causer_id' => ['value' => $record->id]]])),
-            EditAction::make(),
-            DeleteAction::make()->hidden(fn (User $record) => $record->is(auth()->user())),
+            EditAction::make()
+                ->mutateDataUsing(function (array $data): array {
+                    unset($data['currentPassword'], $data['password_confirmation']);
+
+                    return $data;
+                })
+                ->after(function (User $record): void {
+                    if ($record->wasChanged('password')) {
+                        $record->forceFill(['remember_token' => Str::random(60)])->save();
+                    }
+                }),
+            DeleteAction::make()->hidden(fn (User $record) => $record->is(auth()->user()) || $record->isLastAdmin()),
         ]);
     }
 

@@ -31,6 +31,14 @@ class ThemeColorsTest extends TestCase
         $this->assertGreaterThanOrEqual(4.5, ThemeColors::contrast($safe, '#ffffff'));
     }
 
+    public function test_login_overlay_ink_keeps_white_text_readable(): void
+    {
+        $this->assertSame('#075477', ThemeColors::overlayInk('#075477'));
+        $ink = ThemeColors::overlayInk('#f6d7a8');
+        $this->assertGreaterThanOrEqual(4.5, ThemeColors::contrast($ink, '#ffffff'));
+        $this->assertSame('rgb(7 84 119 / 0.88)', ThemeColors::rgba('#075477', 0.88));
+    }
+
     public function test_default_tokens_keep_the_current_brand_palette(): void
     {
         $tokens = ThemeColors::tokens(ThemeColors::DEFAULTS);

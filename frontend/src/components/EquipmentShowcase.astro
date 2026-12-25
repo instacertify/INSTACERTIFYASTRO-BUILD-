@@ -1,0 +1,40 @@
+---
+import EquipmentInstrumentCard from './EquipmentInstrumentCard.astro';
+
+interface Props {
+  heading: string;
+  intro?: string;
+  items: {
+    name: string;
+    slug?: string;
+    url: string;
+    brand?: string | null;
+    modelNumber?: string | null;
+    summary?: string | null;
+    featured?: boolean;
+    calibrationStatus?: string | null;
+    calibrationSource?: string | null;
+    image?: string | null;
+    imageAlt?: string | null;
+    specifications?: { parameter: string; value: string }[];
+    category?: { slug?: string } | null;
+  }[];
+  showFeatured?: boolean;
+  viewLabel?: string;
+  quoteLabel?: string;
+}
+
+const { heading, intro, items, showFeatured = false, viewLabel, quoteLabel } = Astro.props;
+---
+
+{items.length > 0 && (
+  <section class="eq-section">
+    <div class="container-page">
+      <h2>{heading}</h2>
+      {intro && <p class="eq-copy">{intro}</p>}
+      <div class="eq-grid products">
+        {items.map((item) => <EquipmentInstrumentCard item={item} showFeatured={showFeatured} viewLabel={viewLabel} quoteLabel={quoteLabel} />)}
+      </div>
+    </div>
+  </section>
+)}

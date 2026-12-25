@@ -287,6 +287,52 @@ class LandingPageTest extends TestCase
             ->assertHasNoFormErrors();
 
         $this->assertTrue(LandingPage::where('path', 'lp/new-campaign')->exists());
+
+        Livewire::test(CreateLandingPage::class)
+            ->fillForm(['title' => 'Open URL', 'path' => 'bis-campaign', 'status' => 'published', 'content' => ['hero' => ['headline' => 'Open URL']]])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $this->assertTrue(LandingPage::where('path', 'bis-campaign')->exists());
+        $this->getJson('/api/v1/landing-pages/bis-campaign')->assertOk()->assertJsonPath('data.url', '/bis-campaign');
+    }
+
+    public function test_section_headings_extra_tiles_and_hidden_sections_are_saved(): void
+    {
+        $page = LandingPage::create([
+            'title' => 'Layout extras', 'path' => 'lp/layout-extras', 'status' => 'draft',
+            'content' => [
+                'hero' => ['headline' => 'Layout extras'],
+                'steps' => ['heading' => 'How it works', 'items' => [['title' => 'Check']]],
+            ],
+        ]);
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+
+        Livewire::test(EditLandingPage::class, ['record' => $page->getKey()])
+            ->fillForm([
+                'content' => [
+                    'hero' => ['headline' => 'Layout extras'],
+                    'steps' => ['heading' => 'How it works', 'items' => [['title' => 'Check']]],
+                    'layout' => [
+                        ['type' => 'steps', 'enabled' => true, 'heading' => 'From enquiry to licence', 'menu' => 'Process'],
+                        ['type' => 'reviews', 'enabled' => false, 'heading' => 'What clients say'],
+                        ['type' => 'tiles', 'enabled' => true, 'heading' => 'Who this is for', 'items' => [
+                            ['title' => 'Factories', 'text' => 'ISI and CRS.', 'href' => '/certification'],
+                        ]],
+                        ['type' => 'closing', 'enabled' => false, 'heading' => 'Start with a free check'],
+                    ],
+                ],
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $content = $page->fresh()->content;
+        $this->assertSame('From enquiry to licence', $content['layout'][0]['heading']);
+        $this->assertSame('From enquiry to licence', $content['steps']['heading']);
+        $this->assertFalse($content['layout'][1]['enabled']);
+        $this->assertSame('tiles', $content['layout'][2]['type']);
+        $this->assertSame('Factories', $content['layout'][2]['items'][0]['title']);
+        $this->assertFalse($content['layout'][3]['enabled']);
     }
 
     public function test_protocol_relative_card_and_tile_links_are_rejected(): void
@@ -314,6 +360,68 @@ class LandingPageTest extends TestCase
 
         $this->assertNull($page->fresh()->content['options']['items'][0]['link'] ?? null);
         $this->assertSame('/certification', $page->fresh()->content['related']['keywords'][0]['href'] ?? null);
+    }
+
+    public function test_option_tiles_keep_the_chosen_icon_and_size(): void
+    {
+        $page = LandingPage::create([
+            'title' => 'Option icons', 'path' => 'lp/option-icons', 'status' => 'draft',
+            'content' => [
+                'hero' => ['headline' => 'Option icons'],
+                'options' => ['items' => [['title' => 'ISI Mark']]],
+            ],
+        ]);
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+
+        Livewire::test(EditLandingPage::class, ['record' => $page->getKey()])
+            ->fillForm([
+                'content' => [
+                    'hero' => ['headline' => 'Option icons'],
+                    'options' => [
+                        'icon_size' => 'large',
+                        'items' => [
+                            ['title' => 'ISI Mark', 'icon' => 'verified'],
+                            ['title' => 'CRS', 'icon' => 'memory', 'icon_size' => 'small'],
+                            ['title' => 'Import desk', 'icon' => 'public'],
+                            ['title' => 'Renewals', 'icon' => 'event_repeat', 'icon_size' => 'full'],
+                        ],
+                    ],
+                ],
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $options = $page->fresh()->content['options'];
+        $this->assertSame('large', $options['icon_size']);
+        $this->assertCount(4, $options['items']);
+        $this->assertSame('verified', $options['items'][0]['icon']);
+        $this->assertSame('small', $options['items'][1]['icon_size']);
+        $this->assertSame('event_repeat', $options['items'][3]['icon']);
+        $this->assertSame('full', $options['items'][3]['icon_size']);
+    }
+
+    public function test_hero_keeps_the_chosen_backdrop_and_hue(): void
+    {
+        Storage::disk(config('instacertify.media_disk'))->put('landing/hero/backdrop.webp', 'backdrop');
+        $page = LandingPage::create([
+            'title' => 'Hero look', 'path' => 'lp/hero-look', 'status' => 'published',
+            'content' => ['hero' => ['headline' => 'Hero look', 'backdrop' => 'landing/hero/backdrop.webp', 'hue' => '#2f9e6b']],
+        ]);
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+
+        Livewire::test(EditLandingPage::class, ['record' => $page->getKey()])
+            ->set('data.content.hero.hue', '#1d6fb8')
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $hero = $page->fresh()->content['hero'];
+        $this->assertSame('landing/hero/backdrop.webp', $hero['backdrop']);
+        $this->assertSame('#1d6fb8', strtolower((string) $hero['hue']));
+
+        $this->getJson('/api/v1/landing-pages/lp/hero-look')
+            ->assertOk()
+            ->assertJsonPath('data.content.hero.hue', $hero['hue']);
+        $this->assertStringEndsWith('/landing/hero/backdrop.webp', $this->getJson('/api/v1/landing-pages/lp/hero-look')->json('data.content.hero.backdrop'));
     }
 
     public function test_leads_keep_the_ad_keyword_and_click_id(): void

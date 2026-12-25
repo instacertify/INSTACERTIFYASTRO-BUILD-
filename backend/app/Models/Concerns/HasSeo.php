@@ -2,6 +2,7 @@
 
 namespace App\Models\Concerns;
 
+use App\Models\Author;
 use App\Support\Images;
 use App\Support\StructuredData;
 
@@ -20,6 +21,7 @@ trait HasSeo
     public function seoMeta(string $title, ?string $description = null): array
     {
         $seo = $this->seo ?? [];
+        $profile = filled($seo['reviewer_id'] ?? null) ? Author::query()->find($seo['reviewer_id']) : null;
 
         return array_filter([
             'title' => $seo['title'] ?? "{$title} | Instacertify",
@@ -30,8 +32,9 @@ trait HasSeo
             'image' => Images::url($seo['image'] ?? null),
             'canonical' => $seo['canonical'] ?? null,
             'robots' => $seo['robots'] ?? 'index,follow',
-            'reviewer' => $seo['reviewer'] ?? null,
-            'reviewerCredentials' => $seo['reviewer_credentials'] ?? null,
+            'reviewer' => $profile?->name ?? ($seo['reviewer'] ?? null),
+            'reviewerCredentials' => $profile?->credentials ?: ($profile?->role ?: ($seo['reviewer_credentials'] ?? null)),
+            'reviewerUrl' => $profile ? "https://instacertify.com/author/{$profile->slug}" : null,
             'reviewedAt' => $seo['reviewed_at'] ?? null,
             ...StructuredData::forApi($seo),
         ], fn ($v) => $v !== null && $v !== '');

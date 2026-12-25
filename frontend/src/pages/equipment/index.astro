@@ -1,0 +1,227 @@
+---
+import { getImage } from 'astro:assets';
+import Layout from '../../layouts/Layout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import EquipmentMissing from '../../components/EquipmentMissing.astro';
+import EquipmentQuoteDialog from '../../components/EquipmentQuoteDialog.astro';
+import EquipmentQuoteForm from '../../components/EquipmentQuoteForm.astro';
+import EquipmentShowcase from '../../components/EquipmentShowcase.astro';
+import { getEquipment, getSite } from '../../lib/content';
+import { breadcrumbSchema } from '../../lib/breadcrumbs';
+import { atHeight, responsive } from '../../lib/images';
+import heroLab from '../../assets/home/hero-lab.jpg';
+import '../../styles/equipment.css';
+
+const catalogue = await getEquipment();
+if (!catalogue) return Astro.rewrite('/404');
+
+const site = await getSite();
+const trail = [{ label: 'Equipment' }];
+const featured = catalogue.instruments.filter((item) => item.featured).slice(0, 6);
+const page = catalogue.page;
+const industries = catalogue.industries?.length ? catalogue.industries : ['Electronics', 'Automotive', 'Construction', 'Chemicals', 'Plastics and Polymers', 'Manufacturing', 'Research and Development', 'Testing Laboratories', 'Electrical Equipment', 'Consumer Products'];
+const heroSizes = '(min-width: 1024px) 36rem, calc(100vw - 2rem)';
+const cmsHero = page?.heroImage ? await responsive(page.heroImage, [640, 960, 1280]) : null;
+const fallbackHero = cmsHero ? null : await getImage({
+  src: heroLab,
+  width: 1280,
+  height: Math.round((1280 * heroLab.height) / heroLab.width),
+  widths: [640, 960, 1280],
+  sizes: heroSizes,
+  format: 'webp',
+  quality: 72,
+});
+const heroPhoto = cmsHero
+  ? { src: cmsHero.src, srcset: cmsHero.srcset, width: cmsHero.width, height: cmsHero.height }
+  : { src: fallbackHero!.src, srcset: fallbackHero!.srcSet.attribute, width: fallbackHero!.attributes.width, height: fallbackHero!.attributes.height };
+const heroAlt = page?.heroImageAlt || 'Laboratory testing equipment';
+const categoryPhotos = await Promise.all(catalogue.categories.map((category) => responsive(category.image, [320, 480, 640])));
+const brandLogos = await Promise.all(catalogue.brands.map((brand) => atHeight(brand.logo, 36)));
+const searchItems = await Promise.all(catalogue.instruments.map(async (item) => {
+  const photo = item.image ? await responsive(item.image, [320, 480]) : null;
+  return {
+    name: item.name,
+    url: item.url,
+    brand: item.brand,
+    model: item.modelNumber,
+    summary: item.summary,
+    category: item.category?.name,
+    image: photo?.src ?? item.image,
+    imageAlt: item.imageAlt || item.name,
+    search: [item.name, item.brand, item.modelNumber, item.summary, item.category?.name, item.productType, ...(item.industries?.length ? item.industries : item.industry ? [item.industry] : [])].filter(Boolean).join(' '),
+  };
+}));
+const reasons = page?.why?.length ? page.why : [
+  { title: 'Global Manufacturer Network', text: 'We identify suitable instruments through domestic and international supplier networks.' },
+  { title: 'Multiple Product Categories', text: 'Testing, measurement, calibration and laboratory equipment can be sourced in one place.' },
+  { title: 'Technical Product Assistance', text: 'Share the application and we will help narrow the instrument options.' },
+  { title: 'Competitive Sourcing', text: 'Quotations are prepared against the requirement, without a public price list.' },
+  { title: 'Import and Delivery Coordination', text: 'Where feasible we coordinate import, direct shipment or dropshipping.' },
+  { title: 'Customer Support', text: 'The same team stays with the enquiry from requirement to quotation.' },
+];
+---
+
+<Layout
+  title={page?.seoTitle || 'Testing Instruments and Laboratory Equipment | Instacertify'}
+  description={page?.seoDescription || 'Browse testing, measurement and laboratory instruments by category. Request a quotation. Prices are not published.'}
+  preloadImage={{ src: heroPhoto.src, srcset: heroPhoto.srcset, sizes: heroSizes }}
+  jsonLd={[
+    breadcrumbSchema(site.url, trail, 'equipment'),
+    {
+      '@context': 'https://schema.org',
+      '@type': 'ItemList',
+      name: page?.heading || 'Testing instruments and laboratory equipment',
+      itemListElement: catalogue.categories.map((item, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        url: `${site.url}${item.url}`,
+        name: item.name,
+      })),
+    },
+  ]}
+>
+  <section class="eq-hero">
+    <div class="container-page eq-hero-grid py-10 sm:py-14">
+      <div>
+        <Breadcrumbs items={trail} />
+        <p class="eq-kicker">{page?.kicker || 'Instacertify Equipment'}</p>
+        <h1>{page?.heading || 'Precision Testing. Reliable Instruments.'}</h1>
+        <p class="eq-lead">{page?.lead || 'Explore a comprehensive range of testing, measurement and laboratory instruments sourced from trusted manufacturers worldwide.'}</p>
+        <div class="eq-actions">
+          <a class="btn-primary" href="#categories">{page?.exploreButton || 'Explore Instruments'}</a>
+          <a class="btn-ghost" href="/equipment/quote">{page?.heroQuoteButton || 'Request a Quote'}</a>
+        </div>
+      </div>
+      <img src={heroPhoto.src} srcset={heroPhoto.srcset} sizes={heroSizes} alt={heroAlt} width={heroPhoto.width} height={heroPhoto.height} fetchpriority="high" decoding="async" />
+    </div>
+  </section>
+
+  <section class="eq-section">
+    <div class="container-page">
+      <h2>{page?.searchHeading || 'Search instruments'}</h2>
+      <p class="eq-copy">{page?.searchCopy || 'Search by instrument name, category, brand, model number or application.'}</p>
+      <form class="eq-search" action="/equipment" method="get" data-eq-home-search>
+        <input type="search" name="q" placeholder="Search instruments" />
+        <button class="btn-primary" type="submit">{page?.searchButton || 'Search'}</button>
+      </form>
+      <div class="eq-grid products" data-eq-home-results hidden></div>
+      <EquipmentMissing hidden title={page?.missingTitle} copy={page?.missingCopy} button={page?.missingButton} />
+      <script type="application/json" data-eq-home-data set:html={JSON.stringify(searchItems).replace(/</g, '\\u003c')} />
+    </div>
+  </section>
+
+  <EquipmentShowcase
+    heading={page?.featuredHeading || 'Featured instruments'}
+    intro={page?.featuredCopy || 'Selected instruments from the catalogue. Request a quotation for pricing.'}
+    items={featured}
+    showFeatured
+    viewLabel={page?.viewDetailsButton}
+    quoteLabel={page?.requestQuoteButton}
+  />
+
+  <section class="eq-section" id="categories">
+    <div class="container-page">
+      <h2>{page?.categoriesHeading || 'Browse by category'}</h2>
+      <p class="eq-copy">{page?.categoriesCopy || 'All categories are listed here. Open a category to see published instruments and request pricing.'}</p>
+      <div class="eq-grid cats">
+        {catalogue.categories.map((category, index) => (
+          <a class="eq-card" href={category.url}>
+            {categoryPhotos[index] ? <img src={categoryPhotos[index]!.src} srcset={categoryPhotos[index]!.srcset} sizes="(min-width: 1024px) 280px, (min-width: 640px) 45vw, 100vw" width={categoryPhotos[index]!.width} height={categoryPhotos[index]!.height} alt={category.imageAlt || category.name} loading="lazy" decoding="async" /> : <div class="eq-ph">{category.name.slice(0, 1)}</div>}
+            <div class="eq-card-body">
+              <h3>{category.name}</h3>
+            </div>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  {catalogue.brands.length > 0 && (
+    <section class="eq-section">
+      <div class="container-page">
+        <h2>{page?.brandsHeading || 'Brands'}</h2>
+        <div class="eq-pills">
+          {catalogue.brands.map((brand, index) => brandLogos[index] ? <img src={brandLogos[index]!.src} alt={brand.name} width={brandLogos[index]!.width} height={brandLogos[index]!.height ?? 36} loading="lazy" decoding="async" /> : <span>{brand.name}</span>)}
+        </div>
+      </div>
+    </section>
+  )}
+
+  <section class="eq-section">
+    <div class="container-page">
+      <h2>{page?.industriesHeading || 'Industries we serve'}</h2>
+      <div class="eq-pills">{industries.map((name) => <span>{name}</span>)}</div>
+    </div>
+  </section>
+
+  <section class="eq-section">
+    <div class="container-page">
+      <h2>{page?.partnerHeading || 'Your Global Partner for Testing Instruments'}</h2>
+      <p class="eq-copy">{page?.partnerCopy || 'Instacertify helps customers identify and source suitable testing instruments through domestic and international supplier networks. Instruments may be imported, shipped directly or dropshipped wherever feasible. This catalogue is for quotation, not online checkout.'}</p>
+    </div>
+  </section>
+
+  <section class="eq-section">
+    <div class="container-page">
+      <h2>{page?.whyHeading || 'Why choose Instacertify'}</h2>
+      <div class="eq-grid cats">
+        {reasons.map((item) => (
+          <article class="eq-card"><div class="eq-card-body"><h3>{item.title}</h3><p>{item.text}</p></div></article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="eq-section" id="quote">
+    <div class="container-page">
+      <h2>{page?.quoteHeading || 'Looking for the Right Testing Instrument?'}</h2>
+      <p class="eq-copy">{page?.quoteCopy || 'Submit your requirement and we will prepare a quotation. Public prices are not shown.'}</p>
+      <div class="eq-form-wrap">
+        <EquipmentQuoteForm id="equipment-home-quote" />
+      </div>
+    </div>
+  </section>
+  <EquipmentQuoteDialog />
+</Layout>
+
+<script>
+  const dataEl = document.querySelector('[data-eq-home-data]');
+  const results = document.querySelector<HTMLElement>('[data-eq-home-results]');
+  const missing = document.querySelector<HTMLElement>('[data-eq-missing]');
+  const form = document.querySelector<HTMLFormElement>('[data-eq-home-search]');
+  const items = dataEl ? JSON.parse(dataEl.textContent || '[]') as { name: string; url: string; brand: string | null; model: string | null; summary: string | null; category: string | null; image: string | null; imageAlt: string | null; search: string }[] : [];
+  const render = (q: string) => {
+    if (!results) return;
+    const query = q.trim().toLowerCase();
+    if (!query) {
+      results.hidden = true;
+      results.innerHTML = '';
+      if (missing) missing.hidden = true;
+      return;
+    }
+    const hits = items.filter((item) => item.search.toLowerCase().includes(query)).slice(0, 12);
+    results.hidden = hits.length === 0;
+    const esc = (value: string | null | undefined) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch] ?? ch));
+    const safeUrl = (value: string | null | undefined) => {
+      const url = String(value ?? '').trim();
+      return url.startsWith('/') || /^https:\/\//i.test(url) ? url : '';
+    };
+    results.innerHTML = hits.map((item) => {
+      const image = safeUrl(item.image);
+      const href = safeUrl(item.url) || '/equipment';
+      const media = image ? `<img src="${esc(image)}" alt="${esc(item.imageAlt || item.name)}" loading="lazy" decoding="async" />` : `<div class="eq-ph">${esc(item.name.slice(0, 1))}</div>`;
+      return `<a class="eq-card" href="${esc(href)}">${media}<div class="eq-card-body"><p class="eq-meta">${esc([item.brand, item.model, item.category].filter(Boolean).join(' · '))}</p><h3>${esc(item.name)}</h3></div></a>`;
+    }).join('');
+    if (missing) missing.hidden = hits.length > 0;
+  };
+  form?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    render(new FormData(form).get('q')?.toString() ?? '');
+  });
+  const initial = new URLSearchParams(location.search).get('q');
+  if (initial) {
+    const input = form?.querySelector('input');
+    if (input) input.value = initial;
+    render(initial);
+  }
+</script>

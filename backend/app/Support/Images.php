@@ -94,6 +94,13 @@ class Images
      */
     private static function extensionFor(string $binary): string
     {
+        if (self::isMp4($binary)) {
+            return 'mp4';
+        }
+        if (self::isWebm($binary)) {
+            return 'webm';
+        }
+
         return match ((new \finfo(FILEINFO_MIME_TYPE))->buffer($binary)) {
             'image/png' => 'png',
             'image/jpeg' => 'jpg',
@@ -101,8 +108,41 @@ class Images
             'image/webp' => 'webp',
             'image/avif' => 'avif',
             'image/svg+xml', 'image/svg' => 'svg',
+            'video/mp4' => 'mp4',
+            'video/webm' => 'webm',
             default => str_starts_with(ltrim($binary), '<') && preg_match('#<svg\b#i', $binary) ? 'svg' : 'bin',
         };
+    }
+
+    private static function isMp4(string $binary): bool
+    {
+        return strlen($binary) >= 12 && substr($binary, 4, 4) === 'ftyp';
+    }
+
+    private static function isWebm(string $binary): bool
+    {
+        return str_starts_with($binary, "\x1A\x45\xDF\xA3");
+    }
+
+    /** Animated WebP must stay as uploaded; converting it would keep only the first frame. */
+    public static function isAnimatedWebp(string $binary): bool
+    {
+        return str_starts_with($binary, 'RIFF') && substr($binary, 8, 4) === 'WEBP' && str_contains($binary, 'ANIM');
+    }
+
+    public static function isAnimated(?string $path): bool
+    {
+        if (blank($path)) {
+            return false;
+        }
+        if (preg_match('/\.gif(?:[?#]|$)/i', $path)) {
+            return true;
+        }
+        if (! preg_match('/\.webp(?:[?#]|$)/i', $path) || Str::startsWith($path, ['http://', 'https://', '//']) || ! self::disk()->exists($path)) {
+            return false;
+        }
+
+        return self::isAnimatedWebp((string) self::disk()->get($path));
     }
 
     /** Two uploads with the same file name must not overwrite each other. */
@@ -316,7 +356,7 @@ class Images
 
     public static function toWebp(string $binary, int $maxWidth = 1600, int $quality = 80): ?string
     {
-        if (! function_exists('imagewebp') || str_starts_with(ltrim($binary), '<') || str_starts_with($binary, 'GIF')) {
+        if (! function_exists('imagewebp') || str_starts_with(ltrim($binary), '<') || str_starts_with($binary, 'GIF') || self::isAnimatedWebp($binary)) {
             return null;
         }
 

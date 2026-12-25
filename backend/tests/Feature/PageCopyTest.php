@@ -30,6 +30,9 @@ class PageCopyTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.pageCopy.faq.heading', PageCopy::defaults()['faq']['heading'])
             ->assertJsonPath('data.pageCopy.listings.indiaTitle', PageCopy::defaults()['listings']['indiaTitle'])
+            ->assertJsonPath('data.pageCopy.chrome.footerDisclaimer', PageCopy::defaults()['chrome']['footerDisclaimer'])
+            ->assertJsonPath('data.pageCopy.service.requestQuote', PageCopy::defaults()['service']['requestQuote'])
+            ->assertJsonPath('data.pageCopy.standard.getFreeQuote', PageCopy::defaults()['standard']['getFreeQuote'])
             ->assertJsonPath('data.contactBoxes.newsletter.consent', 'I agree to receive this newsletter. I can unsubscribe at any time. Privacy Policy');
 
         $this->assertArrayNotHasKey('pageCopy', Setting::get('site'));
@@ -45,6 +48,7 @@ class PageCopyTest extends TestCase
             ->assertSet('data.pageCopy.faq.heading', null)
             ->set('data.pageCopy.faq.heading', 'Questions about certification')
             ->set('data.pageCopy.faq.intro', '  ')
+            ->set('data.pageCopy.chrome.mobileQuote', 'Get a quote')
             ->call('save')
             ->assertHasNoErrors();
 
@@ -52,10 +56,13 @@ class PageCopyTest extends TestCase
         $this->assertSame($before['contact'], $saved['contact']);
         $this->assertSame($before['nav'], $saved['nav']);
         $this->assertSame('Questions about certification', $saved['pageCopy']['faq']['heading']);
+        $this->assertSame('Get a quote', $saved['pageCopy']['chrome']['mobileQuote']);
 
         $this->getJson('/api/v1/site')
             ->assertJsonPath('data.pageCopy.faq.heading', 'Questions about certification')
-            ->assertJsonPath('data.pageCopy.faq.intro', PageCopy::defaults()['faq']['intro']);
+            ->assertJsonPath('data.pageCopy.faq.intro', PageCopy::defaults()['faq']['intro'])
+            ->assertJsonPath('data.pageCopy.chrome.mobileQuote', 'Get a quote')
+            ->assertJsonPath('data.pageCopy.chrome.footerDisclaimer', PageCopy::defaults()['chrome']['footerDisclaimer']);
     }
 
     public function test_site_settings_keep_the_page_wording(): void

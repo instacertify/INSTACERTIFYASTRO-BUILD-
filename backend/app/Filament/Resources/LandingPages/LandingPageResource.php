@@ -4,6 +4,7 @@ namespace App\Filament\Resources\LandingPages;
 
 use App\Filament\Components\IconAlign;
 use App\Filament\Components\IconPicker;
+use App\Filament\Components\IconSize;
 use App\Filament\Components\ImageUpload;
 use App\Filament\Components\PhotoLayout;
 use App\Filament\Components\SeoSection;
@@ -24,6 +25,7 @@ use BackedEnum;
 use Closure;
 use Filament\Actions\EditAction;
 use Filament\Actions\ReplicateAction;
+use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
@@ -74,10 +76,10 @@ class LandingPageResource extends Resource
                             ->helperText('Only shown in the admin, e.g. "Google Ads – BIS certification".'),
                         TextInput::make('path')->label('URL')->required()->maxLength(120)
                             ->prefix('instacertify.com/')
-                            ->placeholder('lp/bis-certification')
-                            ->helperText('Start with lp/ to keep ad pages apart from the main site.')
-                            ->regex('/^lp\/[a-z0-9]+(?:[-\/][a-z0-9]+)*$/')
-                            ->validationMessages(['regex' => 'Start with lp/, then use lowercase letters, numbers, hyphens and slashes only.'])
+                            ->placeholder('bis-certification')
+                            ->helperText('Any free URL works, such as bis-certification. Add lp/ only if you want ad pages kept apart, e.g. lp/bis-certification.')
+                            ->regex('/^[a-z0-9]+(?:[-\/][a-z0-9]+)*$/')
+                            ->validationMessages(['regex' => 'Use lowercase letters, numbers, hyphens and slashes only.'])
                             ->rule(fn (?LandingPage $record): Closure => function (string $attribute, $value, Closure $fail) use ($record) {
                                 if (LandingPage::pathTaken((string) $value, $record?->getKey())) {
                                     $fail('Another page already uses this URL.');
@@ -96,7 +98,7 @@ class LandingPageResource extends Resource
                 Group::make()->statePath('content')->schema([
                     Tabs::make()->vertical()->persistTabInQueryString()->tabs([
                         Tab::make('Sections & header')->icon(Heroicon::OutlinedBars3)->schema([
-                            self::note('This page only. Drag to change the order, delete a section to take it off this page, or add one back. The text of each section stays under its own tab. A header name puts that section in the menu at the top; leave it empty to keep the section off the menu.'),
+                            self::note('This page only. Drag to change the order. Uncheck Show this section to hide it, or delete it to take it off the page. The section heading is the name visitors see. A header name puts that section in the menu at the top; leave it empty to keep the section off the menu. Add Image tiles, Photo gallery, Feature cards, Text and photo, or Quote band as many times as you need.'),
                             Group::make()->statePath('header')->columns(2)->schema([
                                 TextInput::make('quote')->label('Header and phone-bar quote button')->maxLength(30)->placeholder('Free quote'),
                                 TextInput::make('menu_quote')->label('Button in the phone menu')->maxLength(40)->placeholder('Get my free quote'),
@@ -110,33 +112,60 @@ class LandingPageResource extends Resource
                             Repeater::make('layout')->label('Sections, top to bottom')
                                 ->reorderable()->collapsible()->cloneable(false)->defaultItems(0)
                                 ->addActionLabel('Add section')
-                                ->itemLabel(fn (array $state): string => LandingLayout::SECTIONS[$state['type'] ?? ''] ?? 'Section')
+                                ->itemLabel(fn (array $state): string => trim((string) ($state['heading'] ?? '')) ?: (LandingLayout::SECTIONS[$state['type'] ?? ''] ?? 'Section'))
                                 ->schema([
-                                    Select::make('type')->label('Section')->options(LandingLayout::SECTIONS)->live()
+                                    Select::make('type')->label('Section type')->options(LandingLayout::SECTIONS)->live()
                                         ->disableOptionWhen(function (string $value, Get $get, ?string $state): bool {
-                                            if ($value === 'block' || $value === $state) {
+                                            if (LandingLayout::isRepeatable($value) || $value === $state) {
                                                 return false;
                                             }
 
                                             return collect($get('../../layout') ?? [])->contains(fn ($row) => ($row['type'] ?? null) === $value);
                                         }),
+                                    Toggle::make('enabled')->label('Show this section')->default(true)
+                                        ->helperText('Uncheck to hide the section without deleting its content.'),
+                                    TextInput::make('heading')->label('Section heading')->maxLength(120)
+                                        ->helperText('The name visitors see on the page. Leave empty to use the heading on that section’s tab.'),
                                     TextInput::make('menu')->label('Header name')->maxLength(24)
                                         ->helperText('Shown in the header menu. Leave empty to keep this section out of the menu.'),
                                     Hidden::make('id'),
-                                    TextInput::make('heading')->label('Heading')->maxLength(120)
-                                        ->visible(fn (Get $get) => $get('type') === 'block')->columnSpanFull(),
+                                    WordEditor::body('intro', 240)->label('Introduction')
+                                        ->visible(fn (Get $get) => in_array($get('type'), ['tiles', 'gallery', 'features'], true))->columnSpanFull(),
                                     WordEditor::body('text', 900)->label('Text')
-                                        ->visible(fn (Get $get) => $get('type') === 'block')->columnSpanFull()
+                                        ->visible(fn (Get $get) => in_array($get('type'), ['block', 'cta'], true))->columnSpanFull()
                                         ->helperText('Leave an empty line between paragraphs.'),
+                                    TextInput::make('button')->label('Button text')->maxLength(40)->placeholder('Get my free quote')
+                                        ->visible(fn (Get $get) => $get('type') === 'cta'),
                                     Repeater::make('points')->label('Ticks')->simple(TextInput::make('text')->required()->maxLength(120))
-                                        ->maxItems(6)->defaultItems(0)->visible(fn (Get $get) => $get('type') === 'block'),
+                                        ->maxItems(8)->defaultItems(0)->visible(fn (Get $get) => $get('type') === 'block'),
                                     ImageUpload::make('image', 'landing/sections', maxWidth: 1400)->label('Photo')->imagePreviewHeight('140')
-                                        ->visible(fn (Get $get) => $get('type') === 'block'),
+                                        ->visible(fn (Get $get) => $get('type') === 'block')
+                                        ->helperText('Leave empty to show the text full width, with no empty photo column.'),
                                     TextInput::make('image_alt')->label('Photo description (alt text)')->maxLength(140)
                                         ->requiredWith('image')->visible(fn (Get $get) => $get('type') === 'block'),
                                     TextInput::make('image_caption')->label('Caption under the photo')->maxLength(120)
                                         ->visible(fn (Get $get) => $get('type') === 'block'),
                                     ...collect(PhotoLayout::photoFields())->map(fn ($field) => $field->visible(fn (Get $get) => $get('type') === 'block'))->all(),
+                                    Repeater::make('items')->label('Tiles')->columns(2)->maxItems(12)->defaultItems(0)->reorderable()
+                                        ->itemLabel(fn (array $state) => $state['title'] ?? $state['caption'] ?? $state['alt'] ?? $state['image_alt'] ?? null)->collapsible()
+                                        ->visible(fn (Get $get) => in_array($get('type'), ['tiles', 'gallery', 'features'], true))
+                                        ->helperText('Add as many tiles as you need. A photo is optional on image tiles and feature cards; leave it empty to keep the card text-only, with no empty photo box.')
+                                        ->schema([
+                                            TextInput::make('title')->label('Tile heading')->maxLength(80),
+                                            Textarea::make('text')->rows(2)->maxLength(200)->columnSpanFull(),
+                                            ImageUpload::make('image', 'landing/tiles', maxWidth: 1200)->label('Photo')->imagePreviewHeight('120')->columnSpanFull()
+                                                ->helperText('Optional except on a photo gallery. Landscape photos fill the tile.'),
+                                            TextInput::make('image_alt')->label('Photo description (alt text)')->maxLength(140)
+                                                ->requiredWith('image'),
+                                            TextInput::make('alt')->label('Gallery photo description (alt text)')->maxLength(140),
+                                            TextInput::make('caption')->label('Caption')->maxLength(90),
+                                            TextInput::make('href')->label('Link')->maxLength(200)
+                                                ->placeholder('/certification/…')
+                                                ->helperText('Optional. A page on this site, starting with /, or a full https:// address.')
+                                                ->rule(fn () => self::siteHrefRule()),
+                                            IconPicker::make(),
+                                            ImageUpload::icon('iconImage', 'icons/landing')->columnSpanFull(),
+                                        ]),
                                 ])->columns(2),
                         ]),
 
@@ -150,15 +179,24 @@ class LandingPageResource extends Resource
                                 ->simple(TextInput::make('text')->required()->maxLength(90))
                                 ->maxItems(4)->defaultItems(0)->reorderable()->columnSpanFull(),
                             TextInput::make('price_note')->label('Price line')->maxLength(120)
-                                ->placeholder('BIS fee from ₹7,000 for CRS')->helperText('Bold line under the ticks.'),
+                                ->placeholder('BIS fee from ₹7,000 for CRS')->helperText('Bold line under the ticks. Government fees only. Do not put consulting prices here.'),
+                            IconAlign::make('price_align')->label('Price line alignment')
+                                ->helperText('Use this when the page must mention a fee and the option cards are not showing a price.'),
                             TextInput::make('reply_note')->label('Response promise')->maxLength(80)
                                 ->placeholder('We reply within 30 minutes in office hours')->helperText('Small line under the buttons.'),
                             ImageUpload::make('image', 'landing/hero', maxWidth: 1400)->label('Hero photo')->columnSpanFull()
                                 ->imagePreviewHeight('160')
-                                ->helperText('Shown behind the headline. Leave empty to keep the default background.'),
+                                ->helperText('Shown with the headline. Large or full size fills the banner unless a backdrop image is set.'),
                             TextInput::make('image_alt')->label('Hero photo description (alt text)')->maxLength(140)
                                 ->requiredWith('image')->columnSpanFull(),
                             ...PhotoLayout::photoFields(),
+                            ImageUpload::make('backdrop', 'landing/hero', maxWidth: 1920)->label('Hero backdrop image')->columnSpanFull()
+                                ->imagePreviewHeight('160')
+                                ->helperText('Background of the hero banner. Leave empty to keep the default illustrated backdrop. A wide photo works best.'),
+                            TextInput::make('backdrop_alt')->label('Backdrop description (alt text)')->maxLength(140)
+                                ->helperText('Optional. Leave empty if the backdrop is decorative.'),
+                            ColorPicker::make('hue')->label('Hero banner hue')->hex()
+                                ->helperText('Leave empty to keep the current blue-to-peach wash. The colour you pick sets the banner hue; the wash stays light so the headline remains readable.'),
                             TextInput::make('cta')->label('Main button text')->maxLength(40)->placeholder('Get my free quote')
                                 ->helperText('Used on the top button and the closing button. The form button can be set separately below.'),
                             Section::make('Enquiry form')->compact()->columns(2)->columnSpanFull()
@@ -176,8 +214,9 @@ class LandingPageResource extends Resource
                                     TextInput::make('phone_label')->label('Phone field')->maxLength(40)->placeholder('Phone / WhatsApp'),
                                     TextInput::make('email_label')->label('Email field')->maxLength(40)->placeholder('Email'),
                                     TextInput::make('product_label')->label('Product field')->maxLength(40)->placeholder('Product or requirement'),
-                                    TextInput::make('product_placeholder')->label('Product field hint')->maxLength(80)->columnSpanFull()
-                                        ->placeholder('e.g. Bluetooth speaker, BIS + WPC'),
+                                    TextInput::make('product_placeholder')->label('Hint in the requirement field')->maxLength(80)->columnSpanFull()
+                                        ->placeholder('Describe your requirement.')
+                                        ->helperText('Leave empty to use the site-wide hint from Website → Contact boxes.'),
                                     TextInput::make('optional_label')->label('Word beside an optional field')->maxLength(20)->placeholder('(optional)'),
                                     Toggle::make('email_required')->label('Email is required'),
                                     Toggle::make('show_company')->label('Ask for the company name')->live(),
@@ -196,6 +235,8 @@ class LandingPageResource extends Resource
 
                         Tab::make('2. Trust strip')->icon(Heroicon::OutlinedCheckBadge)->schema([
                             self::note('Right under the top section: up to 4 short facts in outlined boxes with an icon, then the moving strip of client logos. The star rating sits under the headline.'),
+                            TextInput::make('trust.heading')->label('Section heading')->maxLength(120)
+                                ->helperText('Optional. Shown above the numbers. Leave empty to keep this strip without a title.'),
                             IconAlign::make('stats_icon_align'),
                             Repeater::make('stats')->label('Numbers')->columns(3)->maxItems(4)->defaultItems(0)->reorderable()->schema([
                                 TextInput::make('value')->required()->maxLength(20)->placeholder('42,818+'),
@@ -276,7 +317,7 @@ class LandingPageResource extends Resource
                             self::note('What the service covers: testing, documents, filing and follow-up. Hidden when there are no items.'),
                             TextInput::make('heading')->maxLength(120)->placeholder('What we handle'),
                             WordEditor::body('intro', 240),
-                            Repeater::make('items')->label('Services')->columns(2)->maxItems(8)->defaultItems(0)->reorderable()
+                            Repeater::make('items')->label('Services')->columns(2)->maxItems(12)->defaultItems(0)->reorderable()
                                 ->itemLabel(fn (array $state) => $state['title'] ?? null)->collapsible()
                                 ->schema([
                                     TextInput::make('title')->required()->maxLength(60),
@@ -285,26 +326,34 @@ class LandingPageResource extends Resource
                         ]),
 
                         Tab::make('5. Options')->icon(Heroicon::OutlinedSquares2x2)->statePath('options')->schema([
-                            self::note('Up to 3 side-by-side boxes, each with its own quote button. Hidden when there are no options.'),
+                            self::note('Side-by-side boxes, each with its own quote button. Add as many option tiles as you need. Hidden when there are no options.'),
                             TextInput::make('heading')->maxLength(120)->placeholder('Which option do you need?'),
                             WordEditor::body('intro', 240),
                             TextInput::make('price_label')->label('Price column heading')->maxLength(30)->placeholder('Consulting')
                                 ->helperText('E.g. "All inclusive" when the price covers government charges too.'),
                             TextInput::make('timeline_label')->label('Timeline column heading')->maxLength(30)->placeholder('Timeline'),
+                            Toggle::make('show_price')->label('Show the price on option cards')->default(true)
+                                ->helperText('Turn this off when a consulting price cannot be offered. The timeline then uses the alignment below.'),
+                            IconAlign::make('meta_align')->label('Alignment when no price is shown')
+                                ->helperText('Aligns the timeline, or the price, when a card shows only one of them.'),
                             IconAlign::make('icon_align'),
-                            Repeater::make('items')->label('Option cards')->columns(2)->maxItems(3)->defaultItems(0)->reorderable()
+                            IconSize::make('icon_size'),
+                            Repeater::make('items')->label('Option cards')->columns(2)->maxItems(12)->defaultItems(0)->reorderable()
+                                ->addActionLabel('Add option tile')
                                 ->itemLabel(fn (array $state) => $state['title'] ?? null)->collapsible()
                                 ->schema([
                                     TextInput::make('title')->required()->maxLength(60)->placeholder('ISI Mark')->columnSpanFull()
                                         ->helperText('Its button reads "Get my … quote".'),
                                     Section::make('Heading icon')->icon(Heroicon::OutlinedPhoto)->compact()->columns(2)->columnSpanFull()
-                                        ->description('Shown beside the title. Use one: a mark or logo image, your own icon, or a Google icon. The image wins when more than one is set.')
+                                        ->description('Shown beside the title. Pick a Google icon, upload your own icon, or use a mark or logo image. The image wins when more than one is set.')
                                         ->schema([
-                                            ImageUpload::make('image', 'landing/marks', 480)->label('Mark or logo image')->imageEditor(false)->imagePreviewHeight('96')
-                                                ->helperText('E.g. the ISI mark or the BIS Standard Mark. Official artwork only – BIS treats look-alike marks as spurious. PNG or SVG on white or transparent.'),
+                                            IconPicker::make()->label('Icon of your choice')
+                                                ->helperText('Search any Google icon, e.g. verified, factory or science.'),
                                             ImageUpload::icon('iconImage', 'icons/landing')
-                                                ->helperText('Shown in a small tinted square. Transparent PNG, WebP or SVG; empty space around it is trimmed.'),
-                                            IconPicker::make()->label('Or pick a Google icon'),
+                                                ->helperText('Optional. Replaces the Google icon. Transparent PNG, WebP or SVG; empty space around it is trimmed.'),
+                                            ImageUpload::make('image', 'landing/marks', 480)->label('Or a mark or logo image')->imageEditor(false)->imagePreviewHeight('96')
+                                                ->helperText('E.g. the ISI mark or the BIS Standard Mark. Official artwork only – BIS treats look-alike marks as spurious. PNG or SVG on white or transparent.'),
+                                            IconSize::card(),
                                             TextInput::make('image_alt')->label('Image description (alt text)')->maxLength(120)->requiredWith('image')
                                                 ->placeholder('ISI mark specimen'),
                                             TextInput::make('image_caption')->label('Line under the image')->maxLength(160)->columnSpanFull()
@@ -313,7 +362,8 @@ class LandingPageResource extends Resource
                                         ]),
                                     TextInput::make('audience')->label('Who it is for')->maxLength(120)->placeholder('Steel, cement, appliances, toys…')->columnSpanFull(),
                                     TextInput::make('timeline')->maxLength(40)->placeholder('3–6 months'),
-                                    TextInput::make('price')->label('Price')->maxLength(40)->placeholder('Best-value quote – let’s talk'),
+                                    TextInput::make('price')->label('Price')->maxLength(40)->placeholder('Best-value quote – let’s talk')
+                                        ->helperText('Consulting prices must not be shown. Use “Itemised quote” or leave empty.'),
                                     TextInput::make('button')->label('Button text')->maxLength(50)->placeholder('Get my ISI Mark quote')
                                         ->helperText('Leave empty to use “Get my” and the option name.'),
                                     TextInput::make('link')->label('Link on this card')->maxLength(200)
@@ -342,7 +392,7 @@ class LandingPageResource extends Resource
                             self::note('Numbered steps in a row, each with an icon. Hidden when empty.'),
                             TextInput::make('heading')->maxLength(120)->placeholder('How it works'),
                             IconAlign::make('icon_align')->helperText('Applies to every step. On phones the steps always run down the left side.'),
-                            Repeater::make('items')->label('Steps')->columns(2)->maxItems(5)->defaultItems(0)->reorderable()
+                            Repeater::make('items')->label('Steps')->columns(2)->maxItems(8)->defaultItems(0)->reorderable()
                                 ->itemLabel(fn (array $state) => $state['title'] ?? null)->collapsible()
                                 ->schema([
                                     TextInput::make('title')->required()->maxLength(60),
@@ -398,7 +448,7 @@ class LandingPageResource extends Resource
                             ...self::sectionPhoto('A photo of your lab, office or work on site, about 1200 × 900 px. Leave empty to show the reasons full width.'),
                             ...PhotoLayout::photoFields(),
                             IconAlign::make('icon_align'),
-                            Repeater::make('items')->label('Reasons')->columns(2)->maxItems(4)->defaultItems(0)->reorderable()
+                            Repeater::make('items')->label('Reasons')->columns(2)->maxItems(8)->defaultItems(0)->reorderable()
                                 ->itemLabel(fn (array $state) => $state['title'] ?? null)->collapsible()
                                 ->schema([
                                     IconPicker::make(),
@@ -440,7 +490,7 @@ class LandingPageResource extends Resource
                             TextInput::make('heading')->maxLength(120)->placeholder('Related products'),
                             WordEditor::body('intro', 240)
                                 ->helperText('One plain sentence that can carry the other ways people search, e.g. "BIS registration", "ISI licence".'),
-                            Repeater::make('keywords')->label('Service tiles')->columns(2)->defaultItems(0)->reorderable()
+                            Repeater::make('keywords')->label('Service tiles')->columns(2)->maxItems(24)->defaultItems(0)->reorderable()
                                 ->itemLabel(fn (array $state) => $state['text'] ?? null)
                                 ->helperText('Each tile can stay plain text, or open a page when a link is added.')
                                 ->schema([
@@ -480,7 +530,7 @@ class LandingPageResource extends Resource
                         ]),
 
                         Tab::make('16. Closing & declaration')->icon(Heroicon::OutlinedMegaphone)->schema([
-                            self::note('Blue band with the quote button and the call button, then the declaration. WhatsApp stays on the phone bar. Always shown.'),
+                            self::note('Blue band with the quote button and the call button, then the declaration. WhatsApp stays on the phone bar. Hide the closing band from Sections & header if this page does not need it.'),
                             Group::make()->statePath('closing')->columns(2)->schema([
                                 TextInput::make('heading')->maxLength(90)->placeholder('Start with a free check')->columnSpanFull(),
                                 WordEditor::body('text', 200)->columnSpanFull(),
@@ -491,7 +541,7 @@ class LandingPageResource extends Resource
                             ]),
                             TextInput::make('disclaimer_heading')->label('Declaration heading')->maxLength(40)->placeholder('Declaration'),
                             TextInput::make('footer_note')->label('Footer line')->maxLength(180)->columnSpanFull()
-                                ->placeholder('A private certification consultancy, not a government body. Government fees and lab testing are billed separately, against receipts.'),
+                                ->placeholder('Instacertify is a regulatory consultancy and testing marketplace for product testing and compliance solutions. We are not a regulatory body or agency.'),
                             WordEditor::body('disclaimer', 800)->label('Declaration')
                                 ->helperText('Leave empty for the standard text: private consultancy, not a government body, testing by accredited partner labs, government and lab fees at actuals.'),
                         ]),
@@ -551,6 +601,27 @@ class LandingPageResource extends Resource
         }
         $checks[] = [filled($get('content.steps.items')), filled($get('content.steps.items')) ? '“How it works” steps are filled in.' : 'Add the steps under How it works – buyers want to know what happens after they enquire.'];
 
+        $publicCopy = implode(' ', array_filter([
+            $title, $description, $headline, $subheadline,
+            (string) $get('content.hero.price_note'),
+            json_encode($get('content'), JSON_UNESCAPED_UNICODE) ?: '',
+        ]));
+        $checks[] = [! preg_match('/₹\s*[\d,]+/', $title.$headline.$description), preg_match('/₹\s*[\d,]+/', $title.$headline.$description)
+            ? 'Remove rupee amounts from the title, headline and meta description. Consulting prices must not be shown on ad pages.'
+            : 'Title, headline and meta description do not show a consulting price.'];
+        $optionPrices = collect((array) $get('content.options.items'))->contains(fn ($item) => is_array($item) && preg_match('/₹\s*[\d,]+/', (string) ($item['price'] ?? '')));
+        $checks[] = [! $optionPrices, $optionPrices
+            ? 'An option card shows a rupee consulting price. Use “Itemised quote” instead.'
+            : 'Option cards do not show consulting prices.'];
+        $riskyClaim = (bool) preg_match('/guarantee|100%\s+(accredited|valid|compliance|verifiable)/i', $publicCopy);
+        $checks[] = [! $riskyClaim, $riskyClaim
+            ? 'Avoid guarantees and “100%” claims. Google Ads treats absolute promises as misleading.'
+            : 'No guarantee or “100%” claim found.'];
+        $impliesAccredited = (bool) preg_match('/\bwe are (an? )?(nabl[- ])?accredited\b|\bwe (hold|have)\b.{0,24}\baccreditation\b|\bour (own )?lab\b|\bour nabl\b/i', $publicCopy);
+        $checks[] = [! $impliesAccredited, $impliesAccredited
+            ? 'Do not imply Instacertify is accredited or runs its own lab. Say audits go through accredited certification bodies and testing through partner labs.'
+            : 'Copy does not imply Instacertify holds accreditation or runs a lab.'];
+
         $items = collect($checks)->map(fn (array $check) => sprintf(
             '<li style="display:flex;gap:.5rem;align-items:flex-start"><span style="font-weight:700;color:%s">%s</span><span>%s</span></li>',
             $check[0] ? '#16a34a' : '#d97706',
@@ -558,7 +629,7 @@ class LandingPageResource extends Resource
             e($check[1]),
         ))->implode('');
 
-        $url = 'instacertify.com › '.str_replace('/', ' › ', trim((string) $get('path')) ?: 'lp/…');
+        $url = 'instacertify.com › '.str_replace('/', ' › ', trim((string) $get('path')) ?: 'page-url');
         $visibility = $get('indexable') ? '' : '<p style="margin-top:.75rem;font-size:.8125rem;opacity:.75">This page is hidden from Google search, as ad-only pages should be. Google Ads still checks it for the landing page experience part of Quality Score.</p>';
 
         return new HtmlString(

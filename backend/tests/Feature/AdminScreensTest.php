@@ -3,6 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\Author;
+use App\Models\EquipmentBrand;
+use App\Models\EquipmentCategory;
+use App\Models\EquipmentEnquiry;
+use App\Models\EquipmentInstrument;
 use App\Models\Event;
 use App\Models\JobApplication;
 use App\Models\Lead;
@@ -27,7 +31,7 @@ class AdminScreensTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const SKIP = ['admin/login', 'admin/password-reset/request', 'admin/password-reset/reset', 'admin/job-applications/{application}/cv'];
+    private const SKIP = ['admin/login', 'admin/password-reset/request', 'admin/password-reset/reset', 'admin/job-applications/{application}/cv', 'admin/equipment-enquiries/{enquiry}/attachment'];
 
     public function test_every_admin_screen_opens(): void
     {
@@ -84,5 +88,9 @@ class AdminScreensTest extends TestCase
         $vacancy = Vacancy::create(['title' => 'Certification Executive', 'slug' => 'certification-executive', 'department' => 'Certification', 'summary' => 'BIS and WPC projects.', 'description' => '<p>Details</p>', 'status' => 'open']);
         JobApplication::create(['vacancy_id' => $vacancy->id, 'name' => 'Riya Kapoor', 'email' => 'riya@example.com', 'cv_path' => 'cvs/riya.pdf']);
         Payment::create(['gateway' => 'razorpay', 'amount' => 150050, 'currency' => 'INR', 'name' => 'Asha Verma', 'email' => 'asha@example.com', 'status' => 'paid', 'paid_at' => now()]);
+        EquipmentEnquiry::create(['name' => 'Asha Rao', 'email' => 'asha@example.com', 'consent' => true, 'status' => 'new']);
+        EquipmentBrand::create(['name' => 'LabBrand', 'slug' => 'labbrand', 'is_published' => true]);
+        $equipmentCategory = EquipmentCategory::where('slug', 'mechanical-testing')->firstOrFail();
+        EquipmentInstrument::create(['equipment_category_id' => $equipmentCategory->id, 'name' => 'CTM', 'slug' => 'ctm', 'status' => 'published']);
     }
 }

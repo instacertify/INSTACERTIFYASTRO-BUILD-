@@ -32,7 +32,7 @@ const when = event.endsAt && event.endsAt.slice(0, 10) !== event.startsAt.slice(
 
 const [hero, content] = await Promise.all([
   responsive(event.image, [480, 760, 1140], 66),
-  responsiveHtml(fixHeadings(createAutolinker(site, event.url)(event.content)), '(min-width: 1024px) 760px, 100vw'),
+  responsiveHtml(fixHeadings(createAutolinker(site, event.url)(event.content)), '(min-width: 1024px) min(100vw - 4rem, 90rem), 100vw'),
 ]);
 const imageWidth = event.imageWidth ?? null;
 const imageHeight = event.imageHeight ?? null;
@@ -71,7 +71,7 @@ const jsonLd = [
 
 <Layout title={seo.title ?? `${event.title} | Instacertify`} description={seo.description ?? event.excerpt ?? event.title} image={seo.image ?? event.image ?? undefined} canonical={seo.canonical} seo={seo} modified={event.updatedAt} jsonLd={jsonLd} ogTitle={seo.ogTitle ?? event.title} ogDescription={seo.ogDescription} imageWidth={seo.image ? null : imageWidth} imageHeight={seo.image ? null : imageHeight} imageAlt={event.image ? event.imageAlt : null} autoPopup={false}>
   <section class="border-b border-slate-200 page-hero">
-    <div class="container-page py-8 sm:py-12"><div class="max-w-4xl">
+    <div class="container-page py-8 sm:py-12">
       <Breadcrumbs items={trail} />
       <p class="eyebrow mt-6">{isPast ? 'Past event' : 'Upcoming event'}</p>
       <h1 class="mt-2 page-title">{event.title}</h1>
@@ -81,17 +81,17 @@ const jsonLd = [
         {event.price && <div class="flex items-start gap-2"><Icon name="rupee" class="mt-0.5 size-4 text-brand-700" /><div><dt class="sr-only">Price</dt><dd class="text-slate-700">{event.price}</dd></div></div>}
       </dl>
       {event.externalUrl && <a href={event.externalUrl} target="_blank" rel="noopener" class="btn-ghost mt-6">Official event website <Icon name="arrow-right" class="size-4" /></a>}
-    </div></div>
+    </div>
   </section>
 
-  <div class="container-page grid gap-10 py-10 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-14 lg:py-14">
-    <div class="min-w-0">
-      {hero && <img src={hero.src} srcset={hero.srcset} alt={event.imageAlt ?? ''} width={imageWidth ?? 1200} height={imageHeight ?? 675} sizes={imageWidth && imageWidth < 760 ? `min(${imageWidth}px, 100vw)` : '(min-width: 1024px) 760px, 100vw'} loading="eager" fetchpriority="high" decoding="async" class:list={['mb-8 rounded-2xl bg-slate-100 object-cover', imageWidth && imageWidth < 760 ? 'h-auto w-auto max-w-full' : 'w-full']} />}
-      <div class="prose-body max-w-3xl text-slate-700" set:html={content} />
-    </div>
-    <aside class="lg:self-start tall:sticky tall:top-24">
+  <div class="article-flow container-page flex flex-col py-10 lg:flow-root lg:py-14">
+    <aside class="order-2 mt-10 lg:float-right lg:mt-0 lg:mb-8 lg:ml-14 lg:w-80">
       <LeadForm id={`event-${event.slug}`} />
     </aside>
+    <div class="order-1 contents">
+      {hero && <div class="article-block mb-8"><img src={hero.src} srcset={hero.srcset} alt={event.imageAlt ?? ''} width={imageWidth ?? 1200} height={imageHeight ?? 675} sizes={imageWidth && imageWidth < 760 ? `min(${imageWidth}px, 100vw)` : '(min-width: 1024px) min(100vw - 28rem, 70rem), 100vw'} loading="eager" fetchpriority="high" decoding="async" class:list={['rounded-2xl bg-slate-100 object-cover', imageWidth && imageWidth < 760 ? 'h-auto w-auto max-w-full' : 'h-auto w-full']} /></div>}
+      <div class="prose-body text-slate-700" set:html={content} />
+    </div>
   </div>
 
   {next.length > 0 && (

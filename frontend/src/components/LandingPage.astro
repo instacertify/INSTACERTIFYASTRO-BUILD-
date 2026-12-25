@@ -6,7 +6,7 @@ import LeadForm from './LeadForm.astro';
 import Faq from './Faq.astro';
 import ReviewedBy from './ReviewedBy.astro';
 import Testimonials from './Testimonials.astro';
-import { getPage, getSite, getTestimonials, linkResolver } from '../lib/content';
+import { fillCopy, getPage, getPageCopy, getSite, getTestimonials, linkResolver } from '../lib/content';
 import { atHeight, responsive, type Responsive } from '../lib/images';
 import { safeHref } from '../lib/safeHref';
 import type { PageRecord } from '../lib/types';
@@ -17,12 +17,14 @@ interface Props {
 
 type Block = { type: string; config: Record<string, any> };
 
-const [page, site, resolve, testimonials] = await Promise.all([getPage(Astro.props.path), getSite(), linkResolver(), getTestimonials()]) as [
+const [page, site, resolve, testimonials, copy] = await Promise.all([getPage(Astro.props.path), getSite(), linkResolver(), getTestimonials(), getPageCopy()]) as [
   PageRecord | null,
   Awaited<ReturnType<typeof getSite>>,
   Awaited<ReturnType<typeof linkResolver>>,
   Awaited<ReturnType<typeof getTestimonials>>,
+  Awaited<ReturnType<typeof getPageCopy>>,
 ];
+const chrome = copy.chrome;
 if (!page) throw new Error(`Page not found: ${Astro.props.path}`);
 const seo = page.seo ?? {};
 
@@ -48,7 +50,7 @@ const smallImages = blocks.flatMap(({ config: c }) => [
 ]);
 const small = new Map(await Promise.all(smallImages.map(async (src) => [src, await atHeight(src, 40)] as const)));
 const at40 = (src: string): Responsive => small.get(src) ?? { src, height: 40 };
-const whatsapp = `https://wa.me/${site.contact.whatsapp}?text=${encodeURIComponent(`Hi, I need help with ${page.title}.`)}`;
+const whatsapp = `https://wa.me/${site.contact.whatsapp}?text=${encodeURIComponent(fillCopy(chrome.landingWhatsappMessage, { title: page.title }))}`;
 
 const jsonLd = faqs.length
   ? [{ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) }]
@@ -60,11 +62,11 @@ const jsonLd = faqs.length
     switch (type) {
       case 'hero':
         return (
-          <section class:list={['relative isolate overflow-hidden border-b border-slate-200', c.background_image ? 'bg-white' : 'page-hero']}>
+          <section class:list={['relative isolate overflow-hidden border-b border-slate-200 page-hero', c.background_image && 'hero-photo']}>
             {c.background_image && (
               <>
                 <img src={pic(c.background_image).src} srcset={pic(c.background_image).srcset} width={pic(c.background_image).width} height={pic(c.background_image).height} sizes="100vw" alt="" class="absolute inset-0 -z-20 size-full object-cover" loading="eager" decoding="async" />
-                <div aria-hidden="true" class="absolute inset-0 -z-10 bg-white/85 lg:bg-gradient-to-r lg:from-white/95 lg:via-white/80 lg:to-white/20"></div>
+                <div aria-hidden="true" class="absolute inset-0 -z-10" style="background:color-mix(in srgb, var(--hero-color, #e6f4f9) 88%, transparent)"></div>
               </>
             )}
             <div class="container-page relative grid gap-10 py-10 sm:py-16 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-center">
@@ -78,8 +80,8 @@ const jsonLd = faqs.length
                   </ul>
                 )}
                 <div class="mt-8 flex flex-col gap-3 sm:flex-row">
-                  <a href={`tel:${site.contact.phoneE164}`} class="btn-primary" data-track="call"><Icon name="phone" class="size-4" />{txt(c.expert_cta) || `Call ${site.contact.phone}`}</a>
-                  <a href={whatsapp} class="btn-whatsapp" target="_blank" rel="noopener" data-track="whatsapp"><Icon name="whatsapp" class="size-5" />WhatsApp an expert</a>
+                  <a href={`tel:${site.contact.phoneE164}`} class="btn-primary" data-track="call"><Icon name="phone" class="size-4" />{txt(c.expert_cta) || fillCopy(chrome.landingCall, { phone: site.contact.phone })}</a>
+                  <a href={whatsapp} class="btn-whatsapp" target="_blank" rel="noopener" data-track="whatsapp"><Icon name="whatsapp" class="size-5" />{chrome.landingWhatsapp}</a>
                 </div>
                 <ReviewedBy seo={seo} class="mt-5" />
               </div>
@@ -129,7 +131,7 @@ const jsonLd = faqs.length
         const points = list<string>(c.fact_items ?? c.checklist_items ?? c.points ?? c.bullets);
         if (!has(c.heading) && paragraphs.length === 0) return null;
         return (
-          <section class="section-tight">
+          <section class="section-tight surface-tint">
             <div class:list={['container-page grid gap-10', (points.length || c.image) && 'lg:grid-cols-2 lg:items-center']}>
               <div>
                 {has(c.eyebrow) && <p class="eyebrow">{txt(c.eyebrow)}</p>}
@@ -174,7 +176,7 @@ const jsonLd = faqs.length
                         {!i.image && typeof i.icon === 'string' && i.icon.startsWith('http') && <img src={at40(i.icon).src} width={at40(i.icon).width} height={at40(i.icon).height} alt="" loading="lazy" decoding="async" class="mb-3 size-10 object-contain" />}
                         <h3 class:list={['font-semibold text-slate-900', href && 'group-hover:text-brand-700']}>{txt(i.title ?? i.name)}</h3>
                         {has(i.description, i.desc) && <p class="mt-1.5 text-sm leading-relaxed text-slate-600">{txt(i.description ?? i.desc)}</p>}
-                        {href && <span class="mt-auto inline-flex items-center gap-1 pt-3 text-sm font-semibold text-brand-700">Learn more <Icon name="arrow-right" class="size-4" /></span>}
+                        {href && <span class="mt-auto inline-flex items-center gap-1 pt-3 text-sm font-semibold text-brand-700">{chrome.landingLearnMore} <Icon name="arrow-right" class="size-4" /></span>}
                       </Tag>
                     </li>
                   );
@@ -188,7 +190,7 @@ const jsonLd = faqs.length
       case 'docs_lists': {
         const panels = list<any>(c.panels ?? c.columns, (p) => has(p.title) || list<string>(p.items).length > 0);
         return panels.length > 0 && (
-          <section class="section-tight">
+          <section class="section-tight surface-tint">
             <div class="container-page">
               {has(c.eyebrow) && <p class="eyebrow">{txt(c.eyebrow)}</p>}
               {has(c.heading) && <h2 class="mt-1 page-h2 section-title">{txt(c.heading)}</h2>}
@@ -231,7 +233,7 @@ const jsonLd = faqs.length
       case 'offices': {
         const offices = list<any>(c.offices, (o) => has(o.address));
         return offices.length > 0 && (
-          <section class="section-tight">
+          <section class="section-tight surface-tint">
             <div class="container-page">
               <h2 class="page-h2 section-title">{txt(c.heading) || 'Our offices'}</h2>
               <ul class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -245,7 +247,7 @@ const jsonLd = faqs.length
         return testimonials.length > 0 && (
           <section class="section-tight surface-tint">
             <div class="container-page">
-              <h2 class="page-h2 section-title">{txt(c.heading) || 'What our clients say'}</h2>
+              <h2 class="page-h2 section-title">{txt(c.heading) || chrome.landingClients}</h2>
               <div class="mt-6"><Testimonials items={testimonials} /></div>
             </div>
           </section>
@@ -255,12 +257,12 @@ const jsonLd = faqs.length
           <section class="panel-map bg-brand-700 py-12 text-white">
             <div class="container-page flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
               <div>
-                <h2 class="page-h2 font-bold text-white">{txt(c.heading) || `Start your ${page.title} today`}</h2>
-                {has(c.subtext) && <p class="page-lead mt-2 max-w-2xl text-brand-100">{txt(c.subtext)}</p>}
+                <h2 class="page-h2 font-bold text-white">{txt(c.heading) || fillCopy(chrome.landingFinal, { title: page.title })}</h2>
+                {has(c.subtext) && <p class="page-lead mt-2 max-w-2xl text-white">{txt(c.subtext)}</p>}
               </div>
               <div class="flex shrink-0 flex-col gap-3 sm:flex-row">
                 <a href={`tel:${site.contact.phoneE164}`} class="btn-primary" data-track="call"><Icon name="phone" class="size-4" />{site.contact.phone}</a>
-                <a href={whatsapp} class="btn-whatsapp" target="_blank" rel="noopener" data-track="whatsapp"><Icon name="whatsapp" class="size-5" />WhatsApp</a>
+                <a href={whatsapp} class="btn-whatsapp" target="_blank" rel="noopener" data-track="whatsapp"><Icon name="whatsapp" class="size-5" />{chrome.landingWhatsappShort}</a>
               </div>
             </div>
           </section>
@@ -279,7 +281,7 @@ const jsonLd = faqs.length
   })}
 
   {faqs.length > 0 && (
-    <section class="section-tight">
+    <section class="section-tight surface-tint">
       <div class="container-page">
         <div class="max-w-3xl">
           <h2 class="page-h2 section-title">{txt(blocks.find((b) => b.type === 'faq')?.config.heading) || 'Frequently asked questions'}</h2>

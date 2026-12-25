@@ -15,32 +15,43 @@ class HeaderMenuTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_api_drops_hidden_and_incomplete_items_and_stops_at_three_levels(): void
+    public function test_api_drops_hidden_and_incomplete_mega_menu_items(): void
     {
         $nav = HeaderMenu::forApi([
-            ['label' => 'Services', 'href' => '/services', 'children' => [
-                ['label' => 'Testing', 'href' => '/services/testing', 'description' => ' Labs ', 'children' => [
-                    ['label' => 'Toys', 'href' => '/services/testing/toys-childcare', 'children' => [['label' => 'Too deep', 'href' => '/x']]],
+            ['id' => 'services', 'label' => 'Services', 'href' => '/services', 'groups' => [
+                ['label' => 'Testing', 'href' => '/services/testing', 'description' => ' Labs ', 'icon' => 'flask', 'links' => [
+                    ['label' => 'Toys', 'href' => '/services/testing/toys', 'description' => ' Toy checks '],
                     ['label' => 'Hidden', 'href' => '/hidden', 'hidden' => true],
+                    ['label' => '', 'href' => '/no-label'],
                 ]],
-                ['label' => '', 'href' => '/no-label'],
+                ['label' => 'Empty', 'href' => '/empty', 'links' => []],
+                ['label' => 'Gone', 'href' => '/gone', 'hidden' => true, 'links' => [['label' => 'X', 'href' => '/x']]],
             ]],
-            ['label' => 'Draft', 'href' => '/draft', 'hidden' => true],
+            ['id' => 'draft', 'label' => 'Draft', 'href' => '/draft', 'hidden' => true, 'groups' => [
+                ['label' => 'One', 'href' => '/one', 'links' => [['label' => 'Two', 'href' => '/two']]],
+            ]],
         ]);
 
         $this->assertSame([[
+            'id' => 'services',
             'label' => 'Services',
             'href' => '/services',
-            'children' => [[
+            'groups' => [[
                 'label' => 'Testing',
                 'href' => '/services/testing',
                 'description' => 'Labs',
-                'children' => [['label' => 'Toys', 'href' => '/services/testing/toys-childcare']],
+                'icon' => 'flask',
+                'links' => [['label' => 'Toys', 'href' => '/services/testing/toys', 'description' => 'Toy checks']],
             ]],
+        ], [
+            'id' => 'contact',
+            'label' => 'Contact Us',
+            'href' => '/contact',
+            'groups' => [],
         ]], $nav);
     }
 
-    public function test_site_api_serves_the_cleaned_menu(): void
+    public function test_old_flyout_menu_is_served_as_the_website_mega_menu(): void
     {
         $this->seed(ContentSeeder::class);
         $setting = Setting::where('key', 'site')->first();
@@ -48,14 +59,40 @@ class HeaderMenuTest extends TestCase
             ['label' => 'Certifications', 'href' => '/certification', 'children' => [
                 ['label' => 'India', 'href' => '/certification/india', 'children' => [['label' => 'BIS CRS', 'href' => '/certification/india/bis-crs-mark-certification']]],
             ]],
-            ['label' => 'Old', 'href' => '/old', 'hidden' => true],
+        ]];
+        $setting->save();
+
+        $nav = $this->getJson('/api/v1/site')->assertOk()->json('data.nav');
+
+        $this->assertSame(['Services', 'Industries', 'Global Compliance', 'Equipment', 'Resources', 'Contact Us'], array_column($nav, 'label'));
+        $this->assertSame('Product Certification', $nav[0]['groups'][0]['label']);
+        $this->assertContains('BIS CRS Registration', array_column($nav[0]['groups'][0]['links'], 'label'));
+        $this->assertSame('/contact', $nav[5]['href']);
+        $this->assertSame([], $nav[5]['groups']);
+        $this->assertArrayNotHasKey('children', $nav[0]);
+    }
+
+    public function test_site_api_serves_a_saved_mega_menu(): void
+    {
+        $this->seed(ContentSeeder::class);
+        $setting = Setting::where('key', 'site')->first();
+        $setting->value = [...$setting->value, 'nav' => [
+            ['id' => 'about', 'label' => 'Company', 'href' => '/about', 'groups' => [
+                ['label' => 'Company', 'href' => '/about', 'icon' => 'building', 'links' => [
+                    ['label' => 'Trust Center', 'href' => '/trust'],
+                ]],
+            ]],
+            ['id' => 'old', 'label' => 'Old', 'href' => '/old', 'hidden' => true, 'groups' => [
+                ['label' => 'Gone', 'href' => '/gone', 'links' => [['label' => 'X', 'href' => '/x']]],
+            ]],
         ]];
         $setting->save();
 
         $this->getJson('/api/v1/site')
             ->assertOk()
             ->assertJsonCount(1, 'data.nav')
-            ->assertJsonPath('data.nav.0.children.0.children.0.label', 'BIS CRS');
+            ->assertJsonPath('data.nav.0.label', 'Contact Us')
+            ->assertJsonPath('data.nav.0.href', '/contact');
     }
 
     public function test_admin_can_edit_the_menu_without_touching_other_settings(): void
@@ -64,17 +101,22 @@ class HeaderMenuTest extends TestCase
         $before = Setting::get('site');
         $this->actingAs(User::factory()->create(['role' => 'admin']));
 
-        Livewire::test(ManageHeaderMenu::class)
+        $page = Livewire::test(ManageHeaderMenu::class);
+        $this->assertSame('Services', array_values($page->get('data.nav'))[0]['label'] ?? null);
+
+        $page
             ->set('data.nav', [
-                ['label' => 'Testing', 'href' => '/services/testing', 'hidden' => false, 'children' => [
-                    ['label' => 'Toys', 'href' => '/services/testing/toys-childcare', 'hidden' => false, 'children' => []],
+                ['id' => 'services', 'label' => 'Testing', 'href' => '/services/testing', 'hidden' => false, 'groups' => [
+                    ['label' => 'Toys', 'href' => '/services/testing/toys', 'hidden' => false, 'links' => [
+                        ['label' => 'Toy Testing', 'href' => '/services/testing/toys', 'hidden' => false],
+                    ]],
                 ]],
             ])
             ->call('save')
             ->assertHasNoErrors();
 
         $site = Setting::where('key', 'site')->first()->value;
-        $this->assertSame('Toys', $site['nav'][0]['children'][0]['label']);
+        $this->assertSame('Toy Testing', $site['nav'][0]['groups'][0]['links'][0]['label']);
         $this->assertSame($before['contact'], $site['contact']);
     }
 
@@ -84,8 +126,19 @@ class HeaderMenuTest extends TestCase
         $this->actingAs(User::factory()->create(['role' => 'admin']));
 
         Livewire::test(ManageHeaderMenu::class)
-            ->set('data.nav', [['label' => 'Bad', 'href' => 'javascript:alert(1)', 'hidden' => false, 'children' => []]])
+            ->set('data.nav', [['id' => 'bad', 'label' => 'Bad', 'href' => 'javascript:alert(1)', 'hidden' => false, 'groups' => []]])
             ->call('save')
             ->assertHasErrors();
+    }
+
+    public function test_picker_includes_the_website_menu_pages(): void
+    {
+        $this->seed(ContentSeeder::class);
+        $hubs = HeaderMenu::linkOptions()['Hub pages'];
+
+        $this->assertSame('About Instacertify', $hubs['/about']);
+        $this->assertSame('Trust Center', $hubs['/trust']);
+        $this->assertSame('FAQ', $hubs['/faq']);
+        $this->assertSame('Equipment', $hubs['/equipment']);
     }
 }

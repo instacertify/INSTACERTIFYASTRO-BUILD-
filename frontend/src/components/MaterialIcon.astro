@@ -12,9 +12,11 @@ interface Props {
   fallback?: string;
   filled?: boolean;
   class?: string;
+  /** CSS pixel height used when fetching an uploaded icon. */
+  px?: number;
 }
 
-const { name, src, fallback = 'verified', filled = false, class: className = 'size-6' } = Astro.props;
+const { name, src, fallback = 'verified', filled = false, class: className = 'size-6', px = 40 } = Astro.props;
 
 const dir = join(dirname(createRequire(import.meta.url).resolve('@material-symbols/svg-400/package.json')), 'rounded');
 
@@ -27,8 +29,8 @@ function load(icon: string): string | null {
   }
 }
 
-// Uploaded icons are shown at most 40px high.
-const image = await atHeight(src, 40);
+// Uploaded icons are fetched at the size they are drawn, defaulting to 40px.
+const image = await atHeight(src, px);
 let body = '';
 if (!src) {
   const key = (name ?? '').trim().toLowerCase().replace(/[\s-]+/g, '_');

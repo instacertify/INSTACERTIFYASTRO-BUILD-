@@ -29,10 +29,12 @@ const pages = new Map(htmlFiles.map((f) => [norm(pathOf(f)), f]));
 const redirects = new Map();
 // "rewrite" lines: old URLs that show another page without redirecting.
 const samePage = new Map();
+const gone = new Set();
 if (existsSync(join(DIST, 'redirects.caddy'))) {
   for (const line of readFileSync(join(DIST, 'redirects.caddy'), 'utf8').split('\n')) {
     const [kind, from, to] = line.trim().split(/\s+/);
-    if (from && to) (kind === 'rewrite' ? samePage : redirects).set(norm(from), to);
+    if (kind === 'error' && from) gone.add(norm(from));
+    else if (from && to) (kind === 'rewrite' ? samePage : redirects).set(norm(from), to);
   }
 }
 
@@ -45,6 +47,7 @@ const legacy = [...new Set(locs(legacyXml).map(norm))];
 const coverage = { page: [], redirect: [], missing: [], redirectToMissing: [] };
 for (const path of legacy) {
   if (pages.has(path) || (samePage.has(path) && pages.has(norm(samePage.get(path))))) coverage.page.push(path);
+  else if (gone.has(path)) coverage.redirect.push(`${path} -> 410`);
   else if (redirects.has(path)) {
     const target = redirects.get(path);
     (target.startsWith('http') || pages.has(norm(target)) ? coverage.redirect : coverage.redirectToMissing).push(`${path} -> ${target}`);
@@ -69,7 +72,8 @@ for (const [path, file] of pages) {
   const desc = attr(head.match(/<meta[^>]+name=["']description["'][^>]*>/i)?.[0] ?? '', 'content');
   const canonical = attr(head.match(/<link[^>]+rel=["']canonical["'][^>]*>/i)?.[0] ?? '', 'href');
   const robots = attr(head.match(/<meta[^>]+name=["']robots["'][^>]*>/i)?.[0] ?? '', 'content');
-  const noindex = /noindex/i.test(robots);
+  const canonicalElsewhere = Boolean(canonical) && norm(canonical) !== path;
+  const noindex = /noindex/i.test(robots) || canonicalElsewhere;
   const h1s = [...main.matchAll(/<h1[\s>]/gi)].length;
   const words = main.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ').split(/\s+/).filter((w) => /\w/.test(w)).length;
 

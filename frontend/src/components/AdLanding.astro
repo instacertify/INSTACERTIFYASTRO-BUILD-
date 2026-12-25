@@ -12,15 +12,17 @@ import RichCopy from './RichCopy.astro';
 import Testimonials from './Testimonials.astro';
 import { getHome, getLandingPage, getLatestPosts, getSite, getTestimonials } from '../lib/content';
 import { mainEntity } from '../lib/entities';
-import { atHeight, responsive, type Responsive } from '../lib/images';
+import { atHeight, currentMediaUrl, responsive, type Responsive } from '../lib/images';
 import { isRich } from '../lib/richCopy';
 import { schemaText } from '../lib/schema';
 import { statIcon, stepIcon } from '../lib/stepIcons';
-import { boxClass, iconAlign, rowClass, textClass } from '../lib/iconAlign';
+import { boxClass, iconAlign, iconSize, optionIconClass, rowClass, textClass } from '../lib/iconAlign';
 import { focusClass, frameClass, markClass, photoAlign, photoFocus, photoFrame, photoImgClass, photoSize, sideColumnClass, sizeClass, workGridClass } from '../lib/photoLayout';
+import { heroFill, heroHue, heroHueShift, heroWash } from '../lib/heroHue';
 
 interface Props {
   path: string;
+  canonical?: string;
 }
 
 const [page, site, home, testimonials, audits] = await Promise.all([
@@ -45,10 +47,10 @@ const waHref = `https://wa.me/${site.contact.whatsapp}?text=${encodeURIComponent
 const thankYou = `/thank-you?for=${encodeURIComponent(topic)}`;
 const disclaimer =
   c.disclaimer ??
-  `${mainEntity(site).name} is a private consulting company and testing marketplace. We are not a government body and are not affiliated with, endorsed by or acting for any government department, regulator or certification authority. Testing is carried out by independent accredited partner laboratories; we coordinate it on your behalf. Certificates, registrations and licences are issued only by the relevant authority or certification body. Government and laboratory fees are charged at actuals unless your quote says they are included.`;
+  `${mainEntity(site).name} is a private TIC and regulatory consultancy for quality-related solutions. We are not a government body, laboratory or certification body, and we are not affiliated with, endorsed by or acting for any government department, regulator or certification authority. Testing is carried out by independent accredited partner laboratories; we coordinate it on your behalf. Certificates, registrations and licences are issued only by the relevant authority or certification body. Government and laboratory fees are charged at actuals unless your quote says they are included.`;
 const telHref = `tel:${site.contact.phoneE164}`;
 /* 48px tall: Google's minimum comfortable tap target. */
-const ctaClass = 'btn min-h-12 bg-accent-600 px-6 text-base font-semibold text-white shadow-sm hover:bg-accent-700 sm:text-[1.0625rem]';
+const ctaClass = 'btn-primary min-h-12 px-6 text-base sm:text-[1.0625rem]';
 /* Same title, section and lead scale as the homepage, so landing pages read as the same site. */
 const h2Size = 'page-h2';
 const h2Class = `${h2Size} text-brand-700`;
@@ -79,15 +81,20 @@ const showRating = rating > 0 && ratingCount > 0 && !trust.hide_rating;
 const intro = c.intro?.text || c.intro?.why || c.intro?.products || c.intro?.authority ? c.intro : null;
 const introImage = intro?.image ? await responsive(intro.image, [480, 760, 1140]) : null;
 const heroPhoto = hero.image ? await responsive(hero.image, [768, 1280, 1920], 60) : null;
+const backdropPhoto = hero.backdrop ? await responsive(hero.backdrop, [768, 1280, 1920], 60) : null;
 const heroSize = photoSize(hero, photos, 'full');
-const heroBleed = !!heroPhoto && (heroSize === 'large' || heroSize === 'full');
+const heroBleed = !!heroPhoto && !backdropPhoto && (heroSize === 'large' || heroSize === 'full');
+const heroHueValue = heroHue(hero.hue);
+const heroWashCss = heroWash(heroHueValue);
+const heroFillCss = heroFill(heroHueValue);
+const backdropShift = heroHueShift(heroHueValue);
 const heroFocus = focusClass[photoFocus(hero, photos)];
 const heroAlignClass = frameClass[photoAlign(hero, photos, 'center')];
 const benefitsImage = c.benefits?.items?.length && c.benefits.image ? await responsive(c.benefits.image, [480, 760, 1140]) : null;
 const checklistImage = c.checklist?.groups?.length && c.checklist.image ? await responsive(c.checklist.image, [480, 760, 1140]) : null;
-/** Option marks are shown up to 96px (size-24). */
-const optionImages = new Map(await Promise.all((c.options?.items ?? []).flatMap((o) => (o.image ? [o.image] : [])).map(async (src) => [src, await atHeight(src, 96)] as const)));
-const optionImage = (src: string): Responsive => optionImages.get(src) ?? { src };
+/** Option marks follow the chosen icon size, up to extra large. */
+const optionImages = new Map(await Promise.all((c.options?.items ?? []).flatMap((o) => (o.image ? [o.image] : [])).map(async (src) => [src, await atHeight(src, 112)] as const)));
+const optionImage = (src: string): Responsive => optionImages.get(src) ?? { src: currentMediaUrl(src) };
 
 /*
  * Only audits relevant to the page are shown: those tagged with the page's certifications (and work types) when the
@@ -131,9 +138,11 @@ const reviews = c.reviews?.hidden ? [] : testimonials;
 
 const offices = c.offices?.hidden ? [] : (site.offices ?? []).filter((o) => o.address);
 
+const showOptionPrice = c.options?.show_price !== false;
 const align = {
   stats: iconAlign(c.stats_icon_align),
   options: iconAlign(c.options?.icon_align),
+  meta: iconAlign(c.options?.meta_align),
   steps: iconAlign(c.steps?.icon_align),
   benefits: iconAlign(c.benefits?.icon_align),
 };
@@ -162,6 +171,17 @@ const rows: Row[] = c.layout?.length ? c.layout : DEFAULT_ORDER.map((type) => ({
 const blockPics = new Map(
   await Promise.all(rows.filter((row) => row.type === 'block' && row.id && row.image).map(async (row) => [row.id!, await responsive(row.image!, [480, 760, 1140])] as const)),
 );
+const tilePics = new Map(
+  await Promise.all(
+    rows.flatMap((row) =>
+      row.id && (row.type === 'tiles' || row.type === 'gallery')
+        ? (row.items ?? []).flatMap((item, i) => (item.image ? [[`${row.id}-${i}`, item.image] as const] : []))
+        : [],
+    ).map(async ([key, src]) => [key, (await responsive(src, [400, 760, 1140]))!] as const),
+  ),
+);
+const headingOf = (row: Row, fallback?: string | null) => row.heading?.trim() || fallback || '';
+const altText = (value: unknown, fallback: string) => (typeof value === 'string' && value.trim() ? value.trim() : fallback);
 const safeHref = (href?: string | null) => {
   const value = href?.trim() ?? '';
   if (value.startsWith('/') && !value.startsWith('//')) return value;
@@ -174,6 +194,7 @@ const relatedTiles = (c.related?.keywords ?? []).flatMap((item) => {
   return text ? [{ text, href: typeof item === 'string' ? null : safeHref(item.href) }] : [];
 });
 const shown = (row: Row) => {
+  if (row.enabled === false) return false;
   switch (row.type) {
     case 'trust': return !!(c.stats?.length || logos.length);
     case 'finder': return !!finder;
@@ -187,15 +208,20 @@ const shown = (row: Row) => {
     case 'reviews': return reviews.length > 0;
     case 'benefits': return !!c.benefits?.items?.length;
     case 'checklist': return !!c.checklist?.groups?.length;
-      case 'related': return relatedTiles.length > 0;
+    case 'related': return relatedTiles.length > 0;
     case 'faqs': return !!c.faqs?.items?.length;
     case 'offices': return offices.length > 0;
     case 'closing': return true;
     case 'block': return !!(row.heading || row.text || row.image);
+    case 'tiles': return !!(row.items ?? []).some((item) => item.title || item.image);
+    case 'gallery': return !!(row.items ?? []).some((item) => item.image);
+    case 'features': return !!(row.items ?? []).some((item) => item.title);
+    case 'cta': return !!(row.heading || row.text);
     default: return false;
   }
 };
-const anchorOf = (row: Row) => (row.type === 'block' ? `block-${row.id}` : ANCHORS[row.type]);
+const EXTRA_ANCHORS = new Set(['block', 'tiles', 'gallery', 'features', 'cta']);
+const anchorOf = (row: Row) => (EXTRA_ANCHORS.has(row.type) ? `${row.type}-${row.id}` : ANCHORS[row.type]);
 /* Header menu follows the section order; a link shows only when that section is on the page and has a header name. */
 const sections = rows.flatMap((row) => {
   const label = row.menu?.trim();
@@ -216,6 +242,7 @@ const benefitsStacked = benefitsAlign === 'center';
 const checklistStacked = checklistAlign === 'center';
 const workSize = photoSize(null, photos, 'large');
 
+const publicPath = Astro.url.pathname.replace(/\.html$/, '').replace(/\/index$/, '').replace(/\/$/, '') || page.url;
 const jsonLd: Record<string, unknown>[] = [
   {
     '@context': 'https://schema.org',
@@ -225,10 +252,11 @@ const jsonLd: Record<string, unknown>[] = [
     serviceType: seo.keyword ?? headline,
     provider: { '@id': `${site.url}/#organization` },
     areaServed: 'IN',
-    url: `${site.url}${page.url}`,
+    url: `${site.url}${publicPath}`,
   },
 ];
-if (c.faqs?.items?.length) {
+const faqsVisible = rows.some((row) => row.type === 'faqs' && shown(row));
+if (faqsVisible && c.faqs?.items?.length) {
   jsonLd.push({
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
@@ -240,7 +268,7 @@ jsonLd.push({
   '@type': 'BreadcrumbList',
   itemListElement: [
     { '@type': 'ListItem', position: 1, name: 'Home', item: site.url },
-    { '@type': 'ListItem', position: 2, name: headline, item: `${site.url}${page.url}` },
+    { '@type': 'ListItem', position: 2, name: headline, item: `${site.url}${publicPath}` },
   ],
 });
 ---
@@ -250,7 +278,7 @@ jsonLd.push({
   description={seo.description ?? hero.subheadline ?? headline}
   image={seo.image ?? hero.image ?? intro?.image}
   jsonLd={jsonLd}
-  canonical={seo.canonical}
+  canonical={seo.canonical ?? Astro.props.canonical}
   seo={seo}
   modified={page.updatedAt}
   ogTitle={seo.ogTitle}
@@ -260,25 +288,51 @@ jsonLd.push({
   landingHeader={{ quote: c.header?.quote, menuQuote: c.header?.menu_quote, showPhone: c.header?.show_phone !== false, call: c.header?.call, whatsapp: c.header?.whatsapp }}
   landingFooterNote={c.footer_note}
   whatsappText={waText}
+  preloadImage={backdropPhoto ? { src: backdropPhoto.src, srcset: backdropPhoto.srcset, sizes: '100vw' } : heroPhoto ? { src: heroPhoto.src, srcset: heroPhoto.srcset, sizes: heroBleed ? '100vw' : '(min-width: 1024px) 36rem, calc(100vw - 2rem)' } : null}
 >
-  <section class:list={['lp-angle-end relative isolate overflow-hidden text-slate-800', !heroBleed && 'bg-[linear-gradient(165deg,#d7ebf4_0%,#f4f8fb_48%,#ffe6d2_100%)]']} style={`--lp-angle-fill: ${logos.length ? '#fff' : c.stats?.length ? 'var(--color-brand-700)' : '#fff'}`}>
-    {heroBleed ? (
+  <section class:list={['lp-angle-end relative isolate overflow-hidden text-slate-800 page-hero']} style={`${!heroBleed && !backdropPhoto ? `background:${heroHueValue != null ? heroFillCss : 'var(--hero-color, #e6f4f9)'};` : ''}--lp-angle-fill: ${logos.length ? 'var(--hero-color, #e6f4f9)' : c.stats?.length ? 'var(--color-brand-700)' : 'var(--hero-color, #e6f4f9)'}`}>
+    {backdropPhoto ? (
+      <>
+        <img
+          src={backdropPhoto.src}
+          srcset={backdropPhoto.srcset}
+          sizes="100vw"
+          alt={hero.backdrop_alt?.trim() || ''}
+          width={backdropPhoto.width}
+          height={backdropPhoto.height}
+          fetchpriority="high"
+          decoding="async"
+          class="absolute inset-0 -z-20 size-full object-cover"
+        />
+        {heroHueValue == null ? (
+          <div aria-hidden="true" class="absolute inset-0 -z-10" style="background:color-mix(in srgb, var(--hero-color, #e6f4f9) 88%, transparent)"></div>
+        ) : (
+          <div aria-hidden="true" class="absolute inset-0 -z-10" style={`background:${heroWashCss}`}></div>
+        )}
+      </>
+    ) : heroBleed ? (
       <>
         <img
           src={heroPhoto.src}
           srcset={heroPhoto.srcset}
           sizes="100vw"
-          alt={hero.image_alt ?? ''}
+          alt={altText(hero.image_alt, headline)}
           width={heroPhoto.width}
           height={heroPhoto.height}
           fetchpriority="high"
           decoding="async"
           class:list={['absolute inset-0 -z-20 size-full object-cover', heroFocus]}
         />
-        <div aria-hidden="true" class="absolute inset-0 -z-10 bg-[linear-gradient(165deg,rgb(215_235_244_/_0.92)_0%,rgb(244_248_251_/_0.90)_48%,rgb(255_230_210_/_0.92)_100%)]"></div>
+        {heroHueValue == null ? (
+          <div aria-hidden="true" class="absolute inset-0 -z-10" style="background:color-mix(in srgb, var(--hero-color, #e6f4f9) 88%, transparent)"></div>
+        ) : (
+          <div aria-hidden="true" class="absolute inset-0 -z-10" style={`background:${heroWashCss}`}></div>
+        )}
       </>
     ) : (
-      <HeroBackdrop />
+      <div class="absolute inset-0 -z-10" style={backdropShift ? `filter:${backdropShift}` : undefined}>
+        <HeroBackdrop />
+      </div>
     )}
     <div class="container-page grid gap-4 py-4 pb-12 sm:gap-8 sm:py-10 sm:pb-16 lg:grid-cols-[minmax(0,1fr)_25rem] lg:items-start lg:gap-x-14 lg:py-14 lg:pb-20">
       <div>
@@ -290,13 +344,13 @@ jsonLd.push({
           <ul class="mt-2 space-y-1.5 text-[0.9375rem] text-slate-800 sm:mt-5 sm:space-y-2 sm:text-base">
             {hero.points.map((point) => (
               <li class="flex items-start gap-2.5">
-                <span class="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-accent-500 text-white"><Icon name="check" class="size-3.5" /></span>
+                <Icon name="check" class="mt-0.5 size-5 shrink-0 text-emerald-600" />
                 {point}
               </li>
             ))}
           </ul>
         ) : null}
-        {hero.price_note && <p class="mt-2 font-semibold text-brand-700 sm:mt-5">{hero.price_note}</p>}
+        {hero.price_note && <p class:list={['mt-2 font-semibold text-brand-700 sm:mt-5', textClass[iconAlign(hero.price_align)]]}>{hero.price_note}</p>}
         <div class="mt-3 flex flex-wrap gap-3 sm:mt-6">
           <a href="#quote" class={ctaClass} data-track="quote" data-focus-quote>{cta}<Icon name="arrow-right" class="size-5" /></a>
         </div>
@@ -309,19 +363,30 @@ jsonLd.push({
         {hero.reply_note && (
           <p class:list={['mt-2 flex items-center gap-2 text-slate-600', smallClass]}><Icon name="clock" class="size-4 text-brand-500" />{hero.reply_note}</p>
         )}
-        {heroPhoto && !heroBleed && (
+        {heroPhoto && !heroBleed && !backdropPhoto ? (
           <img
             src={heroPhoto.src}
             srcset={heroPhoto.srcset}
             sizes="(min-width: 1024px) 36rem, calc(100vw - 2rem)"
-            alt={hero.image_alt ?? ''}
+            alt={altText(hero.image_alt, headline)}
             width={heroPhoto.width}
             height={heroPhoto.height}
             fetchpriority="high"
             decoding="async"
             class:list={['mt-4 aspect-[16/9] rounded-2xl bg-slate-100 object-cover', sizeClass[heroSize], heroAlignClass, heroFocus]}
           />
-        )}
+        ) : heroPhoto && backdropPhoto ? (
+          <img
+            src={heroPhoto.src}
+            srcset={heroPhoto.srcset}
+            sizes="(min-width: 1024px) 36rem, calc(100vw - 2rem)"
+            alt={altText(hero.image_alt, headline)}
+            width={heroPhoto.width}
+            height={heroPhoto.height}
+            decoding="async"
+            class:list={['mt-4 aspect-[16/9] rounded-2xl bg-slate-100 object-cover', sizeClass[heroSize === 'full' || heroSize === 'large' ? 'medium' : heroSize], heroAlignClass, heroFocus]}
+          />
+        ) : null}
       </div>
 
       <div id="quote" class="scroll-mt-20 text-slate-900">
@@ -362,6 +427,11 @@ jsonLd.push({
       case 'trust':
         return (
           <section id="trust" class="scroll-mt-20 bg-white">
+            {headingOf(row, trust.heading) && (
+              <div class="container-page pt-8">
+                <h2 class={h2Class}>{headingOf(row, trust.heading)}</h2>
+              </div>
+            )}
             {logos.length > 0 && (
               <div class="border-b border-slate-200 pt-6 pb-7">
                 <LogoMarquee logos={logos} title={logosTitle} />
@@ -387,13 +457,13 @@ jsonLd.push({
           </section>
         );
       case 'finder':
-        return finder && <BisFeeFinder finder={finder} site={site} servicePath={page.servicePath} />;
+        return finder && <BisFeeFinder finder={{ ...finder, heading: headingOf(row, finder.heading) || finder.heading }} site={site} servicePath={page.servicePath} />;
       case 'intro':
         return intro && (
-          <section id="about" class={sectionClass}>
+          <section id="about" class:list={[sectionClass, 'surface-tint']}>
             <div class:list={['container-page', introImage && !introStacked && 'grid items-center gap-8 lg:grid-cols-2 lg:gap-12', introImage && introStacked && 'grid justify-items-center gap-8']}>
               <div class:list={[!introImage && 'max-w-3xl', introImage && introLeft && 'lg:order-2', introStacked && 'w-full max-w-3xl']}>
-                <h2 class={h2Class}>{intro.heading ?? 'About the service'}</h2>
+                <h2 class={h2Class}>{headingOf(row, intro.heading) || 'About the service'}</h2>
                 {isRich(intro.text)
                   ? <RichCopy text={intro.text} class="mt-4 max-w-3xl text-[1.0625rem] leading-8 text-slate-700" />
                   : intro.text?.split(/\n\s*\n/).map((para, i) => <p class:list={[i === 0 ? 'mt-4' : 'mt-4', 'max-w-3xl text-[1.0625rem] leading-8 text-slate-700']}>{para}</p>)}
@@ -414,7 +484,7 @@ jsonLd.push({
               </div>
               {introImage && (
                 <figure class:list={[introLeft && 'lg:order-1', photoFrame(intro, photos, 'right')]}>
-                  <img src={introImage.src} srcset={introImage.srcset} sizes="(min-width: 1024px) 38rem, calc(100vw - 2rem)" width={introImage.width} height={introImage.height} alt={intro.image_alt ?? ''} loading="lazy" decoding="async" class={photoClass(intro, 'right')} />
+                  <img src={introImage.src} srcset={introImage.srcset} sizes="(min-width: 1024px) 38rem, calc(100vw - 2rem)" width={introImage.width} height={introImage.height} alt={altText(intro.image_alt, headingOf(row, intro.heading) || headline)} loading="lazy" decoding="async" class={photoClass(intro, 'right')} />
                   {intro.image_caption && <figcaption class:list={['mt-3 text-slate-500', smallClass]}>{intro.image_caption}</figcaption>}
                 </figure>
               )}
@@ -423,10 +493,10 @@ jsonLd.push({
         );
       case 'scope':
         return c.scope?.items?.length ? (
-          <section id="scope" class:list={[sectionClass, 'border-t border-slate-200']}>
+          <section id="scope" class:list={[sectionClass, 'border-t border-slate-200 surface-tint']}>
             <div class="container-page">
               <div class="max-w-2xl">
-                <h2 class={h2Class}>{c.scope.heading ?? 'What we handle'}</h2>
+                <h2 class={h2Class}>{headingOf(row, c.scope.heading) || 'What we handle'}</h2>
                 {c.scope.intro && <RichCopy text={c.scope.intro} class={leadClass} />}
               </div>
               <ul class="mt-6 grid gap-4 sm:grid-cols-2">
@@ -442,20 +512,24 @@ jsonLd.push({
         ) : null;
       case 'options':
         return c.options?.items?.length ? (
-          <section id="options" class:list={[sectionClass, 'border-t border-slate-200']}>
+          <section id="options" class:list={[sectionClass, 'border-t border-slate-200 surface-tint']}>
             <div class="container-page">
               <div class="max-w-2xl">
-                <h2 class={h2Class}>{c.options.heading ?? 'Which option do you need?'}</h2>
+                <h2 class={h2Class}>{headingOf(row, c.options.heading) || 'Which option do you need?'}</h2>
                 {c.options.intro && <RichCopy text={c.options.intro} class={leadClass} />}
               </div>
-              <div class:list={['mt-6 grid items-stretch gap-4 sm:gap-5', c.options.items.length > 2 ? 'lg:grid-cols-3' : 'md:grid-cols-2']}>
-                {c.options.items.map((o) => (
+              <div class:list={['mt-6 grid items-stretch gap-4 sm:gap-5', c.options.items.length === 1 ? '' : c.options.items.length === 2 || c.options.items.length === 4 ? 'md:grid-cols-2' : 'md:grid-cols-2 lg:grid-cols-3']}>
+                {c.options.items.map((o) => {
+                  const chosen = o.icon_size || c.options?.icon_size;
+                  const size = optionIconClass[iconSize(chosen)];
+                  const markSize = chosen && !o.image_size ? size.mark : markClass[photoSize(o, photos)];
+                  return (
                   <article class="flex h-full flex-col rounded-2xl border-2 border-slate-200 bg-white p-5 shadow-[0_10px_30px_-20px_rgb(34_81_117/0.35)] sm:p-6">
                     <div class:list={['flex gap-4 sm:gap-5', rowClass[photoAlign(o, photos, align.options)], photoAlign(o, photos, align.options) !== 'center' && 'items-center']}>
                       {o.image ? (
-                        <img src={optionImage(o.image).src} width={optionImage(o.image).width} height={optionImage(o.image).height} alt={o.image_alt || `${o.title} mark`} loading="lazy" decoding="async" class:list={[markClass[photoSize(o, photos)], 'shrink-0 object-contain', focusClass[photoFocus(o, photos)]]} />
+                        <img src={optionImage(o.image).src} width={optionImage(o.image).width} height={optionImage(o.image).height} alt={o.image_alt || `${o.title} mark`} loading="lazy" decoding="async" class:list={[markSize, 'shrink-0 object-contain', focusClass[photoFocus(o, photos)]]} />
                       ) : o.icon || o.iconImage ? (
-                        <span class="flex size-14 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><MaterialIcon name={o.icon} src={o.iconImage} class="size-8" /></span>
+                        <span class:list={['flex shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700', size.box]}><MaterialIcon name={o.icon} src={o.iconImage} px={size.px} class={size.glyph} /></span>
                       ) : null}
                       <div class="min-w-0">
                         <h3 class={h3Class}>{o.title}</h3>
@@ -463,15 +537,15 @@ jsonLd.push({
                       </div>
                     </div>
                     {o.image && o.image_caption && <p class:list={['mt-4 leading-relaxed text-slate-500', smallClass, textClass[align.options]]}>{o.image_caption}</p>}
-                    {(o.timeline || o.price) && (
-                      <dl class="mt-5 grid grid-cols-1 gap-3 border-y border-slate-200 py-4 min-[380px]:grid-cols-2 min-[380px]:gap-4">
+                    {(o.timeline || (showOptionPrice && o.price)) && (
+                      <dl class:list={['mt-5 grid grid-cols-1 gap-3 border-y border-slate-200 py-4', o.timeline && showOptionPrice && o.price ? 'min-[380px]:grid-cols-2 min-[380px]:gap-4' : textClass[align.meta]]}>
                         {o.timeline && (
                           <div>
                             <dt class="text-sm font-semibold text-slate-600">{c.options.timeline_label ?? 'Timeline'}</dt>
                             <dd class="mt-1 font-semibold text-slate-900">{o.timeline}</dd>
                           </div>
                         )}
-                        {o.price && (
+                        {showOptionPrice && o.price && (
                           <div>
                             <dt class="text-sm font-semibold text-slate-600">{c.options.price_label ?? 'Consulting'}</dt>
                             <dd class="mt-1 font-semibold text-slate-900">{o.price}</dd>
@@ -497,17 +571,18 @@ jsonLd.push({
                       )}
                     </div>
                   </article>
-                ))}
+                  );
+                })}
               </div>
             </div>
           </section>
         ) : null;
       case 'compare':
         return c.compare?.good?.length ? (
-          <section id="compare" class:list={[sectionClass, 'border-t border-slate-200']}>
+          <section id="compare" class:list={[sectionClass, 'border-t border-slate-200 surface-tint']}>
             <div class="container-page">
               <div class="max-w-3xl">
-                <h2 class={h2Class}>{c.compare.heading ?? 'What we do differently'}</h2>
+                <h2 class={h2Class}>{headingOf(row, c.compare.heading) || 'What we do differently'}</h2>
                 {c.compare.intro && <RichCopy text={c.compare.intro} class={leadClass} />}
               </div>
               <div class:list={['mt-6 grid gap-6', c.compare.bad?.length && 'md:grid-cols-2 md:gap-0 md:divide-x md:divide-slate-200']}>
@@ -535,20 +610,20 @@ jsonLd.push({
         ) : null;
       case 'steps':
         return c.steps?.items?.length ? (
-          <section id="how-it-works" class:list={[sectionClass, 'lp-angle-start lp-angle-end bg-brand-700 pt-14 pb-14 sm:pt-16 sm:pb-16 [--lp-angle-fill:#fff]']}>
+          <section id="how-it-works" class:list={[sectionClass, 'lp-angle-start lp-angle-end bg-brand-700 pb-16 sm:pb-20 [--lp-angle-fill:var(--color-tint)]']}>
             <div class="container-page">
-              <h2 class={h2OnDark}>{c.steps.heading ?? 'How it works'}</h2>
-              <ol class:list={['mt-6 grid gap-5 sm:grid-cols-2 sm:gap-6', c.steps.items.length >= 4 && 'lg:grid-cols-4', c.steps.items.length === 3 && 'lg:grid-cols-3']}>
+              <h2 class={h2OnDark}>{headingOf(row, c.steps.heading) || 'How it works'}</h2>
+              <ol class:list={['mt-10 grid gap-8 sm:grid-cols-2 sm:gap-8', c.steps.items.length === 2 && 'lg:grid-cols-2', c.steps.items.length === 3 && 'lg:grid-cols-3', c.steps.items.length === 4 && 'lg:grid-cols-4', c.steps.items.length >= 5 && 'lg:grid-cols-5 lg:gap-5']}>
                 {c.steps.items.map((s, i) => (
-                  <li class:list={['relative flex gap-4 sm:block', stepsClass.li]}>
-                    {i < c.steps.items.length - 1 && <span aria-hidden="true" class="absolute top-14 -bottom-6 left-6 w-px bg-white/25 sm:hidden" />}
+                  <li class:list={['relative flex gap-5 sm:block', stepsClass.li]}>
+                    {i < c.steps.items.length - 1 && <span aria-hidden="true" class="absolute top-16 -bottom-8 left-6 w-px bg-white/25 sm:hidden" />}
                     <span class:list={['relative flex size-12 shrink-0 items-center justify-center rounded-xl bg-white text-brand-700', stepsClass.box]}>
                       <MaterialIcon name={s.icon || stepIcon(s.title)} src={s.iconImage} class="size-7" />
-                      <span class="absolute -top-1.5 -right-1.5 flex size-6 items-center justify-center rounded-full bg-accent-600 text-xs font-bold text-white ring-2 ring-brand-700">{i + 1}</span>
+                      <span class="absolute -top-1.5 -right-1.5 flex size-6 items-center justify-center rounded-full bg-cta text-xs font-bold text-white ring-2 ring-brand-700">{i + 1}</span>
                     </span>
-                    <div class="min-w-0 pt-2.5 sm:pt-0">
-                      <h3 class:list={[h3OnDark, 'sm:mt-4']}>{s.title}</h3>
-                      {s.text && <p class="mt-1.5 text-brand-100">{s.text}</p>}
+                    <div class="min-w-0 pt-1 sm:pt-0">
+                      <h3 class:list={[h3OnDark, 'sm:mt-6 lg:min-h-[2.75rem]']}>{s.title}</h3>
+                      {s.text && <p class="mt-2.5 text-brand-100">{s.text}</p>}
                     </div>
                   </li>
                 ))}
@@ -558,10 +633,10 @@ jsonLd.push({
         ) : null;
       case 'work':
         return workItems.length > 0 && (
-          <section id="work" class:list={[sectionClass, 'border-t border-slate-200']}>
+          <section id="work" class:list={[sectionClass, 'border-t border-slate-200 surface-tint']}>
             <div class="container-page">
               <div class="max-w-2xl">
-                <h2 class={h2Class}>{work.heading ?? 'Recent work by our team'}</h2>
+                <h2 class={h2Class}>{headingOf(row, work.heading) || 'Recent work by our team'}</h2>
                 <RichCopy text={work.intro ?? 'Factory audits, inspections and certification projects we have handled, in India and abroad.'} class={leadClass} />
               </div>
               <ul class:list={['-mx-4 mt-6 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:gap-5 sm:overflow-visible sm:px-0', workGridClass[workSize]]}>
@@ -587,7 +662,7 @@ jsonLd.push({
           <section id="video" class:list={[sectionClass, paperClass]}>
             <div class="container-page grid items-center gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] lg:gap-12">
               <div>
-                <h2 class={h2Class}>{c.video?.heading ?? 'See how it works'}</h2>
+                <h2 class={h2Class}>{headingOf(row, c.video?.heading) || 'See how it works'}</h2>
                 {c.video?.text && <RichCopy text={c.video.text} class={leadClass} />}
               </div>
               <LiteYouTube url={videoUrl} title={videoTitle} />
@@ -596,10 +671,10 @@ jsonLd.push({
         );
       case 'reviews':
         return reviews.length ? (
-          <section id="reviews" class:list={[sectionClass, 'border-t border-slate-200']}>
+          <section id="reviews" class:list={[sectionClass, 'border-t border-slate-200 surface-tint']}>
             <div class="container-page">
               <div class="flex flex-wrap items-end justify-between gap-x-10 gap-y-4">
-                <h2 class={h2Class}>{c.reviews?.heading ?? 'What clients say'}</h2>
+                <h2 class={h2Class}>{headingOf(row, c.reviews?.heading) || 'What clients say'}</h2>
                 {showRating && (
                   <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-slate-700">
                     <span class="flex gap-0.5 text-amber-400" aria-hidden="true">{Array.from({ length: Math.round(rating) }).map(() => <Icon name="star" class="size-5" />)}</span>
@@ -610,19 +685,19 @@ jsonLd.push({
                   </p>
                 )}
               </div>
-              <div class="mt-6"><Testimonials items={reviews} terms={reviewTerms} limit={30} large scroll /></div>
+              <div class="mt-6"><Testimonials items={reviews} terms={reviewTerms} limit={8} large scroll /></div>
             </div>
           </section>
         ) : null;
       case 'benefits':
         return c.benefits?.items?.length ? (
-          <section id="why-us" class:list={[sectionClass, 'border-t border-slate-200']}>
+          <section id="why-us" class:list={[sectionClass, 'border-t border-slate-200 surface-tint']}>
             <div class:list={['container-page', benefitsImage && !benefitsStacked && 'grid items-center gap-8 lg:grid-cols-2 lg:gap-12', benefitsImage && benefitsStacked && 'grid justify-items-center gap-8']}>
               {benefitsImage && (
-                <img src={benefitsImage.src} srcset={benefitsImage.srcset} sizes="(min-width: 1024px) 34rem, calc(100vw - 2rem)" width={benefitsImage.width} height={benefitsImage.height} alt={c.benefits.image_alt ?? ''} loading="lazy" decoding="async" class:list={[photoClass(c.benefits, 'left'), photoFrame(c.benefits, photos, 'left'), !benefitsStacked && (benefitsLeft ? 'lg:order-1' : 'lg:order-2')]} />
+                <img src={benefitsImage.src} srcset={benefitsImage.srcset} sizes="(min-width: 1024px) 34rem, calc(100vw - 2rem)" width={benefitsImage.width} height={benefitsImage.height} alt={altText(c.benefits.image_alt, headingOf(row, c.benefits.heading) || 'Why choose Instacertify')} loading="lazy" decoding="async" class:list={[photoClass(c.benefits, 'left'), photoFrame(c.benefits, photos, 'left'), !benefitsStacked && (benefitsLeft ? 'lg:order-1' : 'lg:order-2')]} />
               )}
               <div class:list={[benefitsImage && !benefitsStacked && (benefitsLeft ? 'lg:order-2' : 'lg:order-1'), benefitsStacked && 'w-full']}>
-                <h2 class={h2Class}>{c.benefits.heading ?? 'Why choose Instacertify'}</h2>
+                <h2 class={h2Class}>{headingOf(row, c.benefits.heading) || 'Why choose Instacertify'}</h2>
                 <ul class:list={['mt-6 grid gap-5 sm:grid-cols-2 sm:gap-6', !benefitsImage && 'lg:grid-cols-4']}>
                   {c.benefits.items.map((b) => (
                     <li class={textClass[align.benefits]}>
@@ -641,7 +716,7 @@ jsonLd.push({
           <section id="documents" class:list={[sectionClass, paperClass]}>
             <div class="container-page">
               <div class="max-w-3xl">
-                <h2 class={h2Class}>{c.checklist.heading ?? 'What you’ll need to send us'}</h2>
+                <h2 class={h2Class}>{headingOf(row, c.checklist.heading) || 'What you’ll need to send us'}</h2>
                 {c.checklist.intro && <RichCopy text={c.checklist.intro} class={leadClass} />}
               </div>
               <div class:list={['mt-6', checklistImage && !checklistStacked && `grid items-start gap-8 lg:gap-12 ${sideColumnClass[photoSize(c.checklist, photos)]}`, checklistImage && checklistStacked && 'grid justify-items-center gap-8']}>
@@ -661,7 +736,7 @@ jsonLd.push({
                   {c.checklist.note && <p class="mt-6 max-w-3xl font-medium text-slate-800">{c.checklist.note}</p>}
                 </div>
                 {checklistImage && (
-                  <img src={checklistImage.src} srcset={checklistImage.srcset} sizes="(min-width: 1024px) 26rem, calc(100vw - 2rem)" width={checklistImage.width} height={checklistImage.height} alt={c.checklist.image_alt ?? ''} loading="lazy" decoding="async" class:list={[photoClass(c.checklist, 'right'), photoFrame(c.checklist, photos, 'right'), checklistLeft && !checklistStacked && 'lg:order-1']} />
+                  <img src={checklistImage.src} srcset={checklistImage.srcset} sizes="(min-width: 1024px) 26rem, calc(100vw - 2rem)" width={checklistImage.width} height={checklistImage.height} alt={altText(c.checklist.image_alt, headingOf(row, c.checklist.heading) || 'Documents we need')} loading="lazy" decoding="async" class:list={[photoClass(c.checklist, 'right'), photoFrame(c.checklist, photos, 'right'), checklistLeft && !checklistStacked && 'lg:order-1']} />
                 )}
               </div>
             </div>
@@ -669,9 +744,9 @@ jsonLd.push({
         ) : null;
       case 'related':
         return relatedTiles.length ? (
-          <section id="products" class:list={[sectionClass, 'border-t border-slate-200']}>
+          <section id="products" class:list={[sectionClass, 'border-t border-slate-200 surface-tint']}>
             <div class="container-page">
-              <h2 class={h2Class}>{c.related.heading ?? 'Related products'}</h2>
+              <h2 class={h2Class}>{headingOf(row, c.related.heading) || 'Related products'}</h2>
               {c.related.intro && <RichCopy text={c.related.intro} class={`${leadClass} max-w-2xl`} />}
               <ul class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {relatedTiles.map((tile) => (
@@ -700,7 +775,7 @@ jsonLd.push({
           <section id="faq" class:list={[sectionClass, paperClass]}>
             <div class="container-page grid gap-6 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] lg:gap-12">
               <div class="lg:sticky lg:top-24 lg:self-start">
-                <h2 class={h2Class}>{c.faqs.heading ?? 'Common questions'}</h2>
+                <h2 class={h2Class}>{headingOf(row, c.faqs.heading) || 'Common questions'}</h2>
                 <RichCopy text={c.faqs.intro ?? 'Straight answers to what buyers ask before they enquire.'} class={leadClass} />
                 <div class="mt-6 hidden border-t border-slate-200 pt-5 lg:block">
                   <p class="font-semibold text-slate-950">{c.faqs.help_title || 'Still have a question?'}</p>
@@ -714,7 +789,7 @@ jsonLd.push({
                 {c.faqs.items.map((f, i) => (
                   <details name="lp-faq" open={i === 0} class="group rounded-2xl border border-slate-200 bg-white transition-colors open:border-brand-300 open:shadow-sm">
                     <summary class="flex cursor-pointer list-none items-start gap-3 p-4 leading-snug font-semibold text-slate-950 sm:gap-4 [&::-webkit-details-marker]:hidden">
-                      <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-sm text-brand-700 tabular-nums transition-colors group-open:bg-brand-700 group-open:text-white" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+                      <span class="lp-faq-num flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-sm tabular-nums transition-colors group-open:bg-brand-700" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
                       <span class="flex-1 pt-0.5">{f.question}</span>
                       <Icon name="chevron-down" class="mt-1 size-5 shrink-0 text-slate-500 transition group-open:rotate-180" />
                     </summary>
@@ -727,10 +802,10 @@ jsonLd.push({
         ) : null;
       case 'offices':
         return offices.length > 0 && (
-          <section id="offices" class:list={[sectionClass, 'border-t border-slate-200']} aria-labelledby="offices-h">
+          <section id="offices" class:list={[sectionClass, 'border-t border-slate-200 surface-tint']} aria-labelledby="offices-h">
             <div class="container-page">
               <div class="max-w-2xl">
-                <h2 id="offices-h" class={h2Class}>{c.offices?.heading ?? 'Our offices'}</h2>
+                <h2 id="offices-h" class={h2Class}>{headingOf(row, c.offices?.heading) || 'Our offices'}</h2>
                 <RichCopy text={c.offices?.intro ?? 'Prefer to meet in person? Visit one of our offices, or call and we’ll come to you.'} class={leadClass} />
               </div>
               <ul class:list={['mt-6 grid gap-4 sm:grid-cols-2', offices.length >= 3 && 'lg:grid-cols-3', offices.length >= 4 && 'xl:grid-cols-4']}>
@@ -755,10 +830,10 @@ jsonLd.push({
         );
       case 'closing':
         return (
-          <section id="closing" class="lp-angle-start relative scroll-mt-20 bg-brand-700 [--lp-angle-fill:#fff]">
+          <section id="closing" class="lp-angle-start relative scroll-mt-20 bg-brand-700 [--lp-angle-fill:var(--color-tint)]">
             <div class="container-page py-14 text-center sm:py-16">
-              <h2 class:list={[h2Size, 'text-white']}>{c.closing?.heading ?? 'Start with a free check'}</h2>
-              {c.closing?.text && <RichCopy text={c.closing.text} class="page-lead mx-auto mt-2.5 max-w-2xl text-brand-100" />}
+              <h2 class:list={[h2Size, 'text-white']}>{headingOf(row, c.closing?.heading) || 'Start with a free check'}</h2>
+              {c.closing?.text && <RichCopy text={c.closing.text} class="page-lead mx-auto mt-2.5 max-w-2xl text-white" />}
               <div class="mt-6 flex flex-wrap justify-center gap-3">
                 <a href="#quote" class={ctaClass} data-track="quote" data-focus-quote>{cta}<Icon name="arrow-right" class="size-5" /></a>
                 {c.closing?.show_call !== false && (
@@ -774,10 +849,10 @@ jsonLd.push({
         const left = align === 'left';
         const stacked = align === 'center';
         return (
-          <section id={`block-${row.id}`} class:list={[sectionClass, 'border-t border-slate-200']}>
+          <section id={`block-${row.id}`} class:list={[sectionClass, 'border-t border-slate-200 surface-tint']}>
             <div class:list={['container-page', pic && !stacked && 'grid items-center gap-8 lg:grid-cols-2 lg:gap-12', pic && stacked && 'grid justify-items-center gap-8']}>
               <div class:list={[!pic && 'max-w-3xl', pic && left && 'lg:order-2', stacked && 'w-full max-w-3xl']}>
-                {row.heading && <h2 class={h2Class}>{row.heading}</h2>}
+                {headingOf(row) && <h2 class={h2Class}>{headingOf(row)}</h2>}
                 {isRich(row.text)
                   ? <RichCopy text={row.text} class={`${row.heading ? 'mt-4' : 'mt-3'} leading-relaxed text-slate-700`} />
                   : row.text?.split(/\n\s*\n/).map((para, i) => <p class:list={[i === 0 && row.heading ? 'mt-4' : 'mt-3', 'leading-relaxed text-slate-700']}>{para}</p>)}
@@ -791,7 +866,7 @@ jsonLd.push({
               </div>
               {pic && (
                 <figure class:list={[left && 'lg:order-1', photoFrame(row, photos, 'right')]}>
-                  <img src={pic.src} srcset={pic.srcset} sizes="(min-width: 1024px) 34rem, calc(100vw - 2rem)" width={pic.width} height={pic.height} alt={row.image_alt ?? ''} loading="lazy" decoding="async" class={photoClass(row, 'right')} />
+                  <img src={pic.src} srcset={pic.srcset} sizes="(min-width: 1024px) 34rem, calc(100vw - 2rem)" width={pic.width} height={pic.height} alt={altText(row.image_alt, headingOf(row) || headline)} loading="lazy" decoding="async" class={photoClass(row, 'right')} />
                   {row.image_caption && <figcaption class:list={['mt-3 text-slate-500', smallClass]}>{row.image_caption}</figcaption>}
                 </figure>
               )}
@@ -799,12 +874,119 @@ jsonLd.push({
           </section>
         );
       }
+      case 'tiles': {
+        const tiles = (row.items ?? []).flatMap((item, i) => (item.title || item.image ? [{ item, i }] : []));
+        return tiles.length ? (
+          <section id={`tiles-${row.id}`} class:list={[sectionClass, 'border-t border-slate-200 surface-tint']}>
+            <div class="container-page">
+              {(headingOf(row) || row.intro) && (
+                <div class="max-w-2xl">
+                  {headingOf(row) && <h2 class={h2Class}>{headingOf(row)}</h2>}
+                  {row.intro && <RichCopy text={row.intro} class={leadClass} />}
+                </div>
+              )}
+              <ul class:list={['grid gap-4 sm:grid-cols-2 sm:gap-5', tiles.length > 2 && 'lg:grid-cols-3', (headingOf(row) || row.intro) && 'mt-6']}>
+                {tiles.map(({ item, i }) => {
+                  const pic = row.id ? tilePics.get(`${row.id}-${i}`) : null;
+                  const href = safeHref(item.href);
+                  const body = (
+                    <>
+                      {pic ? (
+                        <img src={pic.src} srcset={pic.srcset} sizes="(min-width: 1024px) 22rem, (min-width: 640px) 45vw, calc(100vw - 2rem)" width={pic.width} height={pic.height} alt={altText(item.image_alt ?? item.alt, item.title || headingOf(row) || headline)} loading="lazy" decoding="async" class="aspect-[4/3] w-full rounded-xl bg-slate-100 object-cover" />
+                      ) : item.icon || item.iconImage ? (
+                        <span class="flex size-12 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><MaterialIcon name={item.icon} src={item.iconImage} class="size-7" /></span>
+                      ) : null}
+                      {item.title && <h3 class:list={[h3Class, (pic || item.icon || item.iconImage) && 'mt-4']}>{item.title}</h3>}
+                      {item.text && <p class="mt-1.5 leading-relaxed text-slate-600">{item.text}</p>}
+                    </>
+                  );
+                  return (
+                    <li>
+                      {href ? (
+                        <a href={href} class="flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-4 hover:border-brand-300 sm:p-5">{body}</a>
+                      ) : (
+                        <article class="flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">{body}</article>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          </section>
+        ) : null;
+      }
+      case 'gallery': {
+        const photosInGallery = (row.items ?? []).flatMap((item, i) => {
+          const pic = item.image && row.id ? tilePics.get(`${row.id}-${i}`) : null;
+          return pic ? [{ ...item, pic }] : [];
+        });
+        return photosInGallery.length ? (
+          <section id={`gallery-${row.id}`} class:list={[sectionClass, 'border-t border-slate-200 surface-tint']}>
+            <div class="container-page">
+              {(headingOf(row) || row.intro) && (
+                <div class="max-w-2xl">
+                  {headingOf(row) && <h2 class={h2Class}>{headingOf(row)}</h2>}
+                  {row.intro && <RichCopy text={row.intro} class={leadClass} />}
+                </div>
+              )}
+              <ul class:list={['grid gap-4 sm:grid-cols-2 lg:grid-cols-3', (headingOf(row) || row.intro) && 'mt-6']}>
+                {photosInGallery.map((item) => (
+                  <li>
+                    <figure>
+                      <img src={item.pic.src} srcset={item.pic.srcset} sizes="(min-width: 1024px) 22rem, (min-width: 640px) 45vw, calc(100vw - 2rem)" width={item.pic.width} height={item.pic.height} alt={altText(item.alt, item.caption || headingOf(row) || headline)} loading="lazy" decoding="async" class="aspect-[4/3] w-full rounded-xl bg-slate-100 object-cover" />
+                      {item.caption && <figcaption class="mt-3 font-semibold text-slate-900">{item.caption}</figcaption>}
+                    </figure>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </section>
+        ) : null;
+      }
+      case 'features': {
+        const features = (row.items ?? []).filter((item) => item.title);
+        return features.length ? (
+          <section id={`features-${row.id}`} class:list={[sectionClass, paperClass]}>
+            <div class="container-page">
+              {(headingOf(row) || row.intro) && (
+                <div class="max-w-2xl">
+                  {headingOf(row) && <h2 class={h2Class}>{headingOf(row)}</h2>}
+                  {row.intro && <RichCopy text={row.intro} class={leadClass} />}
+                </div>
+              )}
+              <ul class:list={['grid gap-5 sm:grid-cols-2', features.length > 2 && 'lg:grid-cols-3', features.length > 6 && 'lg:grid-cols-4', (headingOf(row) || row.intro) && 'mt-6']}>
+                {features.map((item) => (
+                  <li class="rounded-2xl border border-slate-200 bg-white p-5">
+                    {(item.icon || item.iconImage) && (
+                      <span class="flex size-12 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><MaterialIcon name={item.icon} src={item.iconImage} class="size-7" /></span>
+                    )}
+                    <h3 class:list={[h3Class, (item.icon || item.iconImage) && 'mt-4']}>{item.title}</h3>
+                    {item.text && <p class="mt-1.5 leading-relaxed text-slate-600">{item.text}</p>}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </section>
+        ) : null;
+      }
+      case 'cta':
+        return (
+          <section id={`cta-${row.id}`} class="lp-angle-start relative scroll-mt-20 bg-brand-700 [--lp-angle-fill:#fff]">
+            <div class="container-page py-16 text-center sm:py-20">
+              {headingOf(row) && <h2 class:list={[h2Size, 'text-white']}>{headingOf(row)}</h2>}
+              {row.text && <RichCopy text={row.text} class="page-lead mx-auto mt-3 max-w-2xl text-white" />}
+              <div class="mt-6 flex flex-wrap justify-center gap-3">
+                <a href="#quote" class={ctaClass} data-track="quote" data-focus-quote>{row.button || cta}<Icon name="arrow-right" class="size-5" /></a>
+              </div>
+            </div>
+          </section>
+        );
       default:
         return null;
     }
   })}
 
-  <section class="border-y border-slate-200 bg-[#f7f5f1]" aria-labelledby="declaration-h">
+  <section class="border-y border-slate-200 surface-tint" aria-labelledby="declaration-h">
     <div class="container-page py-8 sm:py-10">
       <div class="rounded-2xl border border-slate-200 bg-white px-5 py-6 shadow-[0_14px_36px_-28px_rgb(34_81_117/0.5)] sm:px-8 sm:py-7">
         <h2 id="declaration-h" class="flex items-center gap-2 text-sm font-semibold text-brand-800 sm:text-[0.9375rem]"><Icon name="shield" class="size-4 shrink-0 text-brand-700" />{c.disclaimer_heading || 'Declaration'}</h2>
@@ -823,6 +1005,28 @@ jsonLd.push({
 </script>
 
 <style>
+  /* Closed numbers stay ocean blue; the open badge is dark blue, so the number turns white. */
+  .lp-faq-num {
+    color: #075477;
+  }
+  details[open] > summary > .lp-faq-num {
+    color: #fff;
+  }
+
+  /* 12% more space above the How it works heading than the current section padding. */
+  #how-it-works {
+    padding-top: 5.6rem;
+  }
+  @media (width >= 40rem) {
+    #how-it-works {
+      padding-top: 6.72rem;
+    }
+  }
+  @media (width >= 64rem) {
+    #how-it-works {
+      padding-top: 3.36rem;
+    }
+  }
   .lp-angle-end,
   .lp-angle-start {
     position: relative;

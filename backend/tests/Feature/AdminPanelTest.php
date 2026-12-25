@@ -30,7 +30,7 @@ class AdminPanelTest extends TestCase
 
     public function test_guests_find_no_other_way_in(): void
     {
-        foreach (['/admin/users', '/admin/leads', '/admin/job-applications/1/cv', '/admin/profile'] as $url) {
+        foreach (['/admin/users', '/admin/leads', '/admin/job-applications/1/cv', '/admin/equipment-enquiries/1/attachment', '/admin/profile'] as $url) {
             $this->get($url)->assertRedirect('/admin/login');
         }
 
@@ -81,6 +81,7 @@ class AdminPanelTest extends TestCase
             "/admin/pages/{$page->id}/edit",
             '/admin/faqs',
             '/admin/redirects',
+            '/admin/seo-overview',
             '/admin/users',
             '/admin/activities',
             '/admin/manage-site',
@@ -88,6 +89,7 @@ class AdminPanelTest extends TestCase
             '/admin/header-menu',
             '/admin/footer',
             '/admin/contact-boxes',
+            '/admin/contact-page',
             '/admin/page-wording',
             '/admin/publish-website',
             '/admin/manage-payments',
@@ -101,6 +103,11 @@ class AdminPanelTest extends TestCase
             '/admin/job-applications',
             '/admin/offices',
             '/admin/offices/create',
+            '/admin/equipment-categories',
+            '/admin/equipment-brands',
+            '/admin/equipment-instruments',
+            '/admin/equipment-instruments/create',
+            '/admin/equipment-catalogue',
         ] as $url) {
             $this->get($url)->assertOk();
         }

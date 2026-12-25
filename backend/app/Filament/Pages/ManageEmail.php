@@ -117,7 +117,7 @@ class ManageEmail extends Page
                         Action::make('save')->label('Save settings')->submit('save')->keyBindings(['mod+s']),
                         Action::make('test')->label('Send test email')->color('gray')->icon(Heroicon::OutlinedPaperAirplane)
                             ->action(fn () => $this->sendTest()),
-                    ]),
+                    ])->sticky(),
                 ]),
         ]);
     }
