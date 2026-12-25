@@ -262,7 +262,7 @@
 
 /* Light blue hero wash on every page. Site settings → Branding can change the colour. */
 @utility page-hero {
-  background: var(--hero-color, #d7ebf4);
+  background: var(--hero-color, #e6f4f9);
 }
 
 /* Hero titles, leads and search fields use the page width instead of a short measure. */
@@ -290,11 +290,11 @@
 }
 
 /* Site-wide light watermark behind heroes, uploaded under Site settings → Branding. */
-:is(.page-hero, .ref-hero, .contact-top, .contact-hero, .eq-hero, .lp-angle-end, main section.relative.isolate.overflow-hidden) {
-  background-color: var(--hero-color, #d7ebf4);
+:is(.page-hero, .ref-hero, .contact-top, .contact-hero, .eq-hero, main > section.relative.isolate.overflow-hidden) {
+  background-color: var(--hero-color, #e6f4f9);
 }
 
-.has-hero-watermark :is(.page-hero, .ref-hero, .contact-top, .contact-hero, .eq-hero, .lp-angle-end, main section.relative.isolate.overflow-hidden) {
+.has-hero-watermark :is(.page-hero, .ref-hero, .contact-top, .contact-hero, .eq-hero, main > section.relative.isolate.overflow-hidden) {
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -325,7 +325,7 @@
   mix-blend-mode: multiply;
 }
 
-.has-hero-watermark :is(.page-hero, .ref-hero, .contact-top, .contact-hero, .eq-hero, .lp-angle-end, main section.relative.isolate.overflow-hidden) > .hero-watermark {
+.has-hero-watermark :is(.page-hero, .ref-hero, .contact-top, .contact-hero, .eq-hero, main > section.relative.isolate.overflow-hidden) > .hero-watermark {
   z-index: -1;
 }
 

@@ -111,7 +111,7 @@ class HomePage
     /** @return list<string> */
     public static function copyVisibilityKeys(): array
     {
-        return ['stripVisible', 'expertiseVisible', 'tickerVisible', 'reachVisible', 'ctaVisible', 'heroSecondaryVisible', 'heroImageVisible'];
+        return ['stripVisible', 'expertiseVisible', 'tickerVisible', 'tickerTipsVisible', 'reachVisible', 'ctaVisible', 'heroSecondaryVisible', 'heroImageVisible'];
     }
 
     /**

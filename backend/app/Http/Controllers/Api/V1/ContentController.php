@@ -36,9 +36,10 @@ class ContentController extends Controller
         $site = Arr::except(Setting::get('site', []), ['hero', 'stats', 'whyUs', 'clientLogos', 'clientLogosEnabled', 'clientLogosTitle', 'testCategories']);
         $site['favicon'] = Images::url($site['favicon'] ?? null);
         $site['logo'] = Images::url($site['logo'] ?? null);
-        $site['heroColor'] = ThemeColors::hex($site['heroColor'] ?? null) ?? '#d7ebf4';
+        $site['heroColor'] = ThemeColors::hex($site['heroColor'] ?? null) ?? '#e6f4f9';
         $site['heroWatermark'] = Images::url($site['heroWatermark'] ?? null);
         $site['heroWatermarkHue'] = ThemeColors::hex($site['heroWatermarkHue'] ?? null) ?? '#075477';
+        $site['heroWatermarkVisible'] = ($site['heroWatermarkVisible'] ?? true) !== false;
         $site['equipment'] = EquipmentCatalogue::forSite();
         $site['colors'] = ThemeColors::forApi();
         if (isset($site['popup'])) {

@@ -253,10 +253,18 @@ const [audits, events, latestPosts, tickerNews, tickerTips] = await Promise.all(
   currentLatestPosts('news', 6),
   currentLatestPosts('blog', 4),
 ]);
-const tickerItems = Array.from({ length: Math.max(tickerNews.length, tickerTips.length) }, (_, i) => [
-  tickerNews[i] ? { ...tickerNews[i], kind: word(copyWords.tickerNewsKind, 'Regulatory') } : null,
-  tickerTips[i] ? { ...tickerTips[i], kind: word(copyWords.tickerTipKind, 'Tip') } : null,
-]).flat().filter((item): item is Post & { kind: string } => !!item);
+const customTips = (copyWords.tickerTips ?? [])
+  .map((tip) => ({ title: tip.title?.trim() ?? '', url: safeHref(tip.href) || '', publishedAt: tip.publishedAt?.trim() || null }))
+  .filter((tip) => tip.title && tip.url);
+const tipItems = copyWords.tickerTipsVisible === false
+  ? []
+  : customTips.length
+    ? customTips.map((tip) => ({ ...tip, kind: word(copyWords.tickerTipKind, 'Tip') }))
+    : tickerTips.map((post) => ({ title: post.title, url: post.url, publishedAt: post.publishedAt, kind: word(copyWords.tickerTipKind, 'Tip') }));
+const newsItems = tickerNews.map((post) => ({ title: post.title, url: post.url, publishedAt: post.publishedAt, kind: word(copyWords.tickerNewsKind, 'Regulatory') }));
+const tickerItems = Array.from({ length: Math.max(newsItems.length, tipItems.length) }, (_, i) => [newsItems[i] ?? null, tipItems[i] ?? null])
+  .flat()
+  .filter((item): item is { title: string; url: string; publishedAt: string | null; kind: string } => !!item);
 const [leadAudit, ...moreAudits] = audits;
 const [leadAuditImage, moreAuditImages, industryPhotos, latestImages] = await Promise.all([
   responsive(leadAudit?.image, [480, 720, 960]),

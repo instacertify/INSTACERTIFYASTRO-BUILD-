@@ -290,7 +290,7 @@ jsonLd.push({
   whatsappText={waText}
   preloadImage={backdropPhoto ? { src: backdropPhoto.src, srcset: backdropPhoto.srcset, sizes: '100vw' } : heroPhoto ? { src: heroPhoto.src, srcset: heroPhoto.srcset, sizes: heroBleed ? '100vw' : '(min-width: 1024px) 36rem, calc(100vw - 2rem)' } : null}
 >
-  <section class:list={['lp-angle-end relative isolate overflow-hidden text-slate-800 page-hero']} style={`${!heroBleed && !backdropPhoto ? `background:${heroHueValue != null ? heroFillCss : 'var(--hero-color, #d7ebf4)'};` : ''}--lp-angle-fill: ${logos.length ? 'var(--hero-color, #d7ebf4)' : c.stats?.length ? 'var(--color-brand-700)' : 'var(--hero-color, #d7ebf4)'}`}>
+  <section class:list={['lp-angle-end relative isolate overflow-hidden text-slate-800 page-hero']} style={`${!heroBleed && !backdropPhoto ? `background:${heroHueValue != null ? heroFillCss : 'var(--hero-color, #e6f4f9)'};` : ''}--lp-angle-fill: ${logos.length ? 'var(--hero-color, #e6f4f9)' : c.stats?.length ? 'var(--color-brand-700)' : 'var(--hero-color, #e6f4f9)'}`}>
     {backdropPhoto ? (
       <>
         <img
@@ -305,7 +305,7 @@ jsonLd.push({
           class="absolute inset-0 -z-20 size-full object-cover"
         />
         {heroHueValue == null ? (
-          <div aria-hidden="true" class="absolute inset-0 -z-10" style="background:color-mix(in srgb, var(--hero-color, #d7ebf4) 88%, transparent)"></div>
+          <div aria-hidden="true" class="absolute inset-0 -z-10" style="background:color-mix(in srgb, var(--hero-color, #e6f4f9) 88%, transparent)"></div>
         ) : (
           <div aria-hidden="true" class="absolute inset-0 -z-10" style={`background:${heroWashCss}`}></div>
         )}
@@ -324,7 +324,7 @@ jsonLd.push({
           class:list={['absolute inset-0 -z-20 size-full object-cover', heroFocus]}
         />
         {heroHueValue == null ? (
-          <div aria-hidden="true" class="absolute inset-0 -z-10" style="background:color-mix(in srgb, var(--hero-color, #d7ebf4) 88%, transparent)"></div>
+          <div aria-hidden="true" class="absolute inset-0 -z-10" style="background:color-mix(in srgb, var(--hero-color, #e6f4f9) 88%, transparent)"></div>
         ) : (
           <div aria-hidden="true" class="absolute inset-0 -z-10" style={`background:${heroWashCss}`}></div>
         )}

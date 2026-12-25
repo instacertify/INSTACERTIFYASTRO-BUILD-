@@ -98,6 +98,7 @@ class ManageHomePage extends Page
                             Toggle::make('clientLogosEnabled')->label('Client logos'),
                             Toggle::make('copy.expertiseVisible')->label('Expertise'),
                             Toggle::make('copy.tickerVisible')->label('News ticker'),
+                            Toggle::make('copy.tickerTipsVisible')->label('Tips in the ticker'),
                             Toggle::make('whatWeDo.visible')->label('What we do'),
                             Toggle::make('industries.visible')->label('Industries'),
                             Toggle::make('whyUs.visible')->label('Why choose us'),
@@ -405,10 +406,20 @@ class ManageHomePage extends Page
                     ]),
                     Section::make('News ticker')->compact()->columns(2)->schema([
                         Toggle::make('tickerVisible')->label('Show this section')->columnSpanFull(),
+                        Toggle::make('tickerTipsVisible')->label('Show tips')->columnSpanFull()
+                            ->helperText('Turn this off to remove tips from the ticker. Regulatory news can stay.'),
                         TextInput::make('tickerLive')->label('Live label')->maxLength(20),
                         TextInput::make('tickerLabel')->label('Ticker heading')->maxLength(40),
                         TextInput::make('tickerNewsKind')->label('News label')->maxLength(20),
                         TextInput::make('tickerTipKind')->label('Tip label')->maxLength(20),
+                        Repeater::make('tickerTips')->label('Tips')->columnSpanFull()
+                            ->helperText('Leave empty to keep showing the latest blog guides. Add a tip to choose the wording and link. Delete a tip to remove it.')
+                            ->schema([
+                                TextInput::make('title')->label('Tip')->required()->maxLength(140),
+                                TextInput::make('href')->label('Link')->required()->placeholder('/resources/blogs/example'),
+                                TextInput::make('publishedAt')->label('Date')->placeholder('2026-12-07')->maxLength(20),
+                            ])->columns(3)->reorderableWithDragAndDrop()->maxItems(8)
+                            ->itemLabel(fn (array $state) => $state['title'] ?? null),
                     ]),
                     Section::make('Section labels')->compact()->columns(2)->schema([
                         TextInput::make('viewDetails')->label('Card link text')->maxLength(30),

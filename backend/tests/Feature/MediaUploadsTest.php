@@ -196,13 +196,15 @@ class MediaUploadsTest extends TestCase
         $this->getJson('/api/v1/site')
             ->assertJsonPath('data.heroWatermark', null)
             ->assertJsonPath('data.heroWatermarkHue', '#075477')
-            ->assertJsonPath('data.heroColor', '#d7ebf4');
+            ->assertJsonPath('data.heroColor', '#e6f4f9')
+            ->assertJsonPath('data.heroWatermarkVisible', true);
 
         Livewire::test(ManageSite::class)
             ->fillForm([
                 'heroWatermark' => UploadedFile::fake()->image('watermark.jpg', 1600, 900),
                 'heroWatermarkHue' => '#075477',
-                'heroColor' => '#d7ebf4',
+                'heroColor' => '#e6f4f9',
+                'heroWatermarkVisible' => true,
             ])
             ->call('save')
             ->assertHasNoErrors();
@@ -213,7 +215,7 @@ class MediaUploadsTest extends TestCase
         $this->getJson('/api/v1/site')
             ->assertJsonPath('data.heroWatermark', $this->url($first))
             ->assertJsonPath('data.heroWatermarkHue', '#075477')
-            ->assertJsonPath('data.heroColor', '#d7ebf4');
+            ->assertJsonPath('data.heroColor', '#e6f4f9');
 
         Livewire::test(ManageSite::class)
             ->set('data.heroWatermark', null)
@@ -255,6 +257,9 @@ class MediaUploadsTest extends TestCase
 
         Storage::disk(config('instacertify.media_disk'))->assertMissing($clip);
         $this->getJson('/api/v1/site')->assertJsonPath('data.heroWatermark', null);
+
+        Livewire::test(ManageSite::class)->set('data.heroWatermarkVisible', false)->call('save')->assertHasNoErrors();
+        $this->getJson('/api/v1/site')->assertJsonPath('data.heroWatermarkVisible', false);
         $this->get('/admin/manage-site?tab=branding')->assertOk()->assertSee('Hero colour and watermark')->assertSee('Admin login');
     }
 

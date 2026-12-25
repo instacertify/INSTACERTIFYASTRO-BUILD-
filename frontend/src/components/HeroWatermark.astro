@@ -1,12 +1,15 @@
 ---
+import { getImage } from 'astro:assets';
 import { heroWatermarkMedia } from '../lib/heroWatermark';
 import type { Site } from '../lib/types';
+import heroLab from '../assets/home/hero-lab.jpg';
 
 interface Props {
   site: Site;
 }
 
-const media = heroWatermarkMedia(Astro.props.site);
+const fallback = await getImage({ src: heroLab, width: 1920, format: 'webp', quality: 68 });
+const media = heroWatermarkMedia(Astro.props.site, fallback.src);
 ---
 
 {media && (
@@ -24,7 +27,7 @@ const media = heroWatermarkMedia(Astro.props.site);
       (() => {
         const tpl = document.getElementById('hero-watermark-tpl');
         if (!(tpl instanceof HTMLTemplateElement)) return;
-        const heroes = document.querySelectorAll('.page-hero, .ref-hero, .contact-top, .contact-hero, .eq-hero, .lp-angle-end, main section.relative.isolate.overflow-hidden');
+        const heroes = document.querySelectorAll('.page-hero, .ref-hero, .contact-top, .contact-hero, .eq-hero, main > section.relative.isolate.overflow-hidden');
         const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
         heroes.forEach((hero) => {
           if (hero.querySelector('[data-hero-watermark]')) return;

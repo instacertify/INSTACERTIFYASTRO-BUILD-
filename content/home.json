@@ -383,6 +383,8 @@
     "tickerLabel": "Regulatory and tips",
     "tickerNewsKind": "Regulatory",
     "tickerTipKind": "Tip",
+    "tickerTipsVisible": true,
+    "tickerTips": [],
     "viewDetails": "View details",
     "industriesKicker": "Industries we serve",
     "industriesLinkHint": "See every sector we support",

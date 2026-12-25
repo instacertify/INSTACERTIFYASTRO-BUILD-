@@ -16,6 +16,8 @@ import { tidyMetaDescription } from '../lib/seoMeta';
 import { themeColor, themeStyle } from '../lib/theme';
 import HeroWatermark from '../components/HeroWatermark.astro';
 import { hasHeroWatermark, heroChromeStyle } from '../lib/heroWatermark';
+import { getImage } from 'astro:assets';
+import heroLab from '../assets/home/hero-lab.jpg';
 import { DEFAULT_SHARE_IMAGE, atHeight, currentMediaUrl } from '../lib/images';
 import type { Link, Seo } from '../lib/types';
 
@@ -195,8 +197,9 @@ const webpage = {
   ...(modified ? { dateModified: modified } : {}),
 };
 const themeCss = themeStyle(site);
-const watermarkCss = heroChromeStyle(site);
-const watermarkOn = hasHeroWatermark(site);
+const heroFallback = await getImage({ src: heroLab, width: 1920, format: 'webp', quality: 68 });
+const watermarkCss = heroChromeStyle(site, heroFallback.src);
+const watermarkOn = hasHeroWatermark(site, heroFallback.src);
 const customSchema = seo?.schema ?? [];
 const automatic = [organization, website, webpage, ...(seo?.schemaMode === 'replace' && customSchema.length ? [] : jsonLd)];
 const schemaKey = (node: Record<string, unknown>) => `${[].concat(node['@type'] ?? []).join(',')}|${node['@id'] ?? node.url ?? ''}`;

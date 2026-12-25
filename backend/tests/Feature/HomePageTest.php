@@ -294,6 +294,32 @@ class HomePageTest extends TestCase
         $this->assertFalse(Setting::get('home')['faq']['visible']);
     }
 
+    public function test_ticker_tips_can_be_edited_or_hidden_from_the_admin(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'editor']));
+
+        Livewire::test(ManageHomePage::class)
+            ->set('data.copy.tickerTipsVisible', false)
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->getJson('/api/v1/site')
+            ->assertJsonPath('data.home.copy.tickerTipsVisible', false)
+            ->assertJsonPath('data.home.copySaved', false);
+
+        Livewire::test(ManageHomePage::class)
+            ->set('data.copy.tickerTipsVisible', true)
+            ->set('data.copy.tickerTips', [
+                ['title' => 'Check the standard first', 'href' => '/resources/blogs/surge-testing-complete-guide-to-iec-61000-4-5-procedure-compliance-2027-updated', 'publishedAt' => '2026-12-07'],
+            ])
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->getJson('/api/v1/site')
+            ->assertJsonPath('data.home.copy.tickerTips.0.title', 'Check the standard first')
+            ->assertJsonPath('data.home.copySaved', true);
+    }
+
     public function test_unsaved_page_text_keeps_the_live_hero_available_to_the_website(): void
     {
         $this->getJson('/api/v1/site')

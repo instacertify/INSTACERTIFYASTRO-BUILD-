@@ -107,8 +107,10 @@ export interface Site {
   logo?: string | null;
   /** Light blue wash behind every page hero. Empty keeps the default light blue. */
   heroColor?: string | null;
-  /** Watermark image, animated GIF or short video behind every page hero. */
+  /** Watermark image, animated GIF or short video behind every page hero. Empty uses the quality lab photo. */
   heroWatermark?: string | null;
+  /** When false, heroes keep the colour wash only. Defaults to shown. */
+  heroWatermarkVisible?: boolean;
   /** Hue applied to the hero watermark. Defaults to ocean blue. */
   heroWatermarkHue?: string | null;
   /** Admin → Site settings → Branding. Tokens are CSS variables applied on every page. */
@@ -318,6 +320,8 @@ export interface HomeCopy {
   tickerLabel?: string | null;
   tickerNewsKind?: string | null;
   tickerTipKind?: string | null;
+  tickerTipsVisible?: boolean;
+  tickerTips?: { title: string; href: string; publishedAt?: string | null }[];
   viewDetails?: string | null;
   industriesKicker?: string | null;
   industriesLinkHint?: string | null;

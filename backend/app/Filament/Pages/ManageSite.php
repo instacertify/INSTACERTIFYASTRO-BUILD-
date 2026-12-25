@@ -116,14 +116,14 @@ class ManageSite extends Page
                             self::colorField('body', 'Body text colour', ThemeColors::DEFAULTS['body'], 'Paragraphs and general copy. Secondary captions are derived from this and kept readable.', onWhite: true),
                         ]),
                     Section::make('Hero colour and watermark')->compact()->columns(2)
-                        ->description('Every page hero, including landing pages, uses this light colour. Below that, an image, moving GIF or short video can sit faintly behind the headline as a watermark.')
+                        ->description('Every page hero, including landing pages, uses this light colour. Below that, the quality lab photo sits faintly behind the headline. Replace it with another image, moving GIF or short video.')
                         ->schema([
-                            ColorPicker::make('heroColor')->label('Hero colour')->hex()->placeholder('#d7ebf4')->default('#d7ebf4')
-                                ->helperText('Light blue #d7ebf4 is the default. Use a light colour so dark headings stay readable.')
-                                ->dehydrateStateUsing(fn (?string $state) => ThemeColors::hex($state) ?? '#d7ebf4')
+                            ColorPicker::make('heroColor')->label('Hero colour')->hex()->placeholder('#e6f4f9')->default('#e6f4f9')
+                                ->helperText('Light blue #e6f4f9 is the default. Use a light colour so dark headings stay readable.')
+                                ->dehydrateStateUsing(fn (?string $state) => ThemeColors::hex($state) ?? '#e6f4f9')
                                 ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail) {
                                     if (filled($value) && ! ThemeColors::hex($value)) {
-                                        $fail('Use a colour like #d7ebf4.');
+                                        $fail('Use a colour like #e6f4f9.');
                                     }
                                 }),
                             ColorPicker::make('heroWatermarkHue')->label('Watermark tint')->hex()->placeholder('#075477')->default('#075477')
@@ -134,8 +134,10 @@ class ManageSite extends Page
                                         $fail('Use a colour like #075477.');
                                     }
                                 }),
-                            ImageUpload::media('heroWatermark', 'branding', maxWidth: 1920)->label('Watermark image, GIF or video')->columnSpanFull()
-                                ->helperText('A wide photo, animated GIF, animated WebP or short MP4/WebM. It sits behind the headline as a faint watermark on every page that has a hero, including landing pages. Leave empty for the colour wash only.'),
+                            Toggle::make('heroWatermarkVisible')->label('Show the hero image')->default(true)->columnSpanFull()
+                                ->helperText('Turn this off to keep the colour wash only.'),
+                            ImageUpload::media('heroWatermark', 'branding', maxWidth: 1920)->label('Hero image, GIF or video')->columnSpanFull()
+                                ->helperText('Leave empty to keep the quality lab photo. Upload another photo, animated GIF, animated WebP or short MP4/WebM to change it on every page that has a hero, including landing pages.'),
                         ]),
                     Section::make('Admin login')->compact()->columns(2)
                         ->description('The colour wash over the photo on the admin sign-in screen.')

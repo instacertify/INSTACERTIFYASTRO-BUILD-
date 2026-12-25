@@ -20,7 +20,7 @@ export function heroHue(value: unknown): number | null {
 /** Light wash over a backdrop photo, tinted to the chosen hue. */
 export function heroWash(hue: number | null): string {
   if (hue == null) {
-    return 'linear-gradient(165deg,rgb(215 235 244 / 0.92) 0%,rgb(244 248 251 / 0.90) 48%,rgb(255 230 210 / 0.92) 100%)';
+    return 'linear-gradient(165deg,rgb(230 244 249 / 0.92) 0%,rgb(244 248 251 / 0.90) 48%,rgb(255 230 210 / 0.92) 100%)';
   }
   const warm = (hue + 28) % 360;
   return `linear-gradient(165deg,hsl(${hue} 48% 90% / 0.92) 0%,hsl(${hue} 28% 97% / 0.90) 48%,hsl(${warm} 55% 91% / 0.92) 100%)`;
@@ -29,7 +29,7 @@ export function heroWash(hue: number | null): string {
 /** Page fill behind the default illustrated backdrop. */
 export function heroFill(hue: number | null): string {
   if (hue == null) {
-    return 'linear-gradient(165deg,#d7ebf4 0%,#f4f8fb 48%,#ffe6d2 100%)';
+    return 'linear-gradient(165deg,#e6f4f9 0%,#f4f8fb 48%,#ffe6d2 100%)';
   }
   const warm = (hue + 28) % 360;
   return `linear-gradient(165deg,hsl(${hue} 48% 90%) 0%,hsl(${hue} 28% 97%) 48%,hsl(${warm} 55% 91%) 100%)`;
