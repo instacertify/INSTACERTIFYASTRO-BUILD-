@@ -1,0 +1,18 @@
+---
+import { filledText } from '../lib/serviceContent';
+import type { ServiceSummary } from '../lib/types';
+
+interface Props { summary?: ServiceSummary | null }
+const { summary } = Astro.props;
+const text = filledText(summary?.projectText);
+const title = filledText(summary?.projectTitle) || 'Project example';
+---
+
+{text && (
+  <article id="project-example" class="content-card scroll-mt-20" aria-labelledby="project-example-h">
+    <h2 id="project-example-h" class="card-title">{title}</h2>
+    <div class="prose-body mt-4">
+      {text.split(/\n\s*\n/).filter((p) => p.trim()).map((p) => <p class="whitespace-pre-line">{p.trim()}</p>)}
+    </div>
+  </article>
+)}

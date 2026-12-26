@@ -184,19 +184,27 @@ class LandingPageResource extends Resource
                                 ->helperText('Use this when the page must mention a fee and the option cards are not showing a price.'),
                             TextInput::make('reply_note')->label('Response promise')->maxLength(80)
                                 ->placeholder('We reply within 30 minutes in office hours')->helperText('Small line under the buttons.'),
+                            \App\Support\HeroDesign::overrideField('background_style')->columnSpanFull(),
                             ImageUpload::make('image', 'landing/hero', maxWidth: 1400)->label('Hero photo')->columnSpanFull()
                                 ->imagePreviewHeight('160')
-                                ->helperText('Shown with the headline. Large or full size fills the banner unless a backdrop image is set.'),
+                                ->helperText('Choose below how this photo appears with the hero background.'),
                             TextInput::make('image_alt')->label('Hero photo description (alt text)')->maxLength(140)
                                 ->requiredWith('image')->columnSpanFull(),
+                            Select::make('photo_display')->label('How to show the hero photo')->live()->columnSpanFull()
+                                ->options(\App\Support\HeroDesign::LANDING_PHOTOS)
+                                ->placeholder('Use the website setting')
+                                ->helperText(fn () => 'Website setting: '.\App\Support\HeroDesign::LANDING_PHOTOS[\App\Support\HeroDesign::forApi()['landingPhoto']].'. Choose “Show below the text” to make any uploaded hero photo clearly visible.'),
                             ...PhotoLayout::photoFields(),
-                            ImageUpload::make('backdrop', 'landing/hero', maxWidth: 1920)->label('Hero backdrop image')->columnSpanFull()
-                                ->imagePreviewHeight('160')
-                                ->helperText('Background of the hero banner. Leave empty to keep the default illustrated backdrop. A wide photo works best.'),
-                            TextInput::make('backdrop_alt')->label('Backdrop description (alt text)')->maxLength(140)
-                                ->helperText('Optional. Leave empty if the backdrop is decorative.'),
-                            ColorPicker::make('hue')->label('Hero banner hue')->hex()
-                                ->helperText('Leave empty to keep the current blue-to-peach wash. The colour you pick sets the banner hue; the wash stays light so the headline remains readable.'),
+                            Section::make('Separate background photo')->compact()->columns(2)->columnSpanFull()->collapsed()
+                                ->description('Optional. Used when the photo display is “Show as a faint background”. It replaces the hero photo in the background, and the hero photo then appears below the text.')
+                                ->schema([
+                                    ImageUpload::make('backdrop', 'landing/hero', maxWidth: 1920)->label('Hero backdrop image')->columnSpanFull()
+                                        ->imagePreviewHeight('160')
+                                        ->helperText('A wide landscape photo works best.'),
+                                    TextInput::make('backdrop_alt')->label('Backdrop description (alt text)')->maxLength(140)
+                                        ->helperText('Optional. Leave empty if the backdrop is decorative.'),
+                                    ColorPicker::make('hue')->label('Previous banner hue')->hidden()->dehydratedWhenHidden(),
+                                ]),
                             TextInput::make('cta')->label('Main button text')->maxLength(40)->placeholder('Get my free quote')
                                 ->helperText('Used on the top button and the closing button. The form button can be set separately below.'),
                             Section::make('Enquiry form')->compact()->columns(2)->columnSpanFull()

@@ -6,6 +6,10 @@ import MaterialIcon from './MaterialIcon.astro';
 import Breadcrumbs from './Breadcrumbs.astro';
 import LeadForm from './LeadForm.astro';
 import Faq from './Faq.astro';
+import SampleCertificate from './SampleCertificate.astro';
+import TechHeroBackdrop from './TechHeroBackdrop.astro';
+import TechHeroSteps from './TechHeroSteps.astro';
+import TechServiceTabs from './TechServiceTabs.astro';
 import Testimonials from './Testimonials.astro';
 import ReviewProof from './ReviewProof.astro';
 import ReviewedBy from './ReviewedBy.astro';
@@ -13,7 +17,7 @@ import RichCopy from './RichCopy.astro';
 import CtaBand from './CtaBand.astro';
 import LogoMarquee from './LogoMarquee.astro';
 import ServiceSection from './ServiceSection.astro';
-import { fillCopy, formatDate, getContactBoxes, getHome, getPageCopy, getService, getServices, getSite, getTestCategories, getTestimonials, servicesByPaths } from '../lib/content';
+import { fillCopy, formatDate, getContactBoxes, getHome, getPageCopy, getService, getServices, getSite, getStandardCategories, getTestCategories, getTestimonials, servicesByPaths } from '../lib/content';
 import { breadcrumbSchema, trailFor } from '../lib/breadcrumbs';
 import { faqSchema, howToSchema, reviewerPerson } from '../lib/schema';
 import { createAutolinker } from '../lib/autolink';
@@ -22,6 +26,9 @@ import { responsiveHtml } from '../lib/images';
 import { stepIcon } from '../lib/stepIcons';
 import { repeatsTitle } from '../lib/repeatTitle';
 import type { ServiceDetail } from '../lib/types';
+import { PRIORITY_SERVICE_PATHS, cleanServiceDetail, filledText, hasHtmlContent } from '../lib/serviceContent';
+import ServiceFacts from './ServiceFacts.astro';
+import ServiceProject from './ServiceProject.astro';
 
 interface Props {
   path: string;
@@ -31,7 +38,31 @@ const { path } = Astro.props;
 const [service, all, site, home, testimonials, testCategories, { expert }, copy] = await Promise.all([getService(path), getServices(), getSite(), getHome(), getTestimonials(), getTestCategories(), getContactBoxes(), getPageCopy()]);
 if (!service) throw new Error(`Service not found: ${path}`);
 
-const d = service.detail && !Array.isArray(service.detail) ? service.detail : {};
+const isBisCrs = service.path === 'certification/india/bis-crs-mark-certification';
+const isTechHero = true;
+const priority = PRIORITY_SERVICE_PATHS.includes(service.path);
+const d = cleanServiceDetail(service.detail && !Array.isArray(service.detail) ? service.detail : {});
+const summary = d.summaryDetails ?? {};
+const directAnswer = filledText(summary.directAnswer);
+const sharedHero = site.heroDesign ?? {};
+const validLimit = (value: unknown): number | null => {
+  const n = Number(value);
+  return value !== null && value !== '' && Number.isInteger(n) && n >= 1 && n <= 100 ? n : null;
+};
+const crsProductLimit = validLimit(d.productsLimit) ?? validLimit(sharedHero.productsLimit) ?? 6;
+const productsStandardSlug = d.productsMoreMode === 'standards' ? d.productsMoreCategory
+  : d.productsMoreMode === 'expand' ? null
+  : isBisCrs ? 'mandatory-crs-standards'
+  : /bis-isi/.test(service.path) ? 'mandatory-bis-standard'
+  : /bee-certification/.test(service.path) ? 'bee-mandatory-star-labelling'
+  : null;
+const productsMoreHref = !d.productsMoreMode && isBisCrs ? '/resources/standards/mandatory-crs-standards'
+  : productsStandardSlug && (d.table?.rows.length ?? 0) > crsProductLimit
+    ? (await getStandardCategories()).find((c) => c.slug === productsStandardSlug)?.url ?? null
+    : null;
+const ownLinkIcon = Boolean(d.heroStepsLinkIcon || d.heroStepsLinkIconImage);
+const ownDurationIcon = Boolean(d.heroStepsDurationIcon || d.heroStepsDurationIconImage);
+const showTip = Boolean(d.tip && (d.tip.title || d.tip.text || d.tipVisible == null) && (d.tipVisible ?? !isBisCrs));
 const autolink = createAutolinker(site, service.path);
 const body = d.body ? await responsiveHtml(fixHeadings(autolink(d.body), 2), '(min-width: 1024px) 720px, 100vw') : null;
 const related = (
@@ -61,7 +92,7 @@ const description = [seo.description, d.seoDescription].find((x) => x && x.lengt
 const h = d.headings ?? {};
 const intro = d.intros ?? {};
 const hasCosts = Boolean(d.costs?.length || intro.costs);
-const hasOverview = Boolean(d.body || d.overview || d.keyFacts?.length || d.includes?.length);
+const hasOverview = Boolean(hasHtmlContent(d.body) || d.overview?.length || d.keyFacts?.length || d.includes?.length);
 const shortName = service.title.replace(/ (Registration|Certification|Approval)$/, '');
 const showLogos =
   (service.kind === 'certification' || service.kind === 'testing') && home.clientLogosOnServices !== false && (home.clientLogos ?? []).some((l) => l.image);
@@ -183,10 +214,12 @@ const validityItems = d.validity?.length ? d.validity : fallback('validity') ? f
 const faqItems = d.faqs?.length ? d.faqs : fallback('faq') ? fallbackFaqs : [];
 
 const present = (key: TabKey) => own[key] || fallback(key) || (key === 'process' && showHow);
-const toc = TABS.flatMap(([key, label]) => {
-  if (present(key)) return [{ id: key, label: key === 'products' ? (h.products ?? label) : label }];
+const toc = d.sectionTabsVisible === false ? [] : TABS.flatMap(([key, label]) => {
+  if (d.hiddenSectionTabs?.[key]) return [];
+  const custom = d.sectionTabLabels?.[key]?.trim();
+  if (present(key)) return [{ id: key, label: custom || (key === 'products' ? (h.products ?? label) : label) }];
   const target = fullTabs ? coveredBy[key] : undefined;
-  return target && present(target) ? [{ id: target, label }] : [];
+  return target && present(target) ? [{ id: target, label: custom || label }] : [];
 });
 
 const whatsapp = `https://wa.me/${site.contact.whatsapp}?text=${encodeURIComponent(`Hi, I need help with ${service.title}.`)}`;
@@ -216,20 +249,35 @@ if (d.faqs?.length) {
 
 <Layout title={title} description={description} jsonLd={jsonLd} image={seo.image ?? service.image ?? undefined} canonical={seo.canonical} seo={seo} modified={service.updatedAt}>
   <!-- Hero -->
-  <section class="page-hero border-b border-slate-200">
+  <section class:list={['page-hero border-b border-slate-200', { 'tech-hero': isTechHero }]} data-tech-hero={isTechHero ? '' : undefined}>
+    {isTechHero && <TechHeroBackdrop background={d.heroBackground} />}
     <div class="container-page grid items-start gap-10 py-8 sm:py-12 lg:grid-cols-[minmax(0,1fr)_23.75rem] lg:gap-12 lg:py-14">
       <div>
         <Breadcrumbs items={trail} />
 
         {showEyebrow && <p class="eyebrow mt-6">{d.eyebrow}</p>}
         <h1 class:list={['page-title', showEyebrow ? 'mt-2' : 'mt-6']}>{heading}</h1>
-        <RichCopy text={d.lead ?? service.summary} class="page-lead mt-5 text-slate-700" />
+        <RichCopy text={directAnswer || d.lead || service.summary} class="page-lead mt-5 text-slate-700" />
+        <ServiceFacts summary={summary} />
+        {priority && (
+          <div class="mt-5 flex flex-wrap gap-3" data-track-position="hero">
+            {site.contact.phoneE164 && <a href={`tel:${site.contact.phoneE164}`} class="btn-primary" data-track="call"><Icon name="phone" class="size-4" />{expert.call}</a>}
+            {site.contact.whatsapp && <a href={whatsapp} target="_blank" rel="noopener" class="btn-whatsapp" data-track="whatsapp"><Icon name="whatsapp" class="size-4" />{expert.chat}</a>}
+          </div>
+        )}
         {service.updatedAt && <p class="mt-3 text-sm text-slate-500">{words.updated} <time datetime={service.updatedAt}>{formatDate(service.updatedAt)}</time></p>}
-        <ReviewedBy seo={seo} class="mt-3" />
+        {!priority && <ReviewedBy seo={seo} class="mt-3" />}
 
         <ReviewProof site={site} testimonials={testimonials} tone="light" class="mt-6" />
 
-        {heroSteps.length > 0 && (
+        {heroSteps.length > 0 && d.heroStepsVisible !== false && (isTechHero ? (
+          <TechHeroSteps steps={d.steps?.length ? d.steps : generalSteps} label={fillCopy(words.howWorks, { name: shortName })} linkLabel={d.heroStepsLinkLabel?.trim() || sharedHero.linkLabel?.trim() || words.eachStep}
+            linkIcon={ownLinkIcon ? d.heroStepsLinkIcon : sharedHero.linkIcon}
+            linkIconImage={ownLinkIcon ? d.heroStepsLinkIconImage : sharedHero.linkIconImage}
+            durationIcon={ownDurationIcon ? d.heroStepsDurationIcon : sharedHero.durationIcon}
+            durationIconImage={ownDurationIcon ? d.heroStepsDurationIconImage : sharedHero.durationIconImage}
+          />
+        ) : (
           <div class="mt-8 border-t border-slate-200 pt-6">
             <h2 class="text-base font-bold text-slate-900">{fillCopy(words.howWorks, { name: shortName })}</h2>
             <ol class="mt-5 grid gap-x-6 gap-y-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -250,10 +298,16 @@ if (d.faqs?.length) {
             </ol>
             <a href="#process" class="tap mt-4 inline-flex min-h-7 items-center gap-1 text-sm font-semibold text-brand-700 hover:text-brand-800">{words.eachStep} <Icon name="arrow-right" class="size-4" /></a>
           </div>
-        )}
+        ))}
       </div>
 
-      <LeadForm id={`svc-hero-${service.slug}`} servicePath={service.path} />
+      {priority ? (
+        <div id="service-top-enquiry" class="scroll-mt-24" data-track-position="hero">
+          <LeadForm id={`svc-hero-${service.slug}`} servicePath={service.path} />
+        </div>
+      ) : (
+        <LeadForm id={`svc-hero-${service.slug}`} servicePath={service.path} />
+      )}
     </div>
   </section>
 
@@ -263,7 +317,9 @@ if (d.faqs?.length) {
     </div>
   )}
 
-  {toc.length > 1 && (
+  {toc.length > 1 && (isTechHero ? (
+    <TechServiceTabs tabs={toc} label={words.onThisPage} />
+  ) : (
     <div class="sticky top-16 z-30 bg-white/90 py-3 backdrop-blur">
       <nav aria-label={words.onThisPage} class="container-page">
         <div class="rounded-2xl border border-slate-200 bg-white p-2 shadow-[0_8px_24px_rgb(0_0_0/0.04)]">
@@ -283,7 +339,7 @@ if (d.faqs?.length) {
         </div>
       </nav>
     </div>
-  )}
+  ))}
 
   <div class="surface-tint pt-4 pb-16 lg:pb-20">
     <div class="container-page grid gap-9 lg:grid-cols-[minmax(0,1fr)_23.75rem]">
@@ -294,7 +350,7 @@ if (d.faqs?.length) {
           <article class="content-card" aria-labelledby="overview-h">
             <h2 id="overview-h" class="card-title">{h.body ?? fillCopy(words.overview, { title: service.title })}</h2>
 
-            {d.keyFacts && (
+            {!!d.keyFacts?.length && (
               <dl class="mt-5 grid grid-cols-2 gap-x-6 border-t border-slate-200 sm:grid-cols-4">
                 {d.keyFacts.map((f) => (
                   <div class="border-b border-slate-200 py-3.5">
@@ -307,11 +363,11 @@ if (d.faqs?.length) {
 
             {body
               ? <div class="prose-body mt-5" set:html={body} />
-              : d.overview
+              : d.overview?.length
                 ? <div class="prose-body mt-5">{d.overview.map((p) => <p>{p}</p>)}</div>
                 : !hasOverview && <div class="prose-body mt-5"><p>{service.summary}</p></div>}
 
-            {d.includes && (
+            {!!d.includes?.length && (
               <div class="mt-8 border-t border-slate-200 pt-6">
                 <h3 class="text-lg font-bold text-slate-900">{words.whatWeDo}</h3>
                 <ul class="mt-4 grid gap-3 sm:grid-cols-2">
@@ -326,19 +382,21 @@ if (d.faqs?.length) {
           {legacy.overview.map(({ s, i }) => <ServiceSection label={s.label} heading={s.heading} html={autolink(s.html)} index={i} />)}
           {d.consequences && (
           <article class="content-card" aria-labelledby="why-h">
-            <h2 id="why-h" class="card-title">{d.consequences.title}</h2>
+            {filledText(d.consequences.title) && <h2 id="why-h" class="card-title">{d.consequences.title}</h2>}
             {d.consequences.text && <RichCopy text={d.consequences.text} class="mt-3 leading-[1.65] text-slate-800" />}
+            {d.consequences.items.length > 0 && (
             <ul class="mt-5 divide-y divide-slate-200 border-y border-slate-200">
               {(d.consequences.items ?? []).map((c) => (
                 <li class="flex gap-4 py-4">
                   <Icon name="alert" class="mt-0.5 size-5 shrink-0 text-accent-600" />
                   <div>
-                    <h3 class="font-bold text-slate-900">{c.title}</h3>
+                    {filledText(c.title) && <h3 class="font-bold text-slate-900">{c.title}</h3>}
                     <RichCopy text={c.text} class="mt-1 leading-[1.6] text-slate-700" />
                   </div>
                 </li>
               ))}
             </ul>
+            )}
           </article>
           )}
           </div>
@@ -434,15 +492,17 @@ if (d.faqs?.length) {
           <div id="products" class="scroll-mt-20 space-y-6">
           {d.table && (
           <article class="content-card" aria-labelledby="products-h">
-            <h2 id="products-h" class="card-title">{d.table.title}</h2>
-            <div class="mt-5 rounded-xl border border-slate-200 sm:overflow-x-auto">
+            {filledText(d.table.title) && <h2 id="products-h" class="card-title">{d.table.title}</h2>}
+            <div class="mt-5 rounded-xl border border-slate-200 sm:overflow-x-auto" data-service-table>
               <table class="w-full text-left text-sm max-sm:block sm:min-w-[36rem]">
+                {d.table.columns.some((c) => filledText(c)) && (
                 <thead class="bg-slate-50 text-slate-900 max-sm:hidden">
                   <tr>{d.table.columns.map((c) => <th scope="col" class="px-4 py-3 font-bold">{c}</th>)}</tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100 max-sm:block">
-                  {d.table.rows.map((row) => (
-                    <tr class="max-sm:block max-sm:px-4 max-sm:py-3.5">{row.map((cell, i) => (
+                )}
+                <tbody class="divide-y divide-slate-100 max-sm:block" data-service-products>
+                  {d.table.rows.map((row, rowIndex) => (
+                    <tr class="max-sm:block max-sm:px-4 max-sm:py-3.5" data-page-hidden={rowIndex >= crsProductLimit ? '' : undefined}>{row.map((cell, i) => (
                       <td
                         data-label={d.table!.columns[i]}
                         class:list={[
@@ -455,6 +515,19 @@ if (d.faqs?.length) {
                 </tbody>
               </table>
             </div>
+            {d.table.rows.length > crsProductLimit && (
+              <div class="mt-5 flex justify-center">
+                {productsMoreHref ? (
+                  <a href={productsMoreHref} class="inline-flex min-h-11 items-center justify-center gap-2 rounded border border-brand-700 px-5 py-2.5 text-sm font-semibold text-brand-700 transition-colors hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cta">
+                    {d.productsMoreLabel?.trim() || sharedHero.productsMoreLabel?.trim() || 'Show more products'}<Icon name="arrow-right" class="size-4" />
+                  </a>
+                ) : (
+                  <button type="button" data-show-service-products aria-expanded="false" class="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded border border-brand-700 px-5 py-2.5 text-sm font-semibold text-brand-700 transition-colors hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cta">
+                    {d.productsMoreLabel?.trim() || sharedHero.productsMoreLabel?.trim() || (service.kind === 'testing' ? 'Show more' : 'Show more products')}<Icon name="chevron-down" class="size-4" />
+                  </button>
+                )}
+              </div>
+            )}
             {d.table.note && <p class="mt-3 text-sm text-slate-500">{d.table.note}</p>}
           </article>
           )}
@@ -473,7 +546,7 @@ if (d.faqs?.length) {
           </div>
         )}
 
-        {d.tip && (
+        {d.tip && showTip && (
           <aside class="flex gap-4 rounded-2xl border border-amber-200 bg-amber-50 p-5 sm:p-6">
             <Icon name="bulb" class="size-6 shrink-0 text-amber-600" />
             <div>
@@ -526,8 +599,11 @@ if (d.faqs?.length) {
           </div>
         )}
 
+        <ServiceProject summary={summary} />
+        <SampleCertificate path={service.path} title={service.title} kind={service.kind} />
+
         {faqItems.length > 0 && (
-          <article id="faq" class="content-card scroll-mt-20" aria-labelledby="faq-h">
+          <article id="faq" class="content-card scroll-mt-20 service-faq" aria-labelledby="faq-h">
             <h2 id="faq-h" class="card-title">{h.faqs ?? words.faqs}</h2>
             <div class="mt-5"><Faq items={faqItems} flush /></div>
           </article>
@@ -559,8 +635,8 @@ if (d.faqs?.length) {
           </nav>
         )}
 
-        <div id="enquire" class="scroll-mt-36 space-y-5 lg:sticky lg:top-36">
-          <LeadForm id={`svc-${service.slug}`} servicePath={service.path} />
+        <div id={priority ? undefined : 'enquire'} class="scroll-mt-36 space-y-5 lg:sticky lg:top-36">
+          {!priority && <LeadForm id={`svc-${service.slug}`} servicePath={service.path} />}
 
           <div class="card rounded-[1.25rem] p-5">
             <p class="text-base font-bold text-slate-950">{expert.heading}</p>
@@ -584,10 +660,30 @@ if (d.faqs?.length) {
     </div>
   </section>
 
-  <CtaBand formAnchor="#enquire" />
+  {priority ? (
+    <div id="enquire" class="scroll-mt-24" data-track-position="bottom">
+      <CtaBand formAnchor="#service-top-enquiry" servicePath={service.path} />
+    </div>
+  ) : (
+    <CtaBand formAnchor="#enquire" />
+  )}
 </Layout>
 
 <script>
+  document.querySelectorAll<HTMLButtonElement>('[data-show-service-products]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const rows = button.closest('article')?.querySelectorAll<HTMLElement>('[data-service-products] > tr[data-page-hidden]');
+      rows?.forEach((row) => row.removeAttribute('data-page-hidden'));
+      button.setAttribute('aria-expanded', 'true');
+      const first = rows?.[0];
+      if (first) {
+        first.tabIndex = -1;
+        first.focus({ preventScroll: true });
+      }
+      if (button.parentElement) button.parentElement.hidden = true;
+    });
+  });
+
   // Highlights the tab of the section currently in view.
   const tabs = document.querySelector<HTMLElement>('[data-tabs]');
   if (tabs) {

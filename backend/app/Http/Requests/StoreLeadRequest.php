@@ -11,6 +11,8 @@ use Illuminate\Validation\Rule;
 
 class StoreLeadRequest extends FormRequest
 {
+    use Concerns\NormalizesTextInput;
+
     public function authorize(): bool
     {
         return true;
@@ -18,7 +20,7 @@ class StoreLeadRequest extends FormRequest
 
     /** Tracking fields the visitor cannot see or fix: shortened to fit instead of rejecting the enquiry. */
     private const TRACKING_LIMITS = [
-        'source_page' => 255, 'referrer' => 255, 'utm_source' => 100, 'utm_medium' => 100,
+        'source_page' => 255, 'landing_page' => 255, 'referrer' => 255, 'utm_source' => 100, 'utm_medium' => 100,
         'utm_campaign' => 150, 'utm_term' => 150, 'gclid' => 255,
     ];
 
@@ -31,15 +33,27 @@ class StoreLeadRequest extends FormRequest
             }
         }
 
+        if (array_key_exists('landing_page', $tracking) && ! preg_match('#^/(?!/)[^?\#]*$#', $tracking['landing_page'])) {
+            $tracking['landing_page'] = null;
+        }
+
         // A form can still point at a service that was since renamed or removed; keep the enquiry, drop the link.
         $service = $this->input('service_path');
         $knownService = is_string($service) && Service::where('path', $service)->exists();
+        // Public quality pages use the corrected spelling; the CMS may still store the original path.
+        if (! $knownService && is_string($service) && preg_match('#^services/quality(/.*)?$#', $service, $matches)) {
+            $legacy = 'services/qualitiy'.($matches[1] ?? '');
+            if (Service::where('path', $legacy)->exists()) {
+                $service = $legacy;
+                $knownService = true;
+            }
+        }
 
         $this->merge([
             ...$tracking,
             'service_path' => $knownService ? $service : null,
-            'email' => $this->filled('email') ? strtolower(trim($this->input('email'))) : null,
-            'phone' => $this->filled('phone') ? preg_replace('/[^\d+]/', '', $this->input('phone')) : null,
+            'email' => $this->normalizedInput('email', fn (string $v) => strtolower(trim($v))),
+            'phone' => $this->normalizedInput('phone', fn (string $v) => preg_replace('/[^\d+]/', '', $v)),
             'type' => $this->input('type', 'quote'),
         ]);
     }
@@ -61,6 +75,7 @@ class StoreLeadRequest extends FormRequest
             'timeline' => ['nullable', Rule::in(['urgent', '1-3-months', '3-6-months', 'exploring'])],
             'message' => ['nullable', 'string', 'max:3000'],
             'source_page' => ['nullable', 'string', 'max:255'],
+            'landing_page' => ['nullable', 'string', 'max:255'],
             'referrer' => ['nullable', 'string', 'max:255'],
             'utm_source' => ['nullable', 'string', 'max:100'],
             'utm_medium' => ['nullable', 'string', 'max:100'],

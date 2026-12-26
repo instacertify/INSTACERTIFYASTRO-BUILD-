@@ -68,8 +68,16 @@
 
 .contact-top {
   border-bottom: 1px solid var(--line);
-  background: var(--hero-color, #e6f4f9);
+  background: #fff;
   padding: 1.8rem 0 2.6rem;
+}
+
+body.contact-ref main > section.contact-top#enquiry {
+  background: #fff;
+}
+
+.contact-ref .contact-top .hero-watermark {
+  display: none;
 }
 
 .contact-top-grid {
@@ -85,6 +93,10 @@
   font-weight: 700;
   letter-spacing: -0.035em;
   text-wrap: pretty;
+}
+
+.contact-top-copy > nav[aria-label="Breadcrumb"] {
+  margin-bottom: 1rem;
 }
 
 .contact-points {
@@ -169,10 +181,9 @@
   padding: 1.4rem 1.3rem 1.5rem;
 }
 
-.contact-top-form h2 {
-  margin: 0 0 1rem;
-  font-size: clamp(1.35rem, 2.4vw, 1.75rem);
-  line-height: 1.2;
+.contact-top-form form[data-lead-form] > div:first-child > p:first-child {
+  font-size: calc(1.125rem * 1.4);
+  line-height: 1.25;
 }
 
 .contact-btn {
@@ -214,6 +225,17 @@
 
 .contact-offices {
   background: var(--ivory);
+}
+
+.contact-offices .contact-section-head p {
+  max-width: none;
+  white-space: nowrap;
+}
+
+@media (max-width: 48rem) {
+  .contact-offices .contact-section-head p {
+    white-space: normal;
+  }
 }
 
 .contact-section-head h2,
@@ -532,5 +554,64 @@
 @media (min-width: 90rem) {
   .contact-ref .contact-wrap {
     width: min(var(--container-page, 94rem), 100%);
+  }
+}
+
+@media (min-width: 64rem) {
+  .contact-ref .contact-top-grid {
+    align-items: stretch;
+  }
+
+  .contact-ref .contact-top-copy {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .contact-ref .contact-top-form {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .contact-ref .contact-top-form > .card {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+  }
+
+  .contact-ref .contact-top-form form[data-lead-form] {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .contact-ref .contact-top-form form[data-lead-form] > *,
+  .contact-ref .contact-top-form fieldset[data-step] > * {
+    margin-block: 0;
+  }
+
+  .contact-ref .contact-top-form fieldset[data-step]:not([hidden]) {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 1rem;
+    min-width: 0;
+  }
+
+  .contact-ref .contact-top-form fieldset[data-step="1"] .field {
+    min-height: 3.25rem;
+  }
+
+  .contact-ref .contact-top-form fieldset[data-step="2"] > div:has(textarea) {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+  }
+
+  .contact-ref .contact-top-form fieldset[data-step="2"] textarea {
+    flex: 1;
   }
 }

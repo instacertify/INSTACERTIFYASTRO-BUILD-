@@ -1,6 +1,7 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 
 import tailwindcss from '@tailwindcss/vite';
 import sitemap from '@astrojs/sitemap';
@@ -38,17 +39,30 @@ export default defineConfig({
     plugins: [tailwindcss()],
   },
   integrations: [
+    {
+      name: 'instacertify-image-manifest',
+      hooks: {
+        'astro:build:start': () => {
+          const dir = resolve('.astro');
+          mkdirSync(dir, { recursive: true });
+          writeFileSync(resolve(dir, 'image-avif.jsonl'), '');
+        },
+      },
+    },
     sitemap({
       // Only pages that are their own canonical URL: duplicates such as the old root-level industry pages are left out.
       filter: (url) => {
         if (/\/(404|gone|redirects\.caddy)$|\/page\/\d+$|\.(html|txt|xml|json)$/.test(url)) return false;
         const head = builtHead(url);
-        const canonical = head.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
-        return !/<meta name="robots" content="noindex/.test(head) && (!canonical || canonical.replace(/\/$/, '') === url.replace(/\/$/, ''));
+        const canonicals = [...head.matchAll(/<link rel="canonical" href="([^"]+)"/g)].map((m) => m[1]);
+        const robots = [...head.matchAll(/<meta name="(?:robots|googlebot)" content="([^"]*)"/gi)].map((m) => m[1]).join(',');
+        return canonicals.length === 1 && canonicals[0] === url && !/\b(?:noindex|none)\b/i.test(robots);
       },
       serialize(item) {
         const modified = builtHead(item.url).match(/<meta property="article:modified_time" content="([^"]+)"/)?.[1];
-        return modified ? { ...item, lastmod: new Date(modified).toISOString() } : item;
+        const { lastmod: _previous, ...rest } = item;
+        const date = modified ? new Date(modified) : null;
+        return date && !Number.isNaN(date.getTime()) ? { ...rest, lastmod: date.toISOString() } : rest;
       },
     }),
   ],

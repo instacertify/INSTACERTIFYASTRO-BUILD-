@@ -68,24 +68,59 @@ class ServiceForm
                         Toggle::make('is_featured')->helperText('Shown on the homepage and in menus.'),
                         ClientLogosToggle::make(),
                         ImageUpload::make('icon', 'services/icons')->label('Logo / mark')->imageEditor(false),
+                        \Filament\Schemas\Components\Text::make(new \Illuminate\Support\HtmlString('Use Sample certificate at the top of this editor, or manage several pages under <a href="'.e(\App\Filament\Pages\ManageSampleCertificates::getUrl()).'" class="font-medium text-primary-600 underline">Website → Sample certificates</a>.')),
                     ]),
                 Tabs::make('Page content')
                     ->columnSpanFull()
                     ->statePath('detail')
                     ->tabs([
                         Tab::make('Hero')->icon('heroicon-o-sparkles')->columns(2)->schema([
-                            TextInput::make('eyebrow')->placeholder('e.g. BIS CRS Certification'),
-                            TextInput::make('headline')->placeholder('Defaults to the title'),
-                            WordEditor::body('lead')->columnSpanFull(),
-                            Repeater::make('keyFacts')->label('Key facts')
-                                ->schema([TextInput::make('label')->required(), TextInput::make('value')->required()])
-                                ->columns(2)->maxItems(4)->defaultItems(0)->columnSpanFull(),
-                            Repeater::make('includes')->label('What we handle')
-                                ->simple(TextInput::make('value')->required())
-                                ->defaultItems(0)->columnSpanFull(),
+                            TextInput::make('eyebrow')->label('Small label above the headline')->placeholder('e.g. BIS CRS Certification'),
+                            TextInput::make('headline')->label('Headline')->placeholder('Defaults to the title'),
+                            WordEditor::body('lead')->label('Introduction under the headline')->columnSpanFull(),
+                            \App\Filament\Components\ServiceSummaryFields::make(),
+                            Section::make('Hero steps')->compact()->columnSpanFull()
+                                ->description('Edit each step once here. The same steps appear at the top of the page and in the Process section below. The hero shows four steps at a time on desktop; visitors can scroll through any additional steps.')
+                                ->schema([
+                                    Toggle::make('heroStepsVisible')->label('Show steps in the hero')->default(true)
+                                        ->helperText('Turning this off hides only the strip at the top. The Process section keeps its steps.'),
+                                    Repeater::make('steps')->label('Process steps')
+                                        ->helperText(new \Illuminate\Support\HtmlString('Drag to reorder. Leave empty to use the shared steps from <a href="'.e(\App\Filament\Pages\ManageHomePage::getUrl()).'" class="font-medium text-primary-600 underline">Website → Home page → How it works &amp; why us</a>.'))
+                                        ->schema([
+                                            TextInput::make('title')->required(),
+                                            TextInput::make('duration')->placeholder('e.g. 3–5 days'),
+                                            WordEditor::body('text')->columnSpanFull(),
+                                            IconPicker::make()->placeholder('Picked from the title')
+                                                ->helperText('Shown in the hero and in the process section. Optional. Left empty, the icon is picked from the title.'),
+                                            ImageUpload::icon('iconImage', 'icons/services')
+                                                ->helperText('Optional. Replaces the selected icon. Use a transparent PNG, WebP or SVG, 256 × 256 px, up to 1 MB.'),
+                                        ])
+                                        ->columns(2)->itemLabel(fn (array $state) => $state['title'] ?? null)->collapsed()->reorderable()->addActionLabel('Add step')->defaultItems(0),
+                                    TextInput::make('heroStepsLinkLabel')->label('Link to the process section')->maxLength(40)
+                                        ->placeholder(fn () => self::shared('linkLabel', \App\Support\PageCopy::settings()['service']['eachStep'] ?? 'Each step explained'))
+                                        ->helperText('Leave empty to use the shared wording.'),
+                                    Section::make('Link and duration icons')->compact()->columns(2)->collapsed()
+                                        ->description(new \Illuminate\Support\HtmlString('Leave empty to use the shared icons from <a href="'.e(\App\Filament\Pages\ManageHeroDesign::getUrl()).'" class="font-medium text-primary-600 underline">Website → Hero &amp; service pages</a>. An uploaded icon replaces the selected icon.'))
+                                        ->schema([
+                                            IconPicker::make('heroStepsLinkIcon')->label('Each step explained link icon')->placeholder('Default arrow'),
+                                            ImageUpload::icon('heroStepsLinkIconImage', 'icons/services')->label('Or upload a link icon'),
+                                            IconPicker::make('heroStepsDurationIcon')->label('Duration icon')->placeholder('Default clock'),
+                                            ImageUpload::icon('heroStepsDurationIconImage', 'icons/services')->label('Or upload a duration icon'),
+                                        ]),
+                                ]),
+                            Section::make('Hero background')->compact()->columnSpanFull()->collapsed()
+                                ->schema([\App\Support\HeroDesign::overrideField('heroBackground')]),
                         ]),
                         Tab::make('Overview')->icon('heroicon-o-document-text')->schema([
+                            Repeater::make('keyFacts')->label('Key facts')
+                                ->helperText('Shown at the start of the Overview section.')
+                                ->schema([TextInput::make('label')->required(), TextInput::make('value')->required()])
+                                ->columns(2)->maxItems(4)->defaultItems(0)->columnSpanFull(),
                             WordEditor::article(ImageUpload::inEditor(RichEditor::make('body')->label('Introduction'), 'services/inline'), media: true),
+                            Repeater::make('includes')->label('What we handle')
+                                ->helperText('Shown in the Overview section, under the introduction.')
+                                ->simple(TextInput::make('value')->required())
+                                ->defaultItems(0)->columnSpanFull(),
                             Repeater::make('sections')->label('Additional sections')
                                 ->schema([
                                     TextInput::make('label')->placeholder('Small label, e.g. "Products covered"'),
@@ -115,18 +150,31 @@ class ServiceForm
                                 TagsInput::make('columns')->placeholder('Add column'),
                                 Repeater::make('rows')->schema([TagsInput::make('cells')->hiddenLabel()->placeholder('Cells in column order')])->defaultItems(0),
                             ]),
+                            Section::make('Show more products')->compact()->collapsed()->columns(2)
+                                ->description('Choose what happens when the product table has more rows than are shown at first.')
+                                ->schema([
+                                    TextInput::make('productsLimit')->label('Rows shown at first')->numeric()->integer()->minValue(1)->maxValue(100)
+                                        ->placeholder(fn () => self::shared('productsLimit', '6'))
+                                        ->helperText('Leave empty to use the shared setting.'),
+                                    TextInput::make('productsMoreLabel')->label('Button text')->maxLength(50)
+                                        ->placeholder(fn (Get $get) => self::shared('productsMoreLabel', $get('data.kind', isAbsolute: true) === 'testing' ? 'Show more' : 'Show more products'))
+                                        ->helperText('Leave empty to use the default text.'),
+                                    Select::make('productsMoreMode')->label('When the visitor clicks')->live()
+                                        ->options([
+                                            'expand' => 'Show the remaining rows on this page',
+                                            'standards' => 'Open a standards list',
+                                        ])
+                                        ->placeholder('Automatic')->columnSpanFull()
+                                        ->helperText(fn (Get $get) => self::automaticProductsHelp((string) $get('data.path', isAbsolute: true))),
+                                    Select::make('productsMoreCategory')->label('Standards list')->searchable()
+                                        ->options(fn () => \App\Models\StandardCategory::query()->where('is_published', true)->orderBy('title')->pluck('title', 'slug')->all())
+                                        ->visible(fn (Get $get) => $get('productsMoreMode') === 'standards')
+                                        ->required(fn (Get $get) => $get('productsMoreMode') === 'standards')
+                                        ->dehydratedWhenHidden()->columnSpanFull(),
+                                ]),
                         ]),
                         Tab::make('Process & cost')->icon('heroicon-o-banknotes')->schema([
-                            Repeater::make('steps')->label('Process steps')
-                                ->schema([
-                                    TextInput::make('title')->required(),
-                                    TextInput::make('duration')->placeholder('e.g. 3–5 days'),
-                                    WordEditor::body('text')->columnSpanFull(),
-                                    IconPicker::make()->placeholder('Picked from the title')
-                                        ->helperText('Optional. Left empty, the icon is picked from the title.'),
-                                    ImageUpload::icon('iconImage', 'icons/services'),
-                                ])
-                                ->columns(2)->itemLabel(fn (array $state) => $state['title'] ?? null)->collapsed()->defaultItems(0),
+                            \Filament\Schemas\Components\Text::make('Process steps, their durations and their icons are edited under Hero → Hero steps. They appear both at the top of the page and in the Process section.'),
                             Repeater::make('timeline')
                                 ->schema([TextInput::make('phase')->required(), TextInput::make('duration')->required()])
                                 ->columns(2)->defaultItems(0),
@@ -135,17 +183,44 @@ class ServiceForm
                                 ->columns(2)->defaultItems(0),
                             Repeater::make('validity')->label('Validity & renewal')
                                 ->simple(TextInput::make('value')->required())->defaultItems(0),
-                            Section::make('Expert tip')->statePath('tip')->compact()->collapsed()->schema([
-                                TextInput::make('title'),
-                                WordEditor::body('text'),
-                            ]),
+                            Section::make('Expert tip')->compact()->collapsed()
+                                ->description('A highlighted note shown after the Products section. It appears only when it has content.')
+                                ->schema([
+                                    Toggle::make('tipVisible')->label('Show the expert tip')
+                                        ->default(fn (Get $get) => $get('data.path', isAbsolute: true) !== \App\Support\SampleCertificates::CRS_PATH),
+                                    \Filament\Schemas\Components\Group::make()->statePath('tip')->schema([
+                                        TextInput::make('title'),
+                                        WordEditor::body('text'),
+                                    ]),
+                                ]),
                         ]),
-                        Tab::make('Section titles')->icon('heroicon-o-bars-3-bottom-left')->schema([
+                        Tab::make('Sections & navigation')->icon('heroicon-o-bars-3-bottom-left')->schema([
+                            Section::make('Section navigation')->compact()->columns(2)
+                                ->description('The bar of links below the hero. Leave a name empty to use the shared name. Hiding a link keeps the section itself on the page.')
+                                ->schema([
+                                    Toggle::make('sectionTabsVisible')->label('Show the section navigation')->default(true)->columnSpanFull(),
+                                    ...collect(\App\Support\HeroDesign::TABS)->map(function (string $label, string $key) {
+                                        $copyKey = 'tab'.ucfirst($key === 'faq' ? 'faqs' : $key);
+
+                                        return \Filament\Schemas\Components\Group::make()->columns(3)->schema([
+                                            TextInput::make("sectionTabLabels.{$key}")->label($label)->maxLength(30)->columnSpan(2)
+                                                ->placeholder(function (Get $get) use ($key, $copyKey, $label) {
+                                                    if ($key === 'products' && filled($get('data.detail.headings.products', isAbsolute: true))) {
+                                                        return $get('data.detail.headings.products', isAbsolute: true);
+                                                    }
+
+                                                    return \App\Support\PageCopy::settings()['service'][$copyKey] ?? $label;
+                                                }),
+                                            Toggle::make("hiddenSectionTabs.{$key}")->label('Hide link')->inline(false),
+                                        ]);
+                                    })->values()->all(),
+                                ]),
                             Section::make('Custom headings')->description('Leave blank to use the default heading for each section.')
                                 ->statePath('headings')->compact()->columns(2)->schema([
                                     TextInput::make('body')->label('Introduction')->placeholder('What is …?'),
                                     TextInput::make('documents')->placeholder('Documents required'),
-                                    TextInput::make('products')->label('Product table tab')->placeholder('Products'),
+                                    TextInput::make('products')->label('Product table tab')->placeholder('Products')
+                                        ->helperText('A Products name set under Section navigation above takes priority.'),
                                     TextInput::make('steps')->label('Process')->placeholder('How it works'),
                                     TextInput::make('timeline')->placeholder('Timeline'),
                                     TextInput::make('costs')->placeholder('Cost'),
@@ -171,6 +246,31 @@ class ServiceForm
                     ]),
                 SeoSection::make(),
             ]);
+    }
+
+    private static function shared(string $key, string $fallback): string
+    {
+        $value = \App\Support\HeroDesign::settings()[$key] ?? null;
+
+        return filled($value) ? (string) $value : $fallback;
+    }
+
+    private static function automaticProductsHelp(string $path): string
+    {
+        $slug = match (true) {
+            $path === \App\Support\SampleCertificates::CRS_PATH => 'mandatory-crs-standards',
+            str_contains($path, 'bis-isi') => 'mandatory-bis-standard',
+            str_contains($path, 'bee-certification') => 'bee-mandatory-star-labelling',
+            default => null,
+        };
+        if ($slug === 'mandatory-crs-standards') {
+            return 'Automatic opens /resources/standards/mandatory-crs-standards.';
+        }
+        if ($slug && ($category = \App\Models\StandardCategory::query()->where('slug', $slug)->where('is_published', true)->first())) {
+            return 'Automatic opens '.$category->title.'.';
+        }
+
+        return 'Automatic shows the remaining rows on this page.';
     }
 
     /**

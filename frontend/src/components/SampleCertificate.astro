@@ -1,0 +1,372 @@
+---
+import { getSite } from '../lib/content';
+import { responsive } from '../lib/images';
+
+interface Props {
+  path: string;
+  title: string;
+  kind?: string | null;
+  standalone?: boolean;
+}
+
+const { path, title, kind, standalone = false } = Astro.props;
+const site = await getSite();
+const crsPath = 'certification/india/bis-crs-mark-certification';
+// Older CMS responses do not include this setting yet.
+const entries = site.sampleCertificates ?? [{ path: crsPath }];
+const entry = entries.find((item) => item.path === path.replace(/^\/+|\/+$/g, ''));
+const isCrs = path === crsPath;
+const isTesting = kind === 'testing' || path.startsWith('services/testing');
+const documentName = isTesting ? 'test report' : 'certificate';
+
+const heading = entry?.heading?.trim() || (isCrs ? 'Sample BIS CRS registration certificate' : `Sample ${documentName}: ${title}`);
+const description = entry?.description?.trim() || (isCrs
+  ? 'This illustration shows the details to check on a BIS Compulsory Registration Scheme (CRS) certificate.'
+  : `This illustration shows the details to check on the ${documentName} for ${title}.`);
+const image = entry?.image ? await responsive(entry.image, [480, 800, 1200]) : null;
+
+const fields = isCrs
+  ? [
+      ['Registration number', 'R-XXXXXXXX'],
+      ['Registered company', 'Sample Company Pvt. Ltd.'],
+      ['Product', 'Sample electronic product'],
+      ['Brand and model', 'Sample Brand / MODEL-001'],
+      ['Indian Standard', 'Applicable IS number'],
+      ['Validity', 'Issue date – expiry date'],
+    ]
+  : isTesting
+    ? [
+        ['Report number', 'SAMPLE-XXXXXX'],
+        ['Applicant', 'Sample Company Pvt. Ltd.'],
+        ['Product and model', 'Sample product / MODEL-001'],
+        ['Test standard', 'Applicable test standard'],
+        ['Testing laboratory', 'Sample laboratory'],
+        ['Result', 'Sample test result'],
+      ]
+    : [
+        ['Certificate number', 'SAMPLE-XXXXXX'],
+        ['Company', 'Sample Company Pvt. Ltd.'],
+        ['Product or scope', 'Sample product or service'],
+        ['Standard or scheme', title],
+        ['Issuing authority', 'Relevant issuing authority'],
+        ['Validity', 'Issue date – expiry date'],
+      ];
+
+const checks = isCrs
+  ? [
+      ['Registration number', 'The R-number identifies the registration and appears with the CRS mark on the product.'],
+      ['Company and product details', 'Check that the company, product, brand and model match the products you sell.'],
+      ['Standard and validity', 'Confirm the Indian Standard and the dates for which the registration is valid.'],
+    ]
+  : isTesting
+    ? [
+        ['Product and model', 'Check that the tested sample matches your product and model.'],
+        ['Test standard and laboratory', 'Confirm which standard was used and which laboratory carried out the tests.'],
+        ['Test results', 'Review the results and any conditions or limitations stated in the report.'],
+      ]
+    : [
+        ['Certificate number', 'Use the reference number to identify the document.'],
+        ['Company and scope', 'Check that the company and the products or services covered are correct.'],
+        ['Issuer and validity', 'Confirm the issuing authority and any validity dates or conditions.'],
+      ];
+---
+
+{entry && (
+  <div class:list={['sample-certificate-wrap', standalone && 'sample-certificate-standalone']}>
+    <div class:list={[standalone && 'container-page']}>
+      <article id="sample-certificate" class="content-card sample-certificate" aria-labelledby="sample-certificate-h">
+        <h2 id="sample-certificate-h" class="card-title">{heading}</h2>
+        <p class="sample-description">{description}</p>
+
+        <div class="sample-layout">
+          <figure class="sample-figure">
+            {image ? (
+              <a href={image.src} target="_blank" rel="noopener" class="sample-upload" aria-label={`Open ${entry.imageAlt?.trim() || `sample ${documentName} for ${title}`} in a new tab`}>
+                <img src={image.src} srcset={image.srcset} sizes="(min-width: 1024px) 480px, 100vw" width={image.width} height={image.height} alt={entry.imageAlt?.trim() || `Sample ${documentName} for ${title}`} loading="lazy" decoding="async" />
+              </a>
+            ) : (
+              <div class="sample-document" role="img" aria-label={`Illustrated sample ${documentName} for ${title}, with placeholder details`}>
+                <div class="sample-document-inner" aria-hidden="true">
+                  <div class="sample-document-top">
+                    <span class="sample-badge">SAMPLE</span>
+                    <span class="sample-document-kicker">{isCrs ? 'Bureau of Indian Standards' : isTesting ? 'Product testing' : 'Certification and compliance'}</span>
+                    <strong class="sample-document-title">{isCrs ? 'Compulsory Registration Scheme' : isTesting ? 'Test Report' : 'Certificate'}</strong>
+                    {isCrs && <span class="sample-document-subtitle">Registration Certificate</span>}
+                  </div>
+                  <div class="sample-watermark">SAMPLE</div>
+                  <dl class="sample-fields">
+                    {fields.map(([label, value]) => (
+                      <div>
+                        <dt>{label}</dt>
+                        <dd>{value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <p class="sample-document-footer">Illustrative document · Not valid for use</p>
+                </div>
+              </div>
+            )}
+            <figcaption>Sample for illustration only. The issued document may differ.</figcaption>
+          </figure>
+
+          <div class="sample-checks">
+            <h3>What to check</h3>
+            <ol>
+              {checks.map(([name, text], i) => (
+                <li>
+                  <span class="sample-number" aria-hidden="true">{i + 1}</span>
+                  <div>
+                    <strong>{name}</strong>
+                    <p>{text}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </div>
+      </article>
+    </div>
+  </div>
+)}
+
+<style>
+  .sample-certificate-standalone {
+    padding-block: 2.5rem;
+    background: #fff;
+  }
+  .sample-certificate {
+    container-type: inline-size;
+    scroll-margin-top: 9rem;
+  }
+  .sample-certificate h2 {
+    margin-top: 0;
+  }
+  .sample-description {
+    margin: 0.75rem 0 0;
+    color: #28333b;
+    font-weight: 440;
+    line-height: 1.65;
+  }
+  .sample-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+    align-items: center;
+    margin-top: 1.5rem;
+  }
+  .sample-figure {
+    min-width: 0;
+    margin: 0;
+    padding: 1rem;
+    border-radius: 0.35rem;
+    background: #eef4f6;
+  }
+  .sample-document {
+    padding: 0.4rem;
+    border: 1px solid #b9ccd4;
+    background: #fff;
+    box-shadow: 0 8px 22px rgb(7 45 64 / 0.12);
+  }
+  .sample-document-inner {
+    position: relative;
+    overflow: hidden;
+    padding: 1.25rem 1rem 1rem;
+    border: 1px solid #075477;
+  }
+  .sample-document-top {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid #dfe5e8;
+    text-align: center;
+  }
+  .sample-badge {
+    margin-bottom: 0.25rem;
+    padding: 0.15rem 0.65rem;
+    border: 1px solid #c2410c;
+    border-radius: 999px;
+    color: #b83c0b;
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+  }
+  .sample-document-kicker {
+    color: #4d5b64;
+    font-size: 0.75rem;
+    font-weight: 660;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .sample-document-title {
+    color: #075477;
+    font-family: var(--font-display, inherit);
+    font-size: 1.3rem;
+    font-weight: 770;
+    line-height: 1.2;
+  }
+  .sample-document-subtitle {
+    color: #28333b;
+    font-size: 0.85rem;
+  }
+  .sample-watermark {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: rgb(7 84 119 / 0.09);
+    font-size: 3.5rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    transform: rotate(-25deg);
+    pointer-events: none;
+  }
+  .sample-fields {
+    position: relative;
+    margin: 0.5rem 0 0;
+  }
+  .sample-fields > div {
+    display: grid;
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+    gap: 0.75rem;
+    padding: 0.6rem 0;
+    border-bottom: 1px solid #e6ecee;
+    font-size: 0.82rem;
+    line-height: 1.4;
+  }
+  .sample-fields dt {
+    color: #4d5b64;
+  }
+  .sample-fields dd {
+    margin: 0;
+    color: #28333b;
+    font-weight: 660;
+    overflow-wrap: anywhere;
+  }
+  .sample-document-footer {
+    margin: 1rem 0 0;
+    color: #4d5b64;
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-align: center;
+  }
+  .sample-upload {
+    display: block;
+  }
+  .sample-upload img {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 36rem;
+    object-fit: contain;
+  }
+  figcaption {
+    margin-top: 0.75rem;
+    color: #4d5b64;
+    font-size: 0.8rem;
+    line-height: 1.5;
+    text-align: center;
+  }
+  .sample-checks h3 {
+    margin: 0 0 1rem;
+    color: #075477;
+    font-size: 1.1rem;
+    font-weight: 700;
+  }
+  .sample-checks ol {
+    display: grid;
+    gap: 1.15rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .sample-checks li {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+  .sample-number {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 999px;
+    background: #075477;
+    color: #fff;
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+  .sample-checks strong {
+    color: #075477;
+    font-weight: 700;
+    line-height: 1.4;
+  }
+  .sample-checks p {
+    margin: 0.25rem 0 0;
+    color: #28333b;
+    font-size: 0.92rem;
+    font-weight: 440;
+    line-height: 1.6;
+  }
+  @container (min-width: 36rem) {
+    .sample-layout {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.5rem;
+      align-items: stretch;
+    }
+    .sample-figure {
+      display: flex;
+      flex-direction: column;
+      padding: 1.25rem;
+    }
+    .sample-document {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+    }
+    .sample-document-inner {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+    }
+    .sample-fields {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .sample-upload {
+      display: flex;
+      flex: 1;
+      align-items: center;
+      justify-content: center;
+    }
+    .sample-checks {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      padding: 1.25rem;
+      border: 1px solid #e6e6e6;
+      border-radius: 0.35rem;
+      background: #fff;
+    }
+    .sample-checks ol {
+      flex: 1;
+      grid-template-rows: repeat(3, minmax(0, 1fr));
+      gap: 0;
+    }
+    .sample-checks li {
+      align-items: center;
+      padding-block: 0.85rem;
+      border-bottom: 1px solid #ececec;
+    }
+    .sample-checks li:last-child {
+      padding-bottom: 0;
+      border-bottom: 0;
+    }
+  }
+</style>

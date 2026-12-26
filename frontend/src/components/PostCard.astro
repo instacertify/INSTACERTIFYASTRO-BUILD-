@@ -20,7 +20,7 @@ const row = layout === 'row';
  * Rows (audit photos): the photo fills a box as tall as the text, so every row is the same height.
  */
 const frame = row ? 'relative aspect-[2.2/1] w-full sm:aspect-auto sm:w-56 sm:shrink-0' : 'aspect-[2.2/1] w-full';
-const image = await responsive(post.image, [400, 660, 880]);
+const image = await responsive(post.image, [400, 660, 760, 880]);
 const label = (post.type === 'audit' && workTag(post)) || post.category?.name;
 const sizes = row ? '(min-width: 640px) 224px, 100vw' : '(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw';
 ---

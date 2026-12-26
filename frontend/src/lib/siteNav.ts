@@ -164,14 +164,14 @@ export function buildSiteNav(services: Service[], industries: Industry[], equipm
     'services/indian-registration-compliances/business-licenses/lmpc-for-packaging',
     'services/indian-registration-compliances/import-export/import-export-code-iec',
     'services/indian-registration-compliances/business-licenses/fssai-central-license',
-    'services/qualitiy/i-assurance',
-    'services/qualitiy/m-assurance',
+    'services/quality/i-assurance',
+    'services/quality/m-assurance',
   ];
 
   const serviceGroups = [
     ['Product Certification', '/certification/india', 'Indian product approvals handled by our compliance team.', 'badge', productCerts],
     ['Testing Services', '/services/testing', 'Laboratory testing for products, materials and regulated goods.', 'flask', linksFrom(byPath, testingHubs)],
-    ['Wireless & Telecom', '/certification/india/wpc-eta-approval', 'WPC, TEC, FCC and wireless testing support.', 'globe', linksFrom(byPath, wirelessPaths)],
+    ['Wireless & Telecom', '/services', 'WPC, TEC, FCC and wireless testing support.', 'globe', linksFrom(byPath, wirelessPaths)],
     ['Regulatory Compliance', '/services/indian-registration-compliances', 'Registrations, EPR filings and quality assurance services.', 'file', linksFrom(byPath, compliance)],
   ].map(([label, href, description, icon, links]) => {
     const words = groupCopy(copy, label as string, description as string);
@@ -327,7 +327,7 @@ export function buildSiteNav(services: Service[], industries: Industry[], equipm
         },
         {
           label: fieldworkWords.label,
-          href: '/resources/audits',
+          href: '/resources',
           description: fieldworkWords.description,
           icon: 'building',
           links: [
@@ -348,7 +348,16 @@ export function buildSiteNav(services: Service[], industries: Industry[], equipm
 
 /** Header shows Contact Us in place of About Us; company pages stay in the footer. */
 export function headerNav(items: NavItem[]): NavItem[] {
-  const kept = items.filter((item) => item.id !== 'about' && item.href !== '/about' && !/^about(\s+us)?$/i.test(item.label.trim()));
+  const kept = items
+    .filter((item) => item.id !== 'about' && item.href !== '/about' && !/^about(\s+us)?$/i.test(item.label.trim()))
+    .map((item) => ({
+      ...item,
+      groups: item.groups.map((g) => {
+        if (g.label === 'Wireless & Telecom' && g.href === '/certification/india/wpc-eta-approval') return { ...g, href: '/services' };
+        if (g.label === 'Fieldwork and events' && g.href === '/resources/audits') return { ...g, href: '/resources' };
+        return g;
+      }),
+    }));
   if (kept.some((item) => item.id === 'contact' || item.href === '/contact')) return kept;
   return [...kept, { id: 'contact', label: 'Contact Us', href: '/contact', groups: [] }];
 }

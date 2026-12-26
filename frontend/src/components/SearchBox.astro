@@ -69,5 +69,8 @@ const { id, label, placeholder, class: className, name, value, index, category, 
       }
     });
     sync();
+    // Listing scripts restore searches from the URL after this component may have started.
+    document.addEventListener('DOMContentLoaded', sync);
+    window.addEventListener('pageshow', sync);
   }
 </script>

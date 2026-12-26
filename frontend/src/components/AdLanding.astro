@@ -1,4 +1,6 @@
 ---
+import TechHeroBackdrop from './TechHeroBackdrop.astro';
+import SampleCertificate from './SampleCertificate.astro';
 import Layout from '../layouts/Layout.astro';
 import Icon from './Icon.astro';
 import MaterialIcon from './MaterialIcon.astro';
@@ -84,6 +86,8 @@ const heroPhoto = hero.image ? await responsive(hero.image, [768, 1280, 1920], 6
 const backdropPhoto = hero.backdrop ? await responsive(hero.backdrop, [768, 1280, 1920], 60) : null;
 const heroSize = photoSize(hero, photos, 'full');
 const heroBleed = !!heroPhoto && !backdropPhoto && (heroSize === 'large' || heroSize === 'full');
+const photoDisplay = hero.photo_display || site.heroDesign?.landingPhoto || 'auto';
+const faintPhoto = photoDisplay === 'background' ? (backdropPhoto ?? heroPhoto) : null;
 const heroHueValue = heroHue(hero.hue);
 const heroWashCss = heroWash(heroHueValue);
 const heroFillCss = heroFill(heroHueValue);
@@ -288,10 +292,10 @@ jsonLd.push({
   landingHeader={{ quote: c.header?.quote, menuQuote: c.header?.menu_quote, showPhone: c.header?.show_phone !== false, call: c.header?.call, whatsapp: c.header?.whatsapp }}
   landingFooterNote={c.footer_note}
   whatsappText={waText}
-  preloadImage={backdropPhoto ? { src: backdropPhoto.src, srcset: backdropPhoto.srcset, sizes: '100vw' } : heroPhoto ? { src: heroPhoto.src, srcset: heroPhoto.srcset, sizes: heroBleed ? '100vw' : '(min-width: 1024px) 36rem, calc(100vw - 2rem)' } : null}
+  preloadImage={photoDisplay === 'hidden' ? null : faintPhoto ? { src: faintPhoto.src, srcset: faintPhoto.srcset, sizes: '100vw' } : photoDisplay === 'inline' ? (heroPhoto ? { src: heroPhoto.src, srcset: heroPhoto.srcset, sizes: '(min-width: 1024px) 36rem, calc(100vw - 2rem)' } : null) : backdropPhoto ? { src: backdropPhoto.src, srcset: backdropPhoto.srcset, sizes: '100vw' } : heroPhoto ? { src: heroPhoto.src, srcset: heroPhoto.srcset, sizes: heroBleed ? '100vw' : '(min-width: 1024px) 36rem, calc(100vw - 2rem)' } : null}
 >
-  <section class:list={['lp-angle-end relative isolate overflow-hidden text-slate-800 page-hero']} style={`${!heroBleed && !backdropPhoto ? `background:${heroHueValue != null ? heroFillCss : 'var(--hero-color, #e6f4f9)'};` : ''}--lp-angle-fill: ${logos.length ? 'var(--hero-color, #e6f4f9)' : c.stats?.length ? 'var(--color-brand-700)' : 'var(--hero-color, #e6f4f9)'}`}>
-    {backdropPhoto ? (
+  <section class:list={['lp-angle-end relative isolate overflow-hidden text-slate-800 page-hero tech-hero']} data-tech-hero style={`--lp-angle-fill: ${!logos.length && c.stats?.length ? 'var(--color-brand-700)' : '#fff'}`}>
+    {photoDisplay !== 'auto' ? null : backdropPhoto ? (
       <>
         <img
           src={backdropPhoto.src}
@@ -334,6 +338,12 @@ jsonLd.push({
         <HeroBackdrop />
       </div>
     )}
+    <TechHeroBackdrop
+      background={hero.background_style}
+      photo={faintPhoto}
+      photoAlt={backdropPhoto ? (hero.backdrop_alt?.trim() || '') : altText(hero.image_alt, headline)}
+      photoClass={heroFocus}
+    />
     <div class="container-page grid gap-4 py-4 pb-12 sm:gap-8 sm:py-10 sm:pb-16 lg:grid-cols-[minmax(0,1fr)_25rem] lg:items-start lg:gap-x-14 lg:py-14 lg:pb-20">
       <div>
         <h1 class="page-title text-brand-700">
@@ -363,7 +373,7 @@ jsonLd.push({
         {hero.reply_note && (
           <p class:list={['mt-2 flex items-center gap-2 text-slate-600', smallClass]}><Icon name="clock" class="size-4 text-brand-500" />{hero.reply_note}</p>
         )}
-        {heroPhoto && !heroBleed && !backdropPhoto ? (
+        {heroPhoto && (photoDisplay === 'inline' || (photoDisplay === 'auto' && !heroBleed && !backdropPhoto)) ? (
           <img
             src={heroPhoto.src}
             srcset={heroPhoto.srcset}
@@ -375,7 +385,7 @@ jsonLd.push({
             decoding="async"
             class:list={['mt-4 aspect-[16/9] rounded-2xl bg-slate-100 object-cover', sizeClass[heroSize], heroAlignClass, heroFocus]}
           />
-        ) : heroPhoto && backdropPhoto ? (
+        ) : heroPhoto && backdropPhoto && (photoDisplay === 'auto' || photoDisplay === 'background') ? (
           <img
             src={heroPhoto.src}
             srcset={heroPhoto.srcset}
@@ -421,8 +431,12 @@ jsonLd.push({
     </div>
   </section>
 
-  {rows.map((row) => {
+  {rows.map((row, rowIndex) => {
     if (!shown(row)) return null;
+    const sampleIndex = faqsVisible
+      ? rows.findIndex((r) => r.type === 'faqs' && shown(r))
+      : rows.findIndex((r) => r.type === 'closing' && shown(r));
+    const content = (() => {
     switch (row.type) {
       case 'trust':
         return (
@@ -748,7 +762,7 @@ jsonLd.push({
             <div class="container-page">
               <h2 class={h2Class}>{headingOf(row, c.related.heading) || 'Related products'}</h2>
               {c.related.intro && <RichCopy text={c.related.intro} class={`${leadClass} max-w-2xl`} />}
-              <ul class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <ul class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3" data-list-pager="related-products" data-per-page="12" data-pager-label="Related products pages">
                 {relatedTiles.map((tile) => (
                   <li>
                     {tile.href ? (
@@ -787,7 +801,7 @@ jsonLd.push({
               </div>
               <div class="space-y-3">
                 {c.faqs.items.map((f, i) => (
-                  <details name="lp-faq" open={i === 0} class="group rounded-2xl border border-slate-200 bg-white transition-colors open:border-brand-300 open:shadow-sm">
+                  <details data-faq-item name="lp-faq" open={i === 0} class="group rounded-2xl border border-slate-200 bg-white transition-colors open:border-brand-300 open:shadow-sm">
                     <summary class="flex cursor-pointer list-none items-start gap-3 p-4 leading-snug font-semibold text-slate-950 sm:gap-4 [&::-webkit-details-marker]:hidden">
                       <span class="lp-faq-num flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-sm tabular-nums transition-colors group-open:bg-brand-700" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
                       <span class="flex-1 pt-0.5">{f.question}</span>
@@ -984,7 +998,18 @@ jsonLd.push({
       default:
         return null;
     }
+    })();
+    return (
+      <>
+        {rowIndex === sampleIndex && <SampleCertificate path={page.path} title={page.title} standalone />}
+        {content}
+      </>
+    );
   })}
+
+  {!rows.some((r) => shown(r) && (faqsVisible ? r.type === 'faqs' : r.type === 'closing')) && (
+    <SampleCertificate path={page.path} title={page.title} standalone />
+  )}
 
   <section class="border-y border-slate-200 surface-tint" aria-labelledby="declaration-h">
     <div class="container-page py-8 sm:py-10">

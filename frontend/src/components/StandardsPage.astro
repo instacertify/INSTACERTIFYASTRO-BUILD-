@@ -1,7 +1,9 @@
 ---
+import TechHeroBackdrop from './TechHeroBackdrop.astro';
 import Layout from '../layouts/Layout.astro';
 import Breadcrumbs from './Breadcrumbs.astro';
 import Icon from './Icon.astro';
+import MaterialIcon from './MaterialIcon.astro';
 import SearchBox from './SearchBox.astro';
 import CtaBand from './CtaBand.astro';
 import { fillCopy, getPageCopy, getSite, getStandardCategories } from '../lib/content';
@@ -34,7 +36,8 @@ const n = (x: number) => x.toLocaleString('en-IN');
 const statusOrder = Object.keys(STATUS) as RegulationStatus[];
 const countByStatus = (list: Standard[]) =>
   statusOrder.map((s) => [s, list.filter((x) => x.regulationStatus === s).length] as const).filter(([, c]) => c > 0);
-const comingSoon = (list: Standard[]) => list.filter((s) => s.regulationStatus === 'upcoming' || s.regulationStatus === 'deferred').length;
+const comingSoon = (list: Standard[]) => list.filter((s) => s.regulationStatus === 'upcoming' && !!s.mandatoryFrom).length;
+const dateNotSet = (list: Standard[]) => list.filter((s) => s.regulationStatus === 'deferred' || (s.regulationStatus === 'upcoming' && !s.mandatoryFrom)).length;
 
 // Index page
 const all = categories.flatMap((c) => c.standards);
@@ -77,12 +80,14 @@ const figures = [
   [n(scope.length), 'products'],
   [n(scope.filter((s) => s.regulationStatus === 'mandatory').length), 'mandatory now'],
   [n(comingSoon(scope)), 'coming soon'],
+  [n(dateNotSet(scope)), 'date not set'],
   current ? (sectors.length > 1 ? [n(sectors.length), 'sectors'] : null) : [n(categories.length), 'sections'],
 ].filter(Boolean) as [string, string][];
 ---
 
 <Layout title={title} description={description} image={current?.seo?.image ?? current?.image ?? undefined} canonical={current?.seo?.canonical} seo={current?.seo} jsonLd={[breadcrumbSchema(site.url, trail, path)]}>
-  <section class="border-b border-slate-200 page-hero">
+  <section class="border-b border-slate-200 page-hero tech-hero" data-tech-hero>
+    <TechHeroBackdrop />
     <div class="container-page grid gap-8 py-8 sm:py-12 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:gap-12">
       <div class="min-w-0">
         <Breadcrumbs items={trail} />
@@ -101,14 +106,27 @@ const figures = [
         )}
       </div>
 
-      <dl class:list={['grid gap-px overflow-hidden rounded-2xl bg-slate-200 ring-1 ring-slate-200 lg:w-[26rem]', figures.length === 4 ? 'grid-cols-2 sm:grid-cols-4 lg:grid-cols-2' : 'grid-cols-3']}>
-        {figures.map(([value, label]) => (
-          <div class="flex flex-col bg-white px-5 py-4">
-            <dt class="text-sm text-slate-500">{label}</dt>
-            <dd class="order-first text-2xl font-bold text-brand-700">{value}</dd>
+      {site.heroDesign?.summaryVisible !== false && (
+      <dl class:list={['std-summary', { 'std-summary-three': figures.length === 3, 'std-summary-five': figures.length === 5 }]} aria-label="Standards overview">
+        {figures.map(([value, label], i) => {
+          const key = label === 'products' ? 'products' : label === 'mandatory now' ? 'mandatory' : label === 'coming soon' ? 'upcoming' : label === 'date not set' ? 'deferred' : label === 'sectors' ? 'sectors' : 'sections';
+          const custom = site.heroDesign?.summary?.[key];
+          return (
+          <div class="std-summary-item" data-figure={label}>
+            <dt>
+              <span class="std-summary-icon" aria-hidden="true">
+                {custom?.icon || custom?.iconImage
+                  ? <MaterialIcon name={custom.icon || 'verified'} src={custom.iconImage} class="size-5" />
+                  : <Icon name={key === 'products' ? 'layers' : key === 'mandatory' ? 'shield' : key === 'upcoming' || key === 'deferred' ? 'clock' : 'building'} class="size-5" />}
+              </span>
+              <span class="std-summary-label">{custom?.label?.trim() || label.charAt(0).toUpperCase() + label.slice(1)}</span>
+            </dt>
+            <dd>{value}</dd>
           </div>
-        ))}
+          );
+        })}
       </dl>
+      )}
     </div>
   </section>
 
@@ -168,12 +186,12 @@ const figures = [
         </div>
         <p class="mt-4 text-sm text-slate-500" aria-live="polite" data-std-count>{fillCopy(words.productsCount, { count: n(current.standards.length) })}</p>
 
-        <div class="mt-3 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+        <div class="mt-3 overflow-hidden rounded-2xl border border-slate-200 bg-white" data-std-table>
           <div class={`hidden gap-4 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-900 md:grid ${headCols}`} aria-hidden="true">
             <span>{words.product}</span><span>{words.status}</span>{showFees && <span>{feeLabel}</span>}{showTesting && <span>{words.testingFrom}</span>}
           </div>
           {/* Row styles live on the list, not on each of the (up to 1,000+) rows, to keep the page light. */}
-          <ul class={`divide-y divide-slate-100 text-sm [&_a]:tap [&_a]:font-medium [&_a]:text-slate-900 [&_a:hover]:text-brand-700 [&_a:hover]:underline [&_small]:text-xs [&_small]:text-slate-500 [&>li]:grid [&>li]:gap-x-4 [&>li]:gap-y-1.5 [&>li]:px-4 [&>li]:py-3 [&>li]:[contain-intrinsic-size:auto_4.5rem] [&>li]:[content-visibility:auto] [&>li:hover]:bg-brand-50/40 [&>li>span:first-child]:min-w-0 [&>li>span:first-child>small]:mt-0.5 [&>li>span:first-child>small]:block [&>li>span:nth-child(2)]:flex [&>li>span:nth-child(2)]:flex-wrap [&>li>span:nth-child(2)]:items-center [&>li>span:nth-child(2)]:gap-x-2 [&>li>span:nth-child(2)]:gap-y-1 md:[&>li>span:nth-child(2)]:block md:[&>li>span:nth-child(2)>small]:mt-1 md:[&>li>span:nth-child(2)>small]:block md:[&>li>span:nth-child(n+3)]:whitespace-nowrap md:[&>li>span:nth-child(n+3)>small]:sr-only max-md:[&>li>span[data-empty]]:hidden ${rowCols}`}>
+          <ul class={`divide-y divide-slate-100 text-sm [&_a]:tap [&_a]:font-medium [&_a]:text-slate-900 [&_a:hover]:text-brand-700 [&_a:hover]:underline [&_small]:text-xs [&_small]:text-slate-500 [&>li]:grid [&>li]:gap-x-4 [&>li]:gap-y-1.5 [&>li]:px-4 [&>li]:py-3 [&>li]:[contain-intrinsic-size:auto_4.5rem] [&>li]:[content-visibility:auto] [&>li:hover]:bg-brand-50/40 [&>li>span:first-child]:min-w-0 [&>li>span:first-child>small]:mt-0.5 [&>li>span:first-child>small]:block [&>li>span:nth-child(2)]:flex [&>li>span:nth-child(2)]:flex-wrap [&>li>span:nth-child(2)]:items-center [&>li>span:nth-child(2)]:gap-x-2 [&>li>span:nth-child(2)]:gap-y-1 md:[&>li>span:nth-child(2)]:block md:[&>li>span:nth-child(2)>small]:mt-1 md:[&>li>span:nth-child(2)>small]:block md:[&>li>span:nth-child(n+3)]:whitespace-nowrap md:[&>li>span:nth-child(n+3)>small]:sr-only max-md:[&>li>span[data-empty]]:hidden ${rowCols}`} data-list-pager="standards" data-per-page="24" data-pager-after="[data-std-table]" data-pager-label="Standards pages">
             {current.standards.map((s) => {
               const isLine = s.isNumbers.slice(0, 3).map(isLabel).join(' · ');
               const when = s.mandatorySince ? sinceLine(s.regulationStatus, s.mandatorySince) : null;
@@ -196,6 +214,9 @@ const figures = [
           </ul>
         </div>
         <p data-std-empty hidden class="mt-6 text-center text-slate-500">{words.noProduct} <a href="/contact" class="font-semibold text-brand-700">{words.askTeam}</a> {words.askTeamTail}</p>
+        <p data-std-reset-wrap hidden class="mt-4 text-sm">
+          <a href={current.url} data-std-reset class="font-semibold text-brand-700 hover:underline">Show all standards in this section</a>
+        </p>
 
         {(showFees || showTesting) && (
           <p class="mt-4 max-w-2xl text-sm leading-relaxed text-slate-500">
@@ -221,7 +242,7 @@ const figures = [
       <section aria-labelledby="groups-h">
         <h2 id="groups-h" class="page-h2 section-title">{words.chooseType}</h2>
         <div class="mt-6 grid gap-5 md:grid-cols-2">
-          {groups.map((g) => (
+          {groups.map((g, gi) => (
             <article class="card flex flex-col p-5 sm:p-6">
               <div class="flex items-start gap-4">
                 <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700"><Icon name={g.icon} class="size-6" /></span>
@@ -229,7 +250,7 @@ const figures = [
                   <h3 class="text-xl font-semibold">{g.title}</h3>
                 </div>
               </div>
-              <ul class="mt-5 divide-y divide-slate-100 border-t border-slate-200">
+              <ul class="mt-5 divide-y divide-slate-100 border-t border-slate-200" data-list-pager={`standard-categories-${gi}`} data-per-page="12" data-pager-label={`${g.title} pages`}>
                 {g.categories.map((c) => (
                   <li>
                     <a href={c.url} class="group -mx-2 flex items-center justify-between gap-3 rounded-lg px-2 py-3 hover:bg-brand-50/50">
@@ -238,6 +259,7 @@ const figures = [
                         <span class="mt-0.5 block text-sm text-slate-500">
                           {fillCopy(words.productsCount, { count: n(c.standards.length) })}
                           {comingSoon(c.standards) > 0 && <span class="text-amber-700"> · {fillCopy(words.comingSoon, { count: comingSoon(c.standards) })}</span>}
+                          {dateNotSet(c.standards) > 0 && <span class="text-amber-700"> · {n(dateNotSet(c.standards))} date not set</span>}
                         </span>
                       </span>
                       <Icon name="arrow-right" class="size-4 shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-brand-700 motion-reduce:transition-none" />
@@ -254,7 +276,7 @@ const figures = [
         <section aria-labelledby="timeline-h">
           <h2 id="timeline-h" class="page-h2 section-title">{words.upcomingRules}</h2>
           <p class="mt-1 text-slate-600">{words.upcomingRulesIntro}</p>
-          <ul class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <ul class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-list-pager="upcoming-rules" data-per-page="12" data-pager-label="Upcoming rules pages">
             {timeline.map((s) => (
               <li>
                 <a href={s.url} class="card-hover flex h-full gap-4 p-4">
@@ -279,8 +301,169 @@ const figures = [
   <CtaBand />
 </Layout>
 
+<style>
+  .std-summary {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0.5rem;
+    background: #fff;
+    border: 1px solid #dfe5e8;
+    border-top: 3px solid #075477;
+    border-radius: 0.5rem;
+    box-shadow: 0 10px 28px -14px rgb(6 69 96 / 0.28);
+  }
+
+  .std-summary-item {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+    min-height: 4.5rem;
+    padding: 0.75rem 0.75rem 0.75rem 4rem;
+    background: #f7f9fa;
+    border-radius: 0.25rem;
+  }
+
+  .std-summary-item dt {
+    margin: 0;
+    color: #334155;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  .std-summary-item dd {
+    order: -1;
+    margin: 0 0 0.15rem;
+    color: #075477;
+    font-family: "Manrope Variable", "Inter Variable", sans-serif;
+    font-size: 1.75rem;
+    font-weight: 800;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .std-summary-icon {
+    position: absolute;
+    top: 50%;
+    left: 0.75rem;
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    transform: translateY(-50%);
+    border-radius: 0.375rem;
+    background: #e6f0f3;
+    color: #075477;
+  }
+
+  .std-summary-item[data-figure="products"] {
+    background: #075477;
+  }
+
+  .std-summary-item[data-figure="products"] dd {
+    color: #fff;
+  }
+
+  .std-summary-item[data-figure="products"] dt {
+    color: #fff;
+  }
+
+  .std-summary-item[data-figure="products"] .std-summary-icon {
+    background: rgb(255 255 255 / 0.14);
+    color: #fff;
+  }
+
+  .std-summary-item[data-figure="mandatory now"] .std-summary-icon {
+    background: #e3f2ef;
+    color: #1d756c;
+  }
+
+  .std-summary-item[data-figure="coming soon"] .std-summary-icon {
+    background: #fff0e6;
+    color: #c94e0e;
+  }
+
+  .std-summary-three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .std-summary-item[data-figure="date not set"] .std-summary-icon {
+    background: #fff0e6;
+    color: #c94e0e;
+  }
+
+  .std-summary-five .std-summary-item:last-child {
+    grid-column: 1 / -1;
+  }
+
+  @media (min-width: 40rem) and (max-width: 63.999rem) {
+    .std-summary {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .std-summary-three {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .std-summary {
+      width: 28rem;
+    }
+
+    .std-summary-three {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .std-summary-three .std-summary-item:first-child {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (max-width: 24rem) {
+    .std-summary {
+      gap: 0.375rem;
+      padding: 0.375rem;
+    }
+
+    .std-summary-item {
+      padding: 0.65rem;
+    }
+
+    .std-summary-icon {
+      position: static;
+      display: inline-grid;
+      width: 1.5rem;
+      height: 1.5rem;
+      margin-right: 0.35rem;
+      vertical-align: middle;
+      transform: none;
+    }
+
+    .std-summary-icon :global(svg) {
+      width: 1rem;
+      height: 1rem;
+    }
+
+    .std-summary-three {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (min-width: 24.001rem) and (max-width: 39.999rem) {
+    .std-summary-three {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
 <script>
   import { listingMatch } from '../lib/siteSearch';
+  import { refreshListPager } from '../lib/listPager';
   import { STATUS } from '../lib/standards';
   import type { RegulationStatus } from '../lib/types';
 
@@ -292,8 +475,14 @@ const figures = [
   let status = '';
   let sec = '';
 
-  function filter() {
+  function filter(reset = true) {
     const q = search?.value ?? '';
+    const url = new URL(location.href);
+    for (const [key, value] of [['q', q.trim()], ['status', status], ['sector', sec]]) {
+      if (value) url.searchParams.set(key, value);
+      else url.searchParams.delete(key);
+    }
+    if (url.href !== location.href) history.replaceState(history.state, '', url);
     const rows = document.querySelectorAll<HTMLElement>('[data-std-item]');
     let visible = 0;
     rows.forEach((row) => {
@@ -304,16 +493,27 @@ const figures = [
     const count = document.querySelector<HTMLElement>('[data-std-count]');
     if (count) count.textContent = visible === rows.length ? `${rows.length.toLocaleString('en-IN')} products` : `Showing ${visible.toLocaleString('en-IN')} of ${rows.length.toLocaleString('en-IN')} products`;
     document.querySelector<HTMLElement>('[data-std-empty]')!.hidden = visible > 0;
+    const resetWrap = document.querySelector<HTMLElement>('[data-std-reset-wrap]');
+    if (resetWrap) resetWrap.hidden = !(q.trim() || status || sec);
+    refreshListPager(document.querySelector('[data-list-pager="standards"]'), reset);
   }
 
-  function setSector(value: string) {
+  document.querySelector<HTMLAnchorElement>('[data-std-reset]')?.addEventListener('click', (event) => {
+    event.preventDefault();
+    if (search) search.value = '';
+    status = '';
+    chips.forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.stdStatus === '')));
+    setSector('');
+  });
+
+  function setSector(value: string, reset = true) {
     sec = value;
     if (sector) sector.value = value;
     sectorButtons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.stdSectorBtn === value)));
-    filter();
+    filter(reset);
   }
 
-  search?.addEventListener('input', filter);
+  search?.addEventListener('input', () => filter());
   sector?.addEventListener('change', () => setSector(sector.value));
   sectorButtons.forEach((b) => b.addEventListener('click', () => setSector(b.dataset.stdSectorBtn ?? '')));
   chips.forEach((chip) =>
@@ -324,6 +524,25 @@ const figures = [
     }),
   );
 
+  if (search) {
+    const params = new URLSearchParams(location.search);
+    const initialQuery = params.get('q') ?? '';
+    const initialStatus = params.get('status') ?? '';
+    const initialSector = params.get('sector') ?? '';
+    search.value = initialQuery;
+    const chip = chips.find((c) => initialStatus && c.dataset.stdStatus === initialStatus);
+    if (chip) {
+      status = initialStatus;
+      chips.forEach((c) => c.setAttribute('aria-pressed', String(c === chip)));
+    }
+    const validSector = initialSector && (
+      sectorButtons.some((b) => b.dataset.stdSectorBtn === initialSector) ||
+      [...(sector?.options ?? [])].some((o) => o.value === initialSector)
+    );
+    if (validSector) setSector(initialSector, false);
+    else if (initialQuery || chip) filter(false);
+  }
+
   // Index page: search across every standard, loading the index on first use.
   type Entry = { t: string; u: string; i: string; s: RegulationStatus | null; c: string; p?: string; h?: string };
   const global = document.querySelector<HTMLInputElement>('[data-std-global]');
@@ -333,7 +552,15 @@ const figures = [
   let options: HTMLAnchorElement[] = [];
   let active = -1;
 
-  const load = () => (entries ??= fetch('/resources/standards/search.json').then((r) => r.json() as Promise<Entry[]>));
+  const load = () => (entries ??= fetch('/resources/standards/search.json')
+    .then((r) => {
+      if (!r.ok) throw new Error(`standards index: ${r.status}`);
+      return r.json() as Promise<Entry[]>;
+    })
+    .catch((error) => {
+      entries = null;
+      throw error;
+    }));
   const hay = (e: Entry) => `${e.t} ${e.i} ${e.p ?? ''} ${e.h ?? ''} ${e.c}`;
   const setActive = (index: number) => {
     options[active]?.removeAttribute('aria-selected');
@@ -360,7 +587,7 @@ const figures = [
     meta.textContent = [entry.c, entry.i, entry.h?.split(' ')[0] && `HSN ${entry.h.split(' ')[0]}`].filter(Boolean).join(' · ');
     text.append(title, meta);
     a.append(text);
-    if (entry.s) {
+    if (entry.s && STATUS[entry.s]) {
       const badge = document.createElement('span');
       badge.className = `badge shrink-0 ${STATUS[entry.s].badge}`;
       badge.textContent = STATUS[entry.s].label;
@@ -381,7 +608,25 @@ const figures = [
       if (live) live.textContent = '';
       return;
     }
-    const list = await load();
+    let list: Entry[];
+    try {
+      list = await load();
+    } catch {
+      if (global.value !== query) return;
+      const message = document.createElement('li');
+      message.className = 'px-4 py-3 text-sm text-slate-500';
+      const retry = document.createElement('button');
+      retry.type = 'button';
+      retry.className = 'font-semibold text-brand-700 underline';
+      retry.textContent = 'Try again';
+      retry.addEventListener('click', () => void renderGlobal());
+      message.append('Search is temporarily unavailable. ', retry);
+      results.replaceChildren(message);
+      options = [];
+      active = -1;
+      if (live) live.textContent = 'Search is temporarily unavailable.';
+      return;
+    }
     if (global.value !== query) return;
     const hits = list.filter((e) => listingMatch(hay(e), query));
     options = [];
@@ -409,7 +654,7 @@ const figures = [
   };
 
   global?.addEventListener('focus', () => {
-    load();
+    void load().catch(() => {});
   });
   global?.addEventListener('input', renderGlobal);
   global?.addEventListener('keydown', (event) => {

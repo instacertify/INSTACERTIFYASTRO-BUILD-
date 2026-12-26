@@ -294,6 +294,40 @@ class HomePageTest extends TestCase
         $this->assertFalse(Setting::get('home')['faq']['visible']);
     }
 
+    public function test_former_ticker_tip_labels_become_updates_and_custom_labels_are_preserved(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'editor']));
+        $legacy = ['copy' => ['tickerLabel' => 'Regulatory and tips', 'tickerTipKind' => 'Tip']];
+        Setting::create(['key' => 'home', 'value' => $legacy]);
+
+        $this->getJson('/api/v1/site')
+            ->assertJsonPath('data.home.copy.tickerLabel', 'Regulatory updates')
+            ->assertJsonPath('data.home.copy.tickerTipKind', 'Update')
+            ->assertJsonPath('data.home.copySaved', false)
+            ->assertJsonPath('data.home.tickerUpdates', true);
+        $this->assertSame($legacy, Setting::get('home'));
+
+        Livewire::test(ManageHomePage::class)
+            ->assertSet('data.copy.tickerLabel', 'Regulatory updates')
+            ->assertSet('data.copy.tickerTipKind', 'Update')
+            ->set('data.copy.tickerLabel', 'Tip')
+            ->set('data.copy.tickerTipKind', 'Tip')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->getJson('/api/v1/site')
+            ->assertJsonPath('data.home.copy.tickerLabel', 'Tip')
+            ->assertJsonPath('data.home.copy.tickerTipKind', 'Tip');
+
+        Setting::where('key', 'home')->delete();
+        \Illuminate\Support\Facades\Cache::forget('setting:home');
+        Setting::create(['key' => 'home', 'value' => ['copy' => ['tickerLabel' => 'Latest news', 'tickerTipKind' => 'Guide']]]);
+
+        $this->getJson('/api/v1/site')
+            ->assertJsonPath('data.home.copy.tickerLabel', 'Latest news')
+            ->assertJsonPath('data.home.copy.tickerTipKind', 'Guide');
+    }
+
     public function test_ticker_tips_can_be_edited_or_hidden_from_the_admin(): void
     {
         $this->actingAs(User::factory()->create(['role' => 'editor']));

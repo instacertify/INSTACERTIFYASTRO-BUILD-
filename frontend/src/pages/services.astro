@@ -1,4 +1,6 @@
 ---
+import TechHeroBackdrop from '../components/TechHeroBackdrop.astro';
+import SampleCertificate from '../components/SampleCertificate.astro';
 import Layout from '../layouts/Layout.astro';
 import Breadcrumbs from '../components/Breadcrumbs.astro';
 import SearchBox from '../components/SearchBox.astro';
@@ -21,7 +23,8 @@ const sections = Object.entries(kinds(copy)).map(([kind, meta]) => ({
   description={fillCopy(copy.services.seoDescription, { count: services.length })}
   jsonLd={[breadcrumbSchema(site.url, trail, 'services')]}
 >
-  <section class="border-b border-slate-200 page-hero">
+  <section class="border-b border-slate-200 page-hero tech-hero" data-tech-hero>
+    <TechHeroBackdrop />
     <div class="container-page py-8 sm:py-12">
       <Breadcrumbs items={trail} />
       <h1 class="mt-5 page-title">{copy.services.heading}</h1>
@@ -40,7 +43,7 @@ const sections = Object.entries(kinds(copy)).map(([kind, meta]) => ({
   <div class="surface-tint">
   <div class="container-page space-y-12 py-10 sm:py-14">
     {sections.map((section) => (
-      <section data-section={section.kind} aria-labelledby={`h-${section.kind}`}>
+      <section data-section={section.kind} aria-labelledby={`h-${section.kind}`} data-list-pager={`services-${section.kind}`} data-pager-items="[data-item]" data-per-page="12" data-pager-label={`${section.label} pages`} data-pager-inside>
         <div class="mb-5 flex items-end justify-between gap-4">
           <h2 id={`h-${section.kind}`} class="page-h2 section-title">{section.label}</h2>
           <a href={section.href} class="tap text-sm font-semibold text-brand-700">{copy.services.browseCategory}</a>
@@ -60,6 +63,8 @@ const sections = Object.entries(kinds(copy)).map(([kind, meta]) => ({
   </div>
   </div>
 
+  <SampleCertificate path="services" title="Our services" standalone />
+
   <CtaBand />
 </Layout>
 
@@ -72,6 +77,7 @@ const sections = Object.entries(kinds(copy)).map(([kind, meta]) => ({
 
 <script>
   import { listingMatch } from '../lib/siteSearch';
+  import { refreshListPagers } from '../lib/listPager';
 
   const input = document.getElementById('service-search') as HTMLInputElement;
   const chips = document.querySelectorAll<HTMLButtonElement>('[data-filter]');
@@ -80,7 +86,7 @@ const sections = Object.entries(kinds(copy)).map(([kind, meta]) => ({
   const empty = document.getElementById('no-results')!;
   let kind = '';
 
-  function apply() {
+  function apply(reset = true) {
     items.forEach((el) => {
       const matchKind = !kind || el.dataset.kind === kind;
       el.hidden = !(matchKind && listingMatch(el.dataset.search ?? '', input.value));
@@ -92,9 +98,16 @@ const sections = Object.entries(kinds(copy)).map(([kind, meta]) => ({
       visible += count;
     });
     empty.hidden = visible > 0;
+    const url = new URL(location.href);
+    for (const [key, value] of [['q', input.value.trim()], ['type', kind]]) {
+      if (value) url.searchParams.set(key, value);
+      else url.searchParams.delete(key);
+    }
+    if (url.href !== location.href) history.replaceState(history.state, '', url);
+    refreshListPagers(reset);
   }
 
-  input.addEventListener('input', apply);
+  input.addEventListener('input', () => apply());
   chips.forEach((chip) =>
     chip.addEventListener('click', () => {
       kind = chip.dataset.filter ?? '';
@@ -102,9 +115,14 @@ const sections = Object.entries(kinds(copy)).map(([kind, meta]) => ({
       apply();
     }),
   );
-  const q = new URLSearchParams(location.search).get('q');
-  if (q) {
-    input.value = q;
-    input.dispatchEvent(new Event('input', { bubbles: true }));
+  const params = new URLSearchParams(location.search);
+  const q = params.get('q');
+  const type = params.get('type');
+  const selected = [...chips].find((chip) => chip.dataset.filter === type);
+  if (selected && type) {
+    kind = type;
+    chips.forEach((chip) => chip.setAttribute('aria-pressed', String(chip === selected)));
   }
+  if (q) input.value = q;
+  if (q || kind) apply(false);
 </script>

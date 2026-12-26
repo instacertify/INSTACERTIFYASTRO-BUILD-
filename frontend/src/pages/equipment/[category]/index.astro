@@ -1,4 +1,5 @@
 ---
+import TechHeroBackdrop from '../../../components/TechHeroBackdrop.astro';
 import { getImage } from 'astro:assets';
 import Layout from '../../../layouts/Layout.astro';
 import Breadcrumbs from '../../../components/Breadcrumbs.astro';
@@ -45,13 +46,13 @@ const fallbackHero = heroSource ? null : await getImage({
   src: heroLab,
   width: 1280,
   height: Math.round((1280 * heroLab.height) / heroLab.width),
-  widths: [640, 960, 1280],
+  widths: [640, 768, 960, 1280],
   sizes: heroSizes,
   format: 'webp',
   quality: 72,
 });
 const heroPhoto = heroSource
-  ? await responsive(heroSource, [640, 960, 1280])
+  ? await responsive(heroSource, [640, 768, 960, 1280])
   : fallbackHero
     ? { src: fallbackHero.src, srcset: fallbackHero.srcSet.attribute, width: fallbackHero.attributes.width, height: fallbackHero.attributes.height }
     : null;
@@ -89,7 +90,8 @@ const calibrations = unique(instruments.map((item) => item.calibrationStatus));
     }] : []),
   ]}
 >
-  <section class="eq-hero">
+  <section class="eq-hero tech-hero" data-tech-hero>
+    <TechHeroBackdrop />
     <div class="container-page eq-hero-grid py-10 sm:py-14">
       <div>
         <Breadcrumbs items={trail} />
@@ -98,7 +100,7 @@ const calibrations = unique(instruments.map((item) => item.calibrationStatus));
         <p class="eq-lead">{category.intro || category.summary}</p>
         <div class="eq-actions">
           <a class="btn-primary" href="#instruments">{page?.exploreButton || 'Explore Instruments'}</a>
-          <button type="button" class="btn-ghost" data-eq-quote>{page?.heroQuoteButton || 'Request a Quote'}</button>
+          <button type="button" class="btn-ghost" data-eq-quote data-category={category.slug}>{page?.heroQuoteButton || 'Request a Quote'}</button>
         </div>
       </div>
       {heroPhoto ? <img src={heroPhoto.src} srcset={heroPhoto.srcset} sizes={heroSizes} width={heroPhoto.width} height={heroPhoto.height} alt={heroAlt} fetchpriority="high" decoding="async" /> : <img src={heroLab.src} alt={heroAlt} width={heroLab.width} height={heroLab.height} fetchpriority="high" decoding="async" />}
@@ -133,7 +135,7 @@ const calibrations = unique(instruments.map((item) => item.calibrationStatus));
     <div class="container-page" style="margin-top:1.5rem;">
       <p class="eq-copy" data-eq-count>{instruments.length} instrument{instruments.length === 1 ? '' : 's'}</p>
       {instruments.length === 0 ? (
-        <EquipmentMissing title={page?.missingTitle} copy={page?.missingCopy} button={page?.missingButton} />
+        <EquipmentMissing category={category.slug} title={page?.missingTitle} copy={page?.missingCopy} button={page?.missingButton} />
       ) : (
     <div class="eq-layout">
       <aside class="eq-filters">
@@ -192,7 +194,7 @@ const calibrations = unique(instruments.map((item) => item.calibrationStatus));
         </label>
       </aside>
       <div>
-          <div class="eq-grid products" data-eq-list>
+          <div class="eq-grid products" data-eq-list data-list-pager="equipment" data-per-page="12" data-pager-label="Equipment pages">
             {instruments.map((item, index) => (
               <article
                 class="eq-card"
@@ -238,7 +240,7 @@ const calibrations = unique(instruments.map((item) => item.calibrationStatus));
               </article>
             ))}
           </div>
-          <EquipmentMissing hidden title={page?.missingTitle} copy={page?.missingCopy} button={page?.missingButton} />
+          <EquipmentMissing category={category.slug} hidden title={page?.missingTitle} copy={page?.missingCopy} button={page?.missingButton} />
       </div>
     </div>
       )}
@@ -249,7 +251,7 @@ const calibrations = unique(instruments.map((item) => item.calibrationStatus));
     <div class="container-page">
       <h2>{page?.categoriesHeading || 'Browse by category'}</h2>
       <p class="eq-copy">{page?.categoriesCopy || 'All categories are listed here. Open a category to see published instruments and request pricing.'}</p>
-      <div class="eq-grid cats">
+      <div class="eq-grid cats" data-list-pager="equipment-categories" data-per-page="12" data-pager-label="Equipment categories pages">
         {otherCategories.map((item, index) => (
           <a class="eq-card" href={item.url}>
             {otherCategoryPhotos[index] ? <img src={otherCategoryPhotos[index]!.src} srcset={otherCategoryPhotos[index]!.srcset} sizes="(min-width: 1024px) 280px, (min-width: 640px) 45vw, 100vw" width={otherCategoryPhotos[index]!.width} height={otherCategoryPhotos[index]!.height} alt={item.imageAlt || item.name} loading="lazy" decoding="async" /> : <div class="eq-ph">{item.name.slice(0, 1)}</div>}
@@ -292,7 +294,7 @@ const calibrations = unique(instruments.map((item) => item.calibrationStatus));
       <h2>{page?.quoteHeading || 'Looking for the Right Testing Instrument?'}</h2>
       <p class="eq-copy">{page?.quoteCopy || 'Submit your requirement and we will prepare a quotation. Public prices are not shown.'}</p>
       <div class="eq-form-wrap">
-        <EquipmentQuoteForm id="equipment-category-quote" />
+        <EquipmentQuoteForm id="equipment-category-quote" categorySlug={category.slug} />
       </div>
     </div>
   </section>
@@ -300,13 +302,15 @@ const calibrations = unique(instruments.map((item) => item.calibrationStatus));
 </Layout>
 
 <script>
+  import { refreshListPager } from '../../../lib/listPager';
+
   const list = document.querySelector('[data-eq-list]');
   const count = document.querySelector('[data-eq-count]');
   const missing = document.querySelector<HTMLElement>('[data-eq-missing]');
   const filters = [...document.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[data-eq-filter]')];
   const searchForm = document.querySelector<HTMLFormElement>('[data-eq-category-search]');
   const value = (key: string) => (document.querySelector(`[data-eq-filter="${key}"]`) as HTMLInputElement | HTMLSelectElement | null)?.value.trim().toLowerCase() ?? '';
-  const apply = () => {
+  const apply = (reset = true) => {
     if (!list) return;
     const items = [...list.querySelectorAll<HTMLElement>('[data-eq-item]')];
     const q = value('q');
@@ -331,8 +335,33 @@ const calibrations = unique(instruments.map((item) => item.calibrationStatus));
     }
     if (count) count.textContent = `${shown} instrument${shown === 1 ? '' : 's'}`;
     if (missing) missing.hidden = shown > 0;
+    const url = new URL(location.href);
+    filters.forEach((field) => {
+      const key = field.dataset.eqFilter!;
+      const current = field.value.trim();
+      if (current && !(key === 'sort' && current === 'name')) url.searchParams.set(key, current);
+      else url.searchParams.delete(key);
+    });
+    if (url.href !== location.href) history.replaceState(history.state, '', url);
+    refreshListPager(list, reset);
   };
-  filters.forEach((field) => field.addEventListener('input', apply));
+  filters.forEach((field) => {
+    field.addEventListener('input', () => apply());
+    if (field instanceof HTMLSelectElement) field.addEventListener('change', () => apply());
+  });
+  const params = new URLSearchParams(location.search);
+  let restored = false;
+  filters.forEach((field) => {
+    const initial = params.get(field.dataset.eqFilter!);
+    if (!initial) return;
+    if (field instanceof HTMLSelectElement) {
+      const option = [...field.options].find((o) => o.value.toLowerCase() === initial.toLowerCase());
+      if (!option) return;
+      field.value = option.value;
+    } else field.value = initial;
+    restored = true;
+  });
+  if (restored) apply(false);
   searchForm?.addEventListener('submit', (event) => {
     event.preventDefault();
     apply();

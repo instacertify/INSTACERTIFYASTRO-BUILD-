@@ -33,6 +33,10 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        \Filament\Tables\Table::configureUsing(
+            fn (\Filament\Tables\Table $table) => $table->stackedOnMobile()
+        );
+
         // Matches the Team & roles form, so a reset or a password change cannot set a weaker password.
         Password::defaults(fn () => Password::min(12)->letters()->numbers());
 

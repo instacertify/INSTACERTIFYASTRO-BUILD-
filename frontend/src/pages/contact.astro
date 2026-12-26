@@ -1,4 +1,5 @@
 ---
+import TechHeroBackdrop from '../components/TechHeroBackdrop.astro';
 import Layout from '../layouts/Layout.astro';
 import Breadcrumbs from '../components/Breadcrumbs.astro';
 import LeadForm from '../components/LeadForm.astro';
@@ -47,7 +48,11 @@ const officeNames = offices
 const officesList = officeNames.length <= 1
   ? (officeNames[0] ?? '')
   : `${officeNames.slice(0, -1).join(', ')} and ${officeNames.at(-1)}`;
-const officesIntro = page.officesIntro ? fillCopy(page.officesIntro, { offices: officesList }) : '';
+const officesIntro = page.officesIntro
+  ? fillCopy(page.officesIntro, { offices: officesList }).replace(/\s*Hover over an office to see it on the map\.?/gi, '')
+      .replace(/^Meet our certification specialists in person\s*[—–-]\s*/i, 'Meet Our Certifications & Testing Specialists at ')
+      .trim()
+  : '';
 const points = (page.points ?? []).map((point) => (typeof point === 'string' ? point : '')).filter(Boolean);
 
 const branchSchema = offices.filter((o) => o !== primaryOffice).map((o) => ({
@@ -85,11 +90,11 @@ const contactPageSchema = {
   jsonLd={[breadcrumbSchema(site.url, [{ label: word(page.breadcrumb, 'Contact') }], 'contact'), contactPageSchema, ...branchSchema]}
   bodyClass="home-ref contact-ref"
 >
-  <section class="contact-top" id="enquiry" aria-labelledby="contact-hero-h">
+  <section class="contact-top tech-hero" id="enquiry" aria-labelledby="contact-hero-h" data-tech-hero>
+    <TechHeroBackdrop />
     <div class="contact-wrap contact-top-grid">
       <div class="contact-top-copy">
         <Breadcrumbs items={[{ label: word(page.breadcrumb, 'Contact') }]} />
-        <p class="contact-kicker">{word(page.kicker, 'Contact Instacertify')}</p>
         <h1 id="contact-hero-h">{word(page.heading, "Let's start a conversation.")}</h1>
         <p class="contact-lead">{word(page.intro, 'Whether you need product certification, testing support or regulatory guidance, our team is ready to help you move forward.')}</p>
         {points.length > 0 && (
@@ -122,8 +127,6 @@ const contactPageSchema = {
       </div>
 
       <div class="enquiry-form contact-top-form">
-        <p class="contact-kicker">{word(page.formKicker, 'Send a requirement')}</p>
-        <h2 id="enquiry-h">{word(page.formHeading, 'Tell us what you are working on.')}</h2>
         <LeadForm id="contact" variant="full" services={services} redirect="/thank-you" />
       </div>
     </div>
@@ -234,16 +237,6 @@ const contactPageSchema = {
     </section>
   )}
 
-  <section class="contact-international" aria-labelledby="international-h">
-    <div class="contact-wrap contact-international-inner">
-      <div>
-        <p class="contact-kicker">{word(page.internationalKicker, 'International clients')}</p>
-        <h2 id="international-h">{word(page.internationalHeading, 'Working across borders?')}</h2>
-        <p>{word(page.internationalText, 'Connect with our team for product testing, certification and regulatory compliance requirements for international markets.')}</p>
-      </div>
-      <a href="#enquiry" class="contact-btn contact-btn-primary">{word(page.internationalButton, 'Discuss Your Requirements')}</a>
-    </div>
-  </section>
 </Layout>
 
 <script>

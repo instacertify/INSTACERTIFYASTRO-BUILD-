@@ -1,4 +1,5 @@
 ---
+import TechHeroBackdrop from '../components/TechHeroBackdrop.astro';
 import Layout from '../layouts/Layout.astro';
 import Breadcrumbs from '../components/Breadcrumbs.astro';
 import Faq from '../components/Faq.astro';
@@ -30,7 +31,8 @@ const jsonLd = [
   description={copy.faq.seoDescription}
   jsonLd={jsonLd}
 >
-  <section class="border-b border-slate-200 page-hero">
+  <section class="border-b border-slate-200 page-hero tech-hero" data-tech-hero>
+    <TechHeroBackdrop />
     <div class="container-page py-8 sm:py-12">
       <Breadcrumbs items={trail} />
       <h1 class="mt-5 max-w-3xl page-title">{copy.faq.heading}</h1>
@@ -48,7 +50,7 @@ const jsonLd = [
       {groups.map((g) => (
         <section id={g.key} aria-labelledby={`${g.key}-h`} class="scroll-mt-24">
           <h2 id={`${g.key}-h`} class="mb-5 page-h2 section-title">{g.label}</h2>
-          <Faq items={g.items} />
+          <Faq items={g.items} pager={`faq-${g.key}`} />
         </section>
       ))}
       <p class="rounded-2xl border border-brand-100 bg-brand-50/50 p-6 text-slate-700">

@@ -1,4 +1,6 @@
 ---
+import TechHeroBackdrop from './TechHeroBackdrop.astro';
+import SampleCertificate from './SampleCertificate.astro';
 import { Image } from 'astro:assets';
 import ClientLogoBand from './ClientLogoBand.astro';
 import Layout from '../layouts/Layout.astro';
@@ -46,7 +48,7 @@ const PER_PAGE = 6;
   jsonLd={[breadcrumbSchema(site.url, trail, `industries/${industry.slug}`)]}
   preloadImage={photo ? { src: photo.src, srcset: photo.srcset, sizes: '100vw' } : null}
 >
-  <section class:list={['relative isolate overflow-hidden border-b border-slate-200 page-hero', (photo || img) && 'hero-photo']}>
+  <section class:list={['relative isolate overflow-hidden border-b border-slate-200 page-hero tech-hero', (photo || img) && 'hero-photo']} data-tech-hero>
     {(photo || img) && (
       <>
         {photo ? (
@@ -55,6 +57,7 @@ const PER_PAGE = 6;
         <div aria-hidden="true" class="absolute inset-0 -z-10" style="background:color-mix(in srgb, var(--hero-color, #e6f4f9) 88%, transparent)"></div>
       </>
     )}
+    <TechHeroBackdrop />
     <div class="container-page relative py-12 sm:py-16">
       <Breadcrumbs items={trail} />
       <h1 class="mt-5 max-w-3xl page-title">{fillCopy(copy.industry.heading, { name: industry.name })}</h1>
@@ -141,5 +144,7 @@ const PER_PAGE = 6;
   </div>
 
   <ClientLogoBand show={industry.showClientLogos} />
+  <SampleCertificate path={`industries/${industry.slug}`} title={industry.name} standalone />
+
   <CtaBand />
 </Layout>

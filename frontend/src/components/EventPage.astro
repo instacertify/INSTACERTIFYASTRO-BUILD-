@@ -1,4 +1,5 @@
 ---
+import TechHeroBackdrop from './TechHeroBackdrop.astro';
 import Layout from '../layouts/Layout.astro';
 import ClientLogoBand from './ClientLogoBand.astro';
 import Breadcrumbs from './Breadcrumbs.astro';
@@ -70,7 +71,8 @@ const jsonLd = [
 ---
 
 <Layout title={seo.title ?? `${event.title} | Instacertify`} description={seo.description ?? event.excerpt ?? event.title} image={seo.image ?? event.image ?? undefined} canonical={seo.canonical} seo={seo} modified={event.updatedAt} jsonLd={jsonLd} ogTitle={seo.ogTitle ?? event.title} ogDescription={seo.ogDescription} imageWidth={seo.image ? null : imageWidth} imageHeight={seo.image ? null : imageHeight} imageAlt={event.image ? event.imageAlt : null} autoPopup={false}>
-  <section class="border-b border-slate-200 page-hero">
+  <section class="border-b border-slate-200 page-hero tech-hero" data-tech-hero>
+    <TechHeroBackdrop />
     <div class="container-page py-8 sm:py-12">
       <Breadcrumbs items={trail} />
       <p class="eyebrow mt-6">{isPast ? 'Past event' : 'Upcoming event'}</p>

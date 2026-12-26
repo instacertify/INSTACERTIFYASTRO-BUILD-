@@ -7,15 +7,17 @@ interface Props {
   /** Plain divided list for use inside a card, instead of a bordered box. */
   flush?: boolean;
   openFirst?: boolean;
+  pager?: string;
 }
 
 const { items, flush = false, openFirst = true } = Astro.props;
+const pager = Astro.props.pager ?? (Astro.url.pathname !== '/' && items.length > 10 ? 'faqs' : undefined);
 ---
 
 {flush ? (
-  <div class="divide-y divide-slate-200 border-y border-slate-200">
+  <div class="divide-y divide-slate-200 border-y border-slate-200" data-list-pager={pager} data-per-page={pager ? 10 : undefined} data-pager-label={pager ? 'FAQ pages' : undefined}>
     {items.map((item, i) => (
-      <details class="group" open={openFirst && i === 0}>
+      <details data-faq-item class="group" open={openFirst && i === 0}>
         <summary class="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-left text-slate-900 hover:text-brand-700 [&::-webkit-details-marker]:hidden">
           <h3 class="text-base leading-snug font-medium">{item.q}</h3>
           <Icon name="x" class="size-4 shrink-0 rotate-45 text-slate-400 transition group-open:rotate-0 group-open:text-brand-700" />
@@ -25,9 +27,9 @@ const { items, flush = false, openFirst = true } = Astro.props;
     ))}
   </div>
 ) : (
-  <div class="divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-white">
+  <div class="divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-white" data-list-pager={pager} data-per-page={pager ? 10 : undefined} data-pager-label={pager ? 'FAQ pages' : undefined}>
     {items.map((item, i) => (
-      <details class="group" open={openFirst && i === 0}>
+      <details data-faq-item class="group" open={openFirst && i === 0}>
         <summary class="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-left font-medium text-slate-900 hover:text-brand-700 [&::-webkit-details-marker]:hidden">
           <h3 class="text-base font-medium">{item.q}</h3>
           <Icon name="chevron-down" class="size-5 shrink-0 text-slate-400 transition group-open:rotate-180" />
@@ -35,5 +37,5 @@ const { items, flush = false, openFirst = true } = Astro.props;
         <RichCopy text={item.a} class="max-w-3xl px-5 pb-5 text-base leading-relaxed text-slate-600" />
       </details>
     ))}
-  </div>
+    </div>
 )}

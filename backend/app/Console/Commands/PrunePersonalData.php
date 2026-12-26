@@ -73,6 +73,7 @@ class PrunePersonalData extends Command
                 'message' => null,
                 'notes' => null,
                 'referrer' => null,
+                'landing_page' => null,
                 'ip' => null,
                 'user_agent' => null,
                 'anonymised_at' => now(),

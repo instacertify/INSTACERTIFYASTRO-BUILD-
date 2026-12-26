@@ -1,4 +1,5 @@
 ---
+import TechHeroBackdrop from '../components/TechHeroBackdrop.astro';
 import Layout from '../layouts/Layout.astro';
 import Icon from '../components/Icon.astro';
 import Breadcrumbs from '../components/Breadcrumbs.astro';
@@ -26,7 +27,8 @@ const points = [
 ---
 
 <Layout title={`${pay.heading} | ${site.name}`} description={fillCopy(copy.pay.seoDescription, { name: site.name })} noindex autoPopup={false} ctaBar={false}>
-  <section class="page-hero border-b border-slate-200">
+  <section class="page-hero border-b border-slate-200 tech-hero" data-tech-hero>
+    <TechHeroBackdrop />
     <div class="container-page py-8 sm:py-12 lg:py-16">
       <div class="grid gap-10 lg:grid-cols-[1fr_1.15fr] lg:gap-14">
         <div>
@@ -52,7 +54,7 @@ const points = [
 
         <div class="card relative p-6 sm:p-8" data-pay data-currency={pay.currency} data-site-name={site.name}>
           {pay.enabled ? (
-            <form data-pay-form class="space-y-4">
+            <form method="post" data-pay-form class="space-y-4">
               <div>
                 <p class="text-lg font-bold text-slate-900">Payment details</p>
                 <p class="mt-1 text-sm text-slate-500">Fields marked optional can be left empty.</p>

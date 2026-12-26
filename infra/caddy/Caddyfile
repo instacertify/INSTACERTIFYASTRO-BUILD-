@@ -21,8 +21,8 @@ http://:2020 {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		X-Content-Type-Options nosniff
 		X-Frame-Options SAMEORIGIN
-		Content-Security-Policy "frame-ancestors 'self'; object-src 'none'; base-uri 'self'"
-		Referrer-Policy strict-origin-when-cross-origin
+		+Content-Security-Policy "frame-ancestors 'self'; object-src 'none'; base-uri 'self'"
+		?Referrer-Policy strict-origin-when-cross-origin
 		Permissions-Policy "camera=(), microphone=(), geolocation=()"
 		-Server
 		-X-Powered-By

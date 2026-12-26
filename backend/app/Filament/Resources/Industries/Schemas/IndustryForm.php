@@ -46,7 +46,7 @@ class IndustryForm
                         ImageUpload::icon('icon_image', 'icons/industries'),
                         TextInput::make('sort')->numeric()->default(0),
                         ImageUpload::make('image', 'industries')->label('Photo')
-                            ->helperText('Shown on the industry tiles and behind the page title. Landscape, at least 1280 px wide. PNG, JPG or WebP; converted to WebP automatically.'),
+                            ->helperText('Shown on the industry tiles. The industry page uses the shared hero background from Website → Hero & service pages. Landscape, at least 1280 px wide. PNG, JPG or WebP; converted to WebP automatically.'),
                     ]),
                 Section::make('Option 1: Certification')
                     ->description('The marks, approvals and registrations this industry needs. Shown first on the industry page.')

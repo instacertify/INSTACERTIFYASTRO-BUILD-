@@ -1,8 +1,10 @@
 ---
+import TechHeroBackdrop from './TechHeroBackdrop.astro';
 import Layout from '../layouts/Layout.astro';
 import Breadcrumbs from './Breadcrumbs.astro';
 import ServiceCard from './ServiceCard.astro';
 import CtaBand from './CtaBand.astro';
+import SampleCertificate from './SampleCertificate.astro';
 import { getPageCopy, getServices, getSite, groups, listings, regions } from '../lib/content';
 import { breadcrumbSchema, segmentLabel, trailFor } from '../lib/breadcrumbs';
 import type { Service } from '../lib/types';
@@ -41,7 +43,8 @@ const jsonLd = [
 ---
 
 <Layout title={`${listing.title} | Instacertify`} description={`${listing.description} ${items.length} services with free expert assessment.`} jsonLd={jsonLd}>
-  <section class="border-b border-slate-200 page-hero">
+  <section class="border-b border-slate-200 page-hero tech-hero" data-tech-hero>
+    <TechHeroBackdrop />
     <div class="container-page py-8 sm:py-12">
       <Breadcrumbs items={trail} />
       <h1 class="mt-5 max-w-3xl page-title">{listing.title}</h1>
@@ -59,15 +62,17 @@ const jsonLd = [
   <div class="surface-tint">
   <div class="container-page space-y-12 py-10 sm:py-14">
     {sections.map(([key, list]) => (
-      <section id={key || undefined} aria-label={labels[key] ?? listing.title} class="scroll-mt-24">
+      <section id={key || undefined} aria-label={labels[key] ?? listing.title} class="scroll-mt-24" data-pager-scroll>
         {key && <h2 class="mb-5 page-h2 section-title">{labels[key]}</h2>}
-        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-list-pager={key || 'services'} data-per-page="12" data-pager-label={`${labels[key] ?? listing.title} pages`}>
           {list.map((s) => <ServiceCard service={s} level={key ? 3 : 2} copy={copy} />)}
         </div>
       </section>
     ))}
   </div>
   </div>
+
+  <SampleCertificate path={path} title={listing.title} standalone />
 
   <CtaBand />
 </Layout>

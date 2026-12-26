@@ -1,4 +1,4 @@
-import { track } from './leads';
+import { attribution, track } from './leads';
 
 const API_URL = (import.meta.env.PUBLIC_API_URL ?? 'http://localhost:8000').replace(/\/$/, '');
 const MAX_BYTES = 5 * 1024 * 1024;
@@ -60,6 +60,8 @@ function initForm(form: HTMLFormElement) {
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
+    const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    if (submit.disabled || form.hidden) return;
     const errorBox = form.querySelector<HTMLElement>('[data-form-error]')!;
     errorBox.textContent = '';
 
@@ -69,10 +71,9 @@ function initForm(form: HTMLFormElement) {
 
     const data = new FormData(form);
     data.set('source_page', location.pathname);
-    const utm = sessionStorage.getItem('utm_source');
+    const utm = attribution('utm_source');
     if (utm) data.set('utm_source', utm);
 
-    const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
     const label = submit.innerHTML;
     submit.disabled = true;
     submit.textContent = 'Uploading…';
@@ -88,7 +89,9 @@ function initForm(form: HTMLFormElement) {
       }
       if (!res.ok) throw new Error(String(res.status));
 
-      track('application_submit', form.querySelector<HTMLInputElement>('[name="vacancy"]')?.value ?? 'general');
+      try {
+        track('application_submit', form.querySelector<HTMLInputElement>('[name="vacancy"]')?.value ?? 'general');
+      } catch { /* The application is already saved. */ }
       const success = form.parentElement!.querySelector<HTMLElement>('[data-form-success]')!;
       form.hidden = true;
       success.hidden = false;

@@ -1,6 +1,9 @@
+import { appendFileSync, mkdirSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { getImage, inferRemoteSize } from 'astro:assets';
 import { linkResolver } from './content';
 import { mediaOrigins } from './media-url';
+import { escapeAttr, safeHref } from './safeHref';
 import { sanitizeHtml } from './sanitize';
 
 export interface Responsive {
@@ -82,6 +85,20 @@ async function build(src: string, widths: number[], quality: number): Promise<Re
   } catch {
     avifSrcset = undefined;
   }
+  // The production post-build step uses these pairs to serve the smaller AVIF copies with a WebP fallback.
+  if (import.meta.env.PROD && !import.meta.env.PREVIEW_SERVER && avifSrcset) {
+    const webp = (image.srcSet.attribute || image.src).split(',').map((s) => s.trim().split(/\s+/)[0]);
+    const avif = avifSrcset.split(',').map((s) => s.trim().split(/\s+/)[0]);
+    if (webp.length === avif.length) {
+      try {
+        const dir = resolve(process.cwd(), '.astro');
+        mkdirSync(dir, { recursive: true });
+        appendFileSync(resolve(dir, 'image-avif.jsonl'), JSON.stringify(webp.map((src, i) => [src, avif[i]])) + '\n');
+      } catch (error) {
+        console.warn('Could not record AVIF image mapping:', error);
+      }
+    }
+  }
   return { src: image.src, srcset: image.srcSet.attribute || undefined, avifSrcset, width, height };
 }
 
@@ -159,7 +176,7 @@ async function resolveLinks(html: string): Promise<string> {
     const to = resolve(href);
     if (!to || to === href) return all;
     const safe = to.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-    if (!safe.startsWith('/') && !/^https:\/\//i.test(safe)) return all;
+    if (!safeHref(to) || (!safe.startsWith('/') && !/^https:\/\//i.test(safe))) return all;
     return `${open}${safe}"`;
   });
 }
@@ -178,13 +195,13 @@ export async function responsiveHtml(input: string | null | undefined, sizes: st
       const original = src.replace(/&amp;/g, '&');
       const image = await responsive(original, BODY_WIDTHS);
       if (!image) return '';
-      if (!image.srcset) return tag.replace(/\ssrc="[^"]+"/i, ` src="${currentMediaUrl(original)}"`);
+      if (!image.srcset) return tag.replace(/\ssrc="[^"]+"/i, () => ` src="${escapeAttr(currentMediaUrl(original))}"`);
       const declared = Number(tag.match(/\swidth="(\d+)"/i)?.[1]) || 0;
       const sized = declared || /\sheight="/i.test(tag);
       // Without a width, srcset alone would stretch a small original to the column width.
       const shown = declared || (image.width && image.width < 760 ? image.width : 0);
       const fit = shown && shown < 760 ? `min(${shown}px, 100vw)` : sizes;
-      let out = tag.replace(/\ssrc="[^"]+"/i, ` src="${image.src}" srcset="${image.srcset}" sizes="${fit}"`);
+      let out = tag.replace(/\ssrc="[^"]+"/i, () => ` src="${escapeAttr(image.src)}" srcset="${escapeAttr(image.srcset!)}" sizes="${escapeAttr(fit)}"`);
       if (!sized && image.width && image.height) out = out.replace(/^<img/i, `<img width="${image.width}" height="${image.height}"`);
       if (!/\sloading=/i.test(out)) out = out.replace(/^<img/i, '<img loading="lazy"');
       if (!/\sdecoding=/i.test(out)) out = out.replace(/^<img/i, '<img decoding="async"');

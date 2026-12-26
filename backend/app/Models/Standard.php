@@ -16,7 +16,7 @@ use Illuminate\Support\Carbon;
 #[Fillable([
     'legacy_id', 'source', 'standard_category_id', 'title', 'slug', 'path', 'scheme', 'regulation_status', 'mandatory_from',
     'mandatory_since', 'sector', 'industry_category_id', 'description', 'products_title', 'products', 'facts', 'faqs', 'image', 'image_alt', 'status',
-    'published_at', 'sort', 'seo', 'show_client_logos', 'compliance_locked',
+    'published_at', 'sort', 'seo', 'show_client_logos', 'compliance_locked', 'technical_details',
 ])]
 class Standard extends Model
 {
@@ -46,7 +46,7 @@ class Standard extends Model
 
     protected function casts(): array
     {
-        return ['products' => 'array', 'facts' => 'array', 'faqs' => 'array', 'mandatory_from' => 'date', 'show_client_logos' => 'boolean', 'compliance_locked' => 'boolean'];
+        return ['products' => 'array', 'facts' => 'array', 'faqs' => 'array', 'mandatory_from' => 'date', 'show_client_logos' => 'boolean', 'compliance_locked' => 'boolean', 'technical_details' => 'array'];
     }
 
     protected static function booted(): void

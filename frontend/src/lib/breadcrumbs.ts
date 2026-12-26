@@ -5,6 +5,7 @@ const SEGMENT_LABELS: Record<string, string> = {
   services: 'Services',
   testing: 'Product testing',
   'indian-registration-compliances': 'Indian registrations',
+  quality: 'Quality assurance',
   qualitiy: 'Quality assurance',
   'global-certifications': 'Global',
   industries: 'Industries',
@@ -19,6 +20,7 @@ function labels(copy?: PageCopy): Record<string, string> {
     certification: copy.kinds.certificationLabel,
     testing: copy.kinds.testingLabel,
     'indian-registration-compliances': copy.kinds.registrationLabel,
+    quality: copy.kinds.qualityLabel,
     qualitiy: copy.kinds.qualityLabel,
     'global-certifications': copy.listings.globalLabel,
     ...Object.fromEntries(Object.entries(regions(copy)).map(([k, r]) => [k, r.label])),
@@ -48,7 +50,10 @@ export function breadcrumbSchema(siteUrl: string, trail: { label: string; href?:
       '@type': 'ListItem',
       position: i + 1,
       name: item.label,
-      item: `${siteUrl}${item.href ?? '/' + currentPath}`.replace(/\/$/, ''),
+      item: (() => {
+        const path = item.href ?? '/' + currentPath;
+        return path === '/' ? 'https://instacertify.com/' : `https://instacertify.com${path.startsWith('/') ? path : '/' + path}`.replace(/\/$/, '');
+      })(),
     })),
   };
 }

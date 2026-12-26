@@ -13,6 +13,10 @@ class ListServices extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
+            \Filament\Actions\Action::make('heroDesign')->label('Shared hero & service settings')
+                ->icon('heroicon-o-sparkles')->color('gray')
+                ->url(\App\Filament\Pages\ManageHeroDesign::getUrl())
+                ->visible(fn () => \App\Filament\Pages\ManageHeroDesign::canAccess()),
             CreateAction::make(),
         ];
     }

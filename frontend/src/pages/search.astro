@@ -1,4 +1,5 @@
 ---
+import TechHeroBackdrop from '../components/TechHeroBackdrop.astro';
 import Layout from '../layouts/Layout.astro';
 import SiteSearch from '../components/SiteSearch.astro';
 import { getPageCopy } from '../lib/content';
@@ -8,7 +9,8 @@ const copy = await getPageCopy();
 ---
 
 <Layout title={copy.search.seoTitle} description={copy.search.seoDescription} noindex>
-  <section class="border-b border-slate-200 page-hero">
+  <section class="border-b border-slate-200 page-hero tech-hero" data-tech-hero>
+    <TechHeroBackdrop />
     <div class="container-page py-8 sm:py-12">
       <h1 class="page-title">{copy.search.heading}</h1>
       <p class="page-lead mt-2 max-w-2xl text-slate-600">{copy.search.intro}</p>
@@ -36,13 +38,14 @@ const copy = await getPageCopy();
 
 <script>
   import { SEARCH_GROUPS, groupEntries, highlight, loadSearchIndex, searchEntries, type SearchEntry, type SearchGroup } from '../lib/siteSearch';
+  import { refreshListPager } from '../lib/listPager';
 
   const PREVIEW = 5;
-  const LIMIT = 100;
   const input = document.querySelector<HTMLInputElement>('#search-page')!;
   const page = document.querySelector<HTMLElement>('[data-search-page]')!;
   const $ = <T extends HTMLElement>(name: string) => page.querySelector<T>(`[data-search-${name}]`)!;
   const [hint, loading, results, heading, tabs, list, empty] = ['hint', 'loading', 'results', 'heading', 'tabs', 'list', 'empty'].map((n) => $(n));
+  const loadingText = loading.textContent;
 
   const params = new URLSearchParams(location.search);
   input.value = params.get('q') ?? '';
@@ -76,11 +79,12 @@ const copy = await getPageCopy();
     return button;
   }
 
-  async function render() {
+  async function render(initial = false) {
     const query = input.value.trim();
     const current = ++run;
     const url = new URL(location.href);
-    url.search = query ? new URLSearchParams({ q: query, ...(filter && { type: filter }) }).toString() : '';
+    const initialPage = initial ? params.get('page-search') : null;
+    url.search = query ? new URLSearchParams({ q: query, ...(filter && { type: filter }), ...(initialPage && { 'page-search': initialPage }) }).toString() : '';
     history.replaceState(null, '', url);
 
     if (!query) {
@@ -89,11 +93,14 @@ const copy = await getPageCopy();
       return;
     }
     hint.hidden = true;
+    loading.textContent = loadingText;
     loading.hidden = false;
     let index;
     try {
       index = await loadSearchIndex();
     } catch {
+      if (current !== run) return;
+      results.hidden = empty.hidden = true;
       loading.textContent = page.dataset.unavailable ?? '';
       return;
     }
@@ -113,10 +120,12 @@ const copy = await getPageCopy();
 
     if (filter) {
       const entries = groups.find(([g]) => g === filter)![1];
-      list.replaceChildren(
-        el('ul', 'mt-2 divide-y divide-slate-100', ...entries.slice(0, LIMIT).map((e) => item(e, query))),
-        ...(entries.length > LIMIT ? [el('p', 'mt-4 text-sm text-slate-600', `Showing the best ${LIMIT} of ${entries.length}. Add a word to narrow the list.`)] : []),
-      );
+      const resultsList = el('ul', 'mt-2 divide-y divide-slate-100', ...entries.map((e) => item(e, query)));
+      resultsList.dataset.listPager = 'search';
+      resultsList.dataset.perPage = '20';
+      resultsList.dataset.pagerLabel = 'Search results pages';
+      list.replaceChildren(resultsList);
+      refreshListPager(resultsList, !initial);
       return;
     }
 
@@ -141,6 +150,7 @@ const copy = await getPageCopy();
 
   input.closest('form')!.addEventListener('submit', (event) => {
     event.preventDefault();
+    clearTimeout(timer);
     filter = '';
     render();
   });
@@ -149,5 +159,5 @@ const copy = await getPageCopy();
     filter = '';
     timer = setTimeout(render, 120);
   });
-  render();
+  render(true);
 </script>

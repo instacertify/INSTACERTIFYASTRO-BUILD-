@@ -30,7 +30,7 @@ const labels = {
 };
 ---
 
-<form class="eq-form two" data-equipment-form id={id} novalidate>
+<form method="post" class="eq-form two" data-equipment-form id={id} novalidate>
   <input type="text" name="website" tabindex="-1" autocomplete="off" hidden />
   <input type="hidden" name="category_slug" value={categorySlug ?? ''} data-eq-category />
   <input type="hidden" name="instrument_slug" value={instrumentSlug ?? ''} data-eq-instrument />

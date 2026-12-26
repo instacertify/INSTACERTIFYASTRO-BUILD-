@@ -1,4 +1,6 @@
 ---
+import TechHeroBackdrop from './TechHeroBackdrop.astro';
+import SampleCertificate from './SampleCertificate.astro';
 import Layout from '../layouts/Layout.astro';
 import ClientLogoBand from './ClientLogoBand.astro';
 import Breadcrumbs from './Breadcrumbs.astro';
@@ -15,6 +17,7 @@ import { fixHeadings } from '../lib/outline';
 import { currentMediaUrl, responsive, responsiveHtml } from '../lib/images';
 import { CONSULTING_NOTE, ISI_OTHER_CHARGES, SCHEME, STATUS, isLabel, range, relatedStandards, rowStatusLine, rupees, statusLine } from '../lib/standards';
 import { tidyMetaDescription } from '../lib/seoMeta';
+import { safeHref } from '../lib/safeHref';
 import { sameTitle } from '../lib/repeatTitle';
 import type { StandardProduct } from '../lib/types';
 
@@ -112,6 +115,24 @@ const others = [
   ...peers.filter((s) => !standard.sector || s.sector !== standard.sector),
 ].slice(0, 8);
 
+const technical = standard.technicalDetails ?? {};
+const technicalRows = ([
+  ['IS number', technical.isNumber],
+  ['HSN code', technical.hsn],
+  ['QCO status', technical.qcoStatus],
+  ['QCO date', technical.qcoDate ? formatDate(technical.qcoDate) : null],
+  ['BIS marking fee', technical.markingFee],
+  ['Testing price range', technical.testingPrice],
+  ['Recognised labs', technical.recognisedLabs],
+  ['Last checked', technical.lastChecked ? formatDate(technical.lastChecked) : null],
+] as [string, string | number | null | undefined][])
+  .filter(([, value]) => value !== null && value !== undefined && String(value).trim() !== '')
+  .map(([label, value]) => ({ label, value: String(value).trim(), href: undefined as string | undefined }));
+if (technical.officialOrder && /^https?:\/\//i.test(technical.officialOrder)) {
+  const href = safeHref(technical.officialOrder);
+  if (href) technicalRows.push({ label: 'Official order', value: 'Read the official order', href });
+}
+
 const jumps = [
   products.length > 0 && ['#products-h', standard.productsTitle ? words.jumpProducts : words.productsCovered],
   priced.length > 0 && ['#fees-h', words.jumpFee],
@@ -141,7 +162,8 @@ if (standard.faqs?.length) {
 ---
 
 <Layout title={seo.title ?? `${standard.title} – Products & certification | Instacertify`} description={seo.description ?? standard.summary ?? ''} image={seo.image ?? heroImage ?? undefined} canonical={seo.canonical} seo={seo} modified={standard.updatedAt} jsonLd={jsonLd}>
-  <section class="border-b border-slate-200 page-hero">
+  <section class="border-b border-slate-200 page-hero tech-hero" data-tech-hero>
+    <TechHeroBackdrop />
     <div class="container-page py-8 sm:py-12">
       <Breadcrumbs items={trail} />
       <div class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-center lg:gap-12 xl:grid-cols-[minmax(0,1fr)_26rem]">
@@ -210,10 +232,26 @@ if (standard.faqs?.length) {
     <div class="min-w-0 space-y-12 [&_h2]:scroll-mt-36">
       {description && <div class="prose-body max-w-3xl text-slate-700" set:html={description} />}
 
+      {technicalRows.length > 0 && (
+        <section aria-labelledby="standard-details-h">
+          <h2 id="standard-details-h" class="page-h2 section-title">Standard details</h2>
+          <dl class="mt-5 grid grid-cols-1 gap-x-8 border-t border-slate-200 sm:grid-cols-2 lg:grid-cols-3">
+            {technicalRows.map((row) => (
+              <div class="min-w-0 border-b border-slate-200 py-3.5">
+                <dt class="text-sm text-slate-500">{row.label}</dt>
+                <dd class="mt-0.5 font-semibold break-words text-slate-950">
+                  {row.href ? <a href={row.href} target="_blank" rel="noopener noreferrer" class="text-brand-700 hover:underline">{row.value}</a> : row.value}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
+
       {products.length > 0 && (
         <section aria-labelledby="products-h">
           <h2 id="products-h" class="page-h2 section-title">{standard.productsTitle ?? words.productsCovered}</h2>
-          <div class="mt-5 rounded-2xl border border-slate-200 sm:overflow-x-auto">
+          <div class="mt-5 rounded-2xl border border-slate-200 sm:overflow-x-auto" data-products-table>
             <table class="w-full text-left text-sm max-sm:block sm:min-w-[30rem]">
               <thead class="bg-slate-50 text-slate-900 max-sm:hidden">
                 <tr>
@@ -223,7 +261,7 @@ if (standard.faqs?.length) {
                   {tested.length > 0 && <th scope="col" class="px-4 py-3 font-semibold">{words.testingCost}</th>}
                 </tr>
               </thead>
-              <tbody class="divide-y divide-slate-100 max-sm:block">
+              <tbody class="divide-y divide-slate-100 max-sm:block" data-list-pager="products" data-per-page="20" data-pager-after="[data-products-table]" data-pager-label="Products pages">
                 {products.map((p, pi) => (
                   <tr class="align-top max-sm:block max-sm:px-4 max-sm:py-3.5">
                     <td class="px-4 py-3 font-medium whitespace-nowrap text-slate-900 max-sm:block max-sm:p-0">
@@ -288,7 +326,7 @@ if (standard.faqs?.length) {
               {priced[0].unit_fee && <p class="mt-3 text-sm text-slate-600"><span class="font-semibold text-slate-900">{words.unitRate}</span> {priced[0].unit_fee}</p>}
             </>
           ) : (
-            <div class="mt-5 rounded-2xl border border-slate-200 sm:overflow-x-auto">
+            <div class="mt-5 rounded-2xl border border-slate-200 sm:overflow-x-auto" data-fees-table>
               <table class="w-full text-left text-sm max-sm:block sm:min-w-[40rem]">
                 <thead class="bg-slate-50 text-slate-900 max-sm:hidden">
                   <tr>
@@ -297,7 +335,7 @@ if (standard.faqs?.length) {
                     {priced.some((p) => p.unit_fee) && <th scope="col" class="px-4 py-3 font-semibold">{words.unitRate.replace(/:$/, '')}</th>}
                   </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100 max-sm:block">
+                <tbody class="divide-y divide-slate-100 max-sm:block" data-list-pager="fees" data-per-page="20" data-pager-after="[data-fees-table]" data-pager-label="Fees pages">
                   {priced.map((p) => (
                     <tr class="align-top max-sm:grid max-sm:grid-cols-2 max-sm:gap-x-4 max-sm:gap-y-2 max-sm:px-4 max-sm:py-3.5">
                       <td class="px-4 py-3 font-medium whitespace-nowrap text-slate-900 max-sm:col-span-2 max-sm:p-0">{isLabel(p.is_number)}</td>
@@ -349,6 +387,8 @@ if (standard.faqs?.length) {
           {words.priceNote} <a href="/contact" class="font-semibold text-brand-700">{words.askUs}</a> {words.priceNoteTail}
         </p>
       )}
+
+      <SampleCertificate path={standard.path} title={standard.title} />
 
       {!!standard.faqs?.length && (
         <section aria-labelledby="faq-h">

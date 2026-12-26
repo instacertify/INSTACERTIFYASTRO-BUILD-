@@ -98,7 +98,7 @@ class ManageHomePage extends Page
                             Toggle::make('clientLogosEnabled')->label('Client logos'),
                             Toggle::make('copy.expertiseVisible')->label('Expertise'),
                             Toggle::make('copy.tickerVisible')->label('News ticker'),
-                            Toggle::make('copy.tickerTipsVisible')->label('Tips in the ticker'),
+                            Toggle::make('copy.tickerTipsVisible')->label('Updates in the ticker'),
                             Toggle::make('whatWeDo.visible')->label('What we do'),
                             Toggle::make('industries.visible')->label('Industries'),
                             Toggle::make('whyUs.visible')->label('Why choose us'),
@@ -116,6 +116,7 @@ class ManageHomePage extends Page
                         ]),
                 ]),
                 Tab::make('Hero')->icon(Heroicon::OutlinedSparkles)->statePath('hero')->schema([
+                    \Filament\Schemas\Components\Text::make(new \Illuminate\Support\HtmlString('The background behind the homepage headline is shared with the rest of the website. Change it under <a href="'.e(ManageHeroDesign::getUrl()).'" class="font-medium text-primary-600 underline">Website → Hero &amp; service pages</a>. The photos and slides beside the headline are edited below.')),
                     Section::make('Headline')->columns(2)->collapsed()->schema([
                         TextInput::make('badge')->label('Earlier small line (kept for older layouts)')->maxLength(60)->columnSpanFull()
                             ->helperText('The current front page headline is edited under Current page text.'),
@@ -234,16 +235,25 @@ class ManageHomePage extends Page
                             IconAlign::make(default: 'center'),
                             self::tiles('items', 'Tiles', withLink: true)->maxItems(4)->columnSpanFull(),
                         ]),
-                    Section::make('Popular certifications')->statePath('popular')->compact()->columns(2)->schema([
+                    Section::make('Popular certifications')->statePath('popular')->compact()->columns(2)
+                        ->description('The homepage section "The approvals our clients ask for most". Recommended icon size: 256 × 256 px (square), transparent PNG, WebP or SVG, up to 1 MB.')
+                        ->schema([
                         ...self::sectionHeading(link: true),
                         IconAlign::make(),
+                        Section::make('Icons for featured service cards')->statePath('featuredIcons')->compact()->columns(2)->columnSpanFull()
+                            ->description('Change the icon of any featured service card shown on the homepage. Recommended size: 256 × 256 px (square). Use a transparent PNG, WebP or SVG, up to 1 MB.')
+                            ->visible(fn (\Filament\Schemas\Components\Utilities\Get $get) => empty($get('data.popular.items', isAbsolute: true)))
+                            ->schema(fn () => self::featuredIconFields()),
                         Repeater::make('items')->label('Tiles')->columnSpanFull()
-                            ->helperText('Leave empty to show the services marked "Featured" (up to 8), each with an icon matching its type.')
+                            ->helperText('Leave empty to show the services marked "Featured" (up to 8). Add tiles to choose different services or change their order; open a tile to change its icon.')
                             ->schema([
                                 Select::make('path')->label('Service')->required()->searchable()
                                     ->options(fn () => Service::query()->where('is_published', true)->orderBy('title')->pluck('title', 'path')->all()),
                                 IconPicker::make(),
-                                ImageUpload::icon('iconImage', 'icons/home')->columnSpanFull(),
+                                ImageUpload::icon('iconImage', 'icons/home')
+                                    ->label('Custom icon image')
+                                    ->helperText(self::POPULAR_ICON_HELP)
+                                    ->columnSpanFull(),
                             ])
                             ->columns(2)->maxItems(12)->reorderableWithDragAndDrop()->collapsed()->addActionLabel('Add tile')->defaultItems(0)
                             ->itemLabel(fn (array $state) => filled($state['path'] ?? null) ? Service::query()->where('path', $state['path'])->value('title') : null),
@@ -264,7 +274,7 @@ class ManageHomePage extends Page
                             ...self::sectionHeading(),
                             Textarea::make('intro')->label('Line under the heading')->rows(2)->maxLength(200)->columnSpanFull(),
                             IconAlign::make(default: 'center')->helperText('Applies to every step on the home page. On phones the steps always run down the left side.'),
-                            self::tiles('items', 'Steps')->helperText('Four steps fit one row. Keep titles to a word or two and texts to a similar length so the columns line up.')->maxItems(6)->columnSpanFull(),
+                            self::tiles('items', 'Steps')->helperText('Four steps fit one row. Keep titles to a word or two and texts to a similar length so the columns line up. Service pages that use these steps let visitors scroll when there are more than four.')->maxItems(6)->columnSpanFull(),
                         ]),
                     Section::make('Steps for testing services')->statePath('testingProcess')->compact()
                         ->description('Shown on product testing pages instead of the steps above. Not shown on the home page.')
@@ -406,16 +416,16 @@ class ManageHomePage extends Page
                     ]),
                     Section::make('News ticker')->compact()->columns(2)->schema([
                         Toggle::make('tickerVisible')->label('Show this section')->columnSpanFull(),
-                        Toggle::make('tickerTipsVisible')->label('Show tips')->columnSpanFull()
-                            ->helperText('Turn this off to remove tips from the ticker. Regulatory news can stay.'),
+                        Toggle::make('tickerTipsVisible')->label('Show updates')->columnSpanFull()
+                            ->helperText('Turn this off to remove updates from the ticker. Regulatory news can stay.'),
                         TextInput::make('tickerLive')->label('Live label')->maxLength(20),
                         TextInput::make('tickerLabel')->label('Ticker heading')->maxLength(40),
                         TextInput::make('tickerNewsKind')->label('News label')->maxLength(20),
-                        TextInput::make('tickerTipKind')->label('Tip label')->maxLength(20),
-                        Repeater::make('tickerTips')->label('Tips')->columnSpanFull()
-                            ->helperText('Leave empty to keep showing the latest blog guides. Add a tip to choose the wording and link. Delete a tip to remove it.')
+                        TextInput::make('tickerTipKind')->label('Update label')->maxLength(20),
+                        Repeater::make('tickerTips')->label('Updates')->columnSpanFull()
+                            ->helperText('Leave empty to keep showing the latest blog guides. Add an update to choose the wording and link. Delete an update to remove it.')
                             ->schema([
-                                TextInput::make('title')->label('Tip')->required()->maxLength(140),
+                                TextInput::make('title')->label('Update')->required()->maxLength(140),
                                 TextInput::make('href')->label('Link')->required()->placeholder('/resources/blogs/example'),
                                 TextInput::make('publishedAt')->label('Date')->placeholder('2026-12-07')->maxLength(20),
                             ])->columns(3)->reorderableWithDragAndDrop()->maxItems(8)
@@ -499,9 +509,9 @@ class ManageHomePage extends Page
         $previous = Setting::get('home') ?? [];
         $copy = is_array($value['copy'] ?? null) ? $value['copy'] : [];
         $previousCopy = is_array($previous['copy'] ?? null) ? $previous['copy'] : null;
-        $previousHasCopyText = is_array($previousCopy) && ! HomePage::copyMatchesDefaults($previousCopy);
+        $previousHasCopyText = is_array($previousCopy) && ! HomePage::copyMatchesDefaults($previousCopy, empty($previous['tickerUpdates']));
         // Saving other home page fields must not lock in the default Current page text.
-        if (! $previousHasCopyText && HomePage::copyMatchesDefaults($copy)) {
+        if (! $previousHasCopyText && HomePage::copyMatchesDefaults($copy, false)) {
             $flags = [];
             foreach (HomePage::copyVisibilityKeys() as $key) {
                 $default = HomePage::defaults()['copy'][$key] ?? true;
@@ -515,10 +525,40 @@ class ManageHomePage extends Page
                 unset($value['copy']);
             }
         }
+        $value['tickerUpdates'] = true;
         $setting->value = $value;
         $setting->save();
 
         Notification::make()->success()->title('Home page saved')->body('The website shows the changes after its next build.')->send();
+    }
+
+    private const POPULAR_ICON_HELP = 'Recommended size: 256 × 256 px (square). Use a transparent PNG, WebP or SVG, up to 1 MB. Displayed at 32 × 32 px on the homepage without cropping. Empty space around the icon is trimmed automatically. Remove the image to restore the default icon.';
+
+    /** @return list<\Filament\Forms\Components\FileUpload> */
+    private static function featuredIconFields(): array
+    {
+        $featured = Service::published()->where('is_featured', true)->orderBy('sort')->limit(8)->get(['id', 'path', 'title']);
+        $saved = HomePage::settings()['popular']['featuredIcons'] ?? [];
+        $savedPaths = [];
+        foreach (is_array($saved) ? $saved : [] as $key => $entry) {
+            if (is_array($entry) && filled($entry['iconImage'] ?? null)) {
+                $path = HomePage::popularIconPath((string) $key);
+                if ($path !== null) {
+                    $savedPaths[] = $path;
+                }
+            }
+        }
+        if ($savedPaths !== []) {
+            $featured = $featured->concat(
+                Service::query()->whereIn('path', $savedPaths)->whereNotIn('id', $featured->pluck('id'))->orderBy('sort')->get(['id', 'path', 'title'])
+            );
+        }
+
+        return $featured->map(fn (Service $service) => ImageUpload::icon(HomePage::popularIconKey($service->path).'.iconImage', 'icons/home')
+            ->label($service->title)
+            ->helperText(self::POPULAR_ICON_HELP)
+            ->dehydratedWhenHidden()
+        )->values()->all();
     }
 
     /** @return list<mixed> */

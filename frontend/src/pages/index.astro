@@ -1,4 +1,5 @@
 ---
+import TechHeroBackdrop from '../components/TechHeroBackdrop.astro';
 import { Image, getImage, inferRemoteSize } from 'astro:assets';
 import Layout from '../layouts/Layout.astro';
 import Icon from '../components/Icon.astro';
@@ -78,7 +79,7 @@ async function heroSlide(src: string | null | undefined, alt: string, animated =
   if (kind === 'image') {
     try {
       const { width, height } = await inferRemoteSize(resolved);
-      const widths = [640, 960, 1280, 1920, 2400].filter((w) => w < width).concat(Math.min(width, 2400));
+      const widths = [640, 768, 960, 1280, 1920, 2400].filter((w) => w < width).concat(Math.min(width, 2400));
       image = await getImage({ src: resolved, width: Math.min(width, 2400), height: Math.round((Math.min(width, 2400) / width) * height), widths, format: 'webp', quality: 70 });
     } catch (error) {
       console.warn(`Hero image skipped (${resolved}): ${error}`);
@@ -173,10 +174,15 @@ const marks = (marksSection.items?.length ? marksSection.items : [
 
 // Admin-picked services keep their order; with none picked, the services marked "featured" are shown.
 type PopularCard = { service: Service; icon: string; iconImage?: string | null };
+const featuredIconImages = new Map((popular.featuredIcons ?? []).map((item) => [item.path, item.iconImage]));
 const popularCards: PopularCard[] = (
   popular.items?.length
-    ? popular.items.map((item) => ({ service: services.find((s) => s.path === item.path), icon: item.icon, iconImage: item.iconImage }))
-    : services.filter((s) => s.featured).slice(0, 8).map((service) => ({ service, icon: null, iconImage: null }))
+    ? popular.items.map((item) => ({
+        service: services.find((s) => s.path === item.path),
+        icon: item.icon,
+        iconImage: item.iconImage || (!item.icon ? featuredIconImages.get(item.path) : null),
+      }))
+    : services.filter((s) => s.featured).slice(0, 8).map((service) => ({ service, icon: null, iconImage: featuredIconImages.get(service.path) ?? null }))
 )
   .filter((c): c is { service: Service; icon: string | null | undefined; iconImage: string | null | undefined } => Boolean(c.service))
   .map((c) => ({ service: c.service, icon: c.icon || serviceIcon(c.service), iconImage: c.iconImage }));
@@ -235,14 +241,26 @@ const stripIcons = ['filing', 'testing', 'audit', 'equipment', 'quality'] as con
 const serviceStrip = (copyWords.strip?.length ? copyWords.strip : [
   { label: 'Regulatory Filing', href: '/certification' },
   { label: 'Testing', href: '/services/testing' },
-  { label: 'Audit and Inspection', href: '/services/qualitiy/i-assurance' },
+  { label: 'Audit and Inspection', href: '/services/quality/i-assurance' },
   { label: 'Equipment', href: '/equipment' },
-  { label: 'Quality Management Solutions', href: '/services/qualitiy' },
+  { label: 'Quality Management Solutions', href: '/services/quality' },
 ]).map((item, i) => ({
   label: item.label,
   href: item.href === '/equipment' && !equipmentOn ? '/services' : item.href,
   icon: stripIcons[i] ?? 'quality',
 }));
+// Give the longest service name the central position on wider screens.
+if (serviceStrip.length > 2 && serviceStrip.length % 2 === 1) {
+  const middle = Math.floor(serviceStrip.length / 2);
+  let longest = middle;
+  serviceStrip.forEach((item, i) => {
+    if ((item.label ?? '').length > (serviceStrip[longest].label ?? '').length) longest = i;
+  });
+  if (longest !== middle) {
+    const [item] = serviceStrip.splice(longest, 1);
+    serviceStrip.splice(middle, 0, item);
+  }
+}
 const viewDetails = word(copyWords.viewDetails, 'View details');
 const countries = stats.items?.find((s) => /countr/i.test(s.label))?.value || '40+';
 const fieldwork = home.fieldwork;
@@ -256,14 +274,22 @@ const [audits, events, latestPosts, tickerNews, tickerTips] = await Promise.all(
   currentLatestPosts('news', 6),
   currentLatestPosts('blog', 4),
 ]);
+// Older CMS responses still return the former default ticker labels.
+const legacyTicker = home.tickerUpdates !== true;
+const tickerLabel = legacyTicker && copyWords.tickerLabel?.trim() === 'Regulatory and tips'
+  ? 'Regulatory updates'
+  : word(copyWords.tickerLabel, 'Regulatory updates');
+const tickerTipKind = legacyTicker && copyWords.tickerTipKind?.trim() === 'Tip'
+  ? 'Update'
+  : word(copyWords.tickerTipKind, 'Update');
 const customTips = (copyWords.tickerTips ?? [])
   .map((tip) => ({ title: tip.title?.trim() ?? '', url: safeHref(tip.href) || '', publishedAt: tip.publishedAt?.trim() || null }))
   .filter((tip) => tip.title && tip.url);
 const tipItems = copyWords.tickerTipsVisible === false
   ? []
   : customTips.length
-    ? customTips.map((tip) => ({ ...tip, kind: word(copyWords.tickerTipKind, 'Tip') }))
-    : tickerTips.map((post) => ({ title: post.title, url: post.url, publishedAt: post.publishedAt, kind: word(copyWords.tickerTipKind, 'Tip') }));
+    ? customTips.map((tip) => ({ ...tip, kind: tickerTipKind }))
+    : tickerTips.map((post) => ({ title: post.title, url: post.url, publishedAt: post.publishedAt, kind: tickerTipKind }));
 const newsItems = tickerNews.map((post) => ({ title: post.title, url: post.url, publishedAt: post.publishedAt, kind: word(copyWords.tickerNewsKind, 'Regulatory') }));
 const tickerItems = Array.from({ length: Math.max(newsItems.length, tipItems.length) }, (_, i) => [newsItems[i] ?? null, tipItems[i] ?? null])
   .flat()
@@ -322,17 +348,18 @@ const eventName = (title: string) => {
 ---
 
 <Layout title={home.seo.title} description={home.seo.description} seo={home.seo} jsonLd={faq.visible !== false && faqSchema ? [faqSchema] : []} bodyClass="home-ref" preloadImage={!showHeroImage ? null : heroImage ? { src: heroImage.src, srcset: heroImage.srcSet.attribute, sizes: '(min-width: 768px) 56vw, 100vw' } : bundledHero ? { src: bundledHero.src, srcset: bundledHero.srcSet.attribute, sizes: '(min-width: 768px) 58vw, 100vw' } : heroSlides[0]?.kind === 'image' && heroMediaSrc ? { src: heroMediaSrc } : null}>
-  <section class:list={['ref-hero', !showHeroImage && 'ref-hero-copy-only']} aria-labelledby="home-hero-h">
+  <section class:list={['ref-hero', 'tech-hero', !showHeroImage && 'ref-hero-copy-only']} aria-labelledby="home-hero-h" data-tech-hero>
+    <TechHeroBackdrop />
     <div class="ref-hero-copy">
       <p class="ref-kicker">{heroKicker}</p>
       <h1 id="home-hero-h">
         <span class:list={[copySaved && 'ref-h1-line']}>{heroTitle}</span>
-        {heroTitleLine2 && <span>{heroTitleLine2}</span>}
+        {heroTitleLine2 && <>{' '}<span>{heroTitleLine2}</span></>}
       </h1>
       <RichCopy text={heroIntro} class="ref-lead" />
       <div class="ref-actions">
         <a href={heroPrimaryLink} class="ref-btn ref-btn-primary" {...(heroPrimaryLink === '/contact' ? { 'data-track': 'quote', 'data-open-lead': '' } : {})}>{heroPrimaryLabel} <Icon name="arrow-right" class="size-4" /></a>
-        {showHeroSecondary && <a href={heroSecondaryLink} class="ref-btn ref-btn-secondary" data-track="quote" data-open-lead>{heroSecondaryLabel}</a>}
+        {showHeroSecondary && <a href={heroSecondaryLink} class="ref-btn ref-btn-secondary" {...(heroSecondaryLink === '/contact' ? { 'data-track': 'quote', 'data-open-lead': '' } : {})}>{heroSecondaryLabel}</a>}
       </div>
       {showStats && (
         <ul class="ref-stats">
@@ -413,9 +440,9 @@ const eventName = (title: string) => {
   {copyWords.stripVisible !== false && (
   <nav class="ref-strip" aria-label="Service categories">
     <div class="container-page">
-      <div class="ref-strip-inner">
-        {serviceStrip.map((item) => (
-          <a href={item.href}>
+      <div class="ref-strip-inner" style={`--strip-count: ${Math.max(serviceStrip.length, 1)}`}>
+        {serviceStrip.map((item, i) => (
+          <a href={item.href} class:list={{ 'ref-strip-center': serviceStrip.length > 2 && serviceStrip.length % 2 === 1 && i === Math.floor(serviceStrip.length / 2) }}>
             {item.icon === 'filing' && <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M7 4.5h7.2L18 8.3V19.5H7V4.5Z"/><path d="M14.2 4.5V8.3H18"/><path d="M9.4 12h5.4M9.4 15.2h5.4"/></svg>}
             {item.icon === 'testing' && <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M9 3h6M10 3v6.2L5.8 18a2.4 2.4 0 0 0 2.1 3.5h8.2A2.4 2.4 0 0 0 18.2 18L14 9.2V3"/><path d="M8.2 14.5h7.6"/></svg>}
             {item.icon === 'audit' && <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4.5 19.5V9.2L12 4.5l7.5 4.7v10.3"/><path d="M9 19.5v-6h6v6"/><path d="m9.2 11.2 1.8 1.8 3.8-3.8"/></svg>}
@@ -439,7 +466,7 @@ const eventName = (title: string) => {
   <section class="ref-expertise" aria-labelledby="expertise-h">
     <div class="ref-expertise-photo">
       <DiagonalMedia variant="expertise" overlay="teal">
-        <Image src={expertiseElectronics} alt="Engineer working on an electronics manufacturing line" widths={[640, 960, 1280, 1600]} sizes="(min-width: 768px) 54vw, 100vw" loading="lazy" />
+        <Image src={expertiseElectronics} alt="Engineer working on an electronics manufacturing line" widths={[640, 768, 960, 1280, 1600]} sizes="(min-width: 768px) 54vw, 100vw" format="webp" quality={70} loading="lazy" />
       </DiagonalMedia>
     </div>
     <div class="ref-expertise-copy">
@@ -452,10 +479,10 @@ const eventName = (title: string) => {
   )}
 
   {copyWords.tickerVisible !== false && tickerItems.length > 0 && (
-    <section class="ref-ticker" aria-label="New regulatory news and tips" style={`--ticker-duration: ${Math.max(28, tickerItems.length * 4.5)}s`}>
+    <section class="ref-ticker" aria-label="New regulatory updates" style={`--ticker-duration: ${Math.max(28, tickerItems.length * 4.5)}s`}>
       <p class="ref-ticker-label">
         <span class="ref-ticker-live">{word(copyWords.tickerLive, 'New')}</span>
-        <span>{word(copyWords.tickerLabel, 'Regulatory and tips')}</span>
+        <span>{tickerLabel}</span>
       </p>
       <div class="ref-ticker-viewport">
         {[0, 1].map((copy) => (
@@ -502,8 +529,16 @@ const eventName = (title: string) => {
   {shown(home.industries) && industries.length > 0 && industryLead && (
     <section class="ref-section ivory" aria-labelledby="industries-h">
       <div class="container-page">
-        <p class="ref-kicker">{word(home.industries.eyebrow, word(copyWords.industriesKicker, 'Industries we serve'))}</p>
-        <h2 id="industries-h">{home.industries.heading || 'Approvals by industry'}</h2>
+        <div class="ref-industries-head">
+          <div>
+            <p class="ref-kicker">{word(home.industries.eyebrow, word(copyWords.industriesKicker, 'Industries we serve'))}</p>
+            <h2 id="industries-h">{home.industries.heading || 'Approvals by industry'}</h2>
+          </div>
+          <a class="ref-industries-all" href={safeHref(home.industries.linkUrl) || '/industries'}>
+            {home.industries.linkLabel || 'All industries'}
+            <Icon name="arrow-right" class="size-4" />
+          </a>
+        </div>
         <div class="ref-industries" data-industry-showcase>
           <a href={industryLead.url} class="ref-industry-lead" data-industry-lead>
             <DiagonalMedia variant="industry" overlay="teal">
@@ -519,21 +554,26 @@ const eventName = (title: string) => {
                 </span>
               ))}
             </DiagonalMedia>
-            <strong data-industry-name>{industryLead.name}</strong>
+            <span class="ref-industry-caption">
+              <strong data-industry-name>{industryLead.name}</strong>
+              <Icon name="arrow-right" class="size-5" />
+            </span>
           </a>
           <ul class="ref-industry-list">
-            {industries.slice(1).map((ind) => (
+            {industries.map((ind, i) => (
               <li>
-                <a href={ind.url} data-industry-item={ind.slug}>
-                  <strong>{ind.name}</strong>
+                <a href={ind.url} data-industry-item={ind.slug} class:list={{ 'is-active': i === 0 }}>
+                  <span class="ref-industry-icon" aria-hidden="true">
+                    <MaterialIcon name={ind.icon} src={ind.iconImage} fallback="factory" class="size-6" />
+                  </span>
+                  <span class="ref-industry-copy">
+                    <strong>{ind.name}</strong>
+                    {ind.summary?.trim() && <span class="ref-industry-summary">{ind.summary}</span>}
+                  </span>
+                  <Icon name="arrow-right" class="ref-industry-arrow" />
                 </a>
               </li>
             ))}
-            <li>
-              <a href={safeHref(home.industries.linkUrl) || '/industries'}>
-                <strong>{home.industries.linkLabel || 'All industries'}</strong>
-              </a>
-            </li>
           </ul>
         </div>
       </div>
@@ -588,11 +628,22 @@ const eventName = (title: string) => {
         <h2 id="reach-h">{fill(word(copyWords.reachHeading, 'Market access across {countries} countries.'), { countries })}</h2>
         <p class="mt-4">{word(copyWords.reachText, 'We coordinate testing, inspection, documentation and filings for India and international markets through partner laboratories and certification bodies.')}</p>
         {globeMarkets.length > 0 && (
-          <ul class="ref-markets">
-            {globeMarkets.map((m) => (
-              <li><a href={`/${m.path}`}>{m.mark} · {m.country}</a></li>
-            ))}
-          </ul>
+          <div class="ref-markets-wrap">
+            <div class="ref-markets-head" aria-hidden="true">
+              <span class="ref-market-mark">Certification</span>
+              <span class="ref-market-country">Country / region</span>
+            </div>
+            <ul class="ref-markets">
+              {globeMarkets.map((m) => (
+                <li>
+                  <a href={`/${m.path}`}>
+                    <span class="ref-market-mark"><span class="sr-only">Certification: </span>{m.mark}</span>{' '}
+                    <span class="ref-market-country"><span class="sr-only">Country / region: </span>{m.country}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
         <a href={safeHref(copyWords.reachLinkUrl) || '/certification'} class="ref-text-link">{word(copyWords.reachLink, 'View global certifications')} <Icon name="arrow-right" class="size-4" /></a>
       </div>
@@ -608,14 +659,14 @@ const eventName = (title: string) => {
           <h2 id="fieldwork-h" class="page-h2 section-title">{fieldwork.heading}</h2>
           {fieldwork.intro && <p class="page-lead mt-3 text-slate-600">{fieldwork.intro}</p>}
         </div>
-        <div class="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-12 [&>*+*]:border-slate-300/80 max-lg:[&>*+*]:border-t max-lg:[&>*+*]:pt-8 lg:[&>*+*]:border-l lg:[&>*+*]:pl-12">
+        <div class="mt-8 grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-12 [&>*+*]:border-slate-300/80 max-lg:[&>*+*]:border-t max-lg:[&>*+*]:pt-8 lg:[&>*+*]:border-l lg:[&>*+*]:pl-12">
           {leadAudit && (
-            <div>
-              <div class="flex items-center justify-between gap-4 border-b border-slate-200 pb-3">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-slate-200 pb-3">
                 <h3 class="home-card-title flex min-w-0 items-center gap-2 font-bold text-slate-950"><MaterialIcon name="factory" class="size-5 shrink-0 text-brand-700" />{word(copyWords.auditsHeading, 'Recent audits & inspections')}</h3>
                 <a href="/resources/audits" class="tap inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-brand-700 hover:text-brand-800">{word(copyWords.auditsLink, 'All audits')} <Icon name="arrow-right" class="size-4" /></a>
               </div>
-              <a href={leadAudit.url} class="group mt-6 grid gap-5 sm:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] sm:items-center">
+              <a href={leadAudit.url} class="group mt-6 grid grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] sm:items-center">
                 {leadAuditImage && (
                   <img src={leadAuditImage.src} srcset={leadAuditImage.srcset} sizes="(min-width: 1024px) 440px, (min-width: 640px) 50vw, 100vw" alt={leadAudit.imageAlt || ''} width={leadAudit.imageWidth ?? 880} height={leadAudit.imageHeight ?? 400} loading="lazy" decoding="async" class="aspect-[2.2/1] w-full rounded-xl bg-white object-cover" />
                 )}
@@ -642,8 +693,8 @@ const eventName = (title: string) => {
             </div>
           )}
           {homeEvents.length > 0 && (
-            <div>
-              <div class="flex items-center justify-between gap-4 border-b border-slate-200 pb-3">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-slate-200 pb-3">
                 <h3 class="home-card-title flex min-w-0 items-center gap-2 font-bold text-slate-950"><MaterialIcon name="event" class="size-5 shrink-0 text-brand-700" />{eventsHeading}</h3>
                 <a href="/resources/events" class="-my-3 inline-flex min-h-11 shrink-0 items-center gap-1 text-sm font-semibold text-brand-700 hover:text-brand-800">{word(copyWords.eventsLink, 'All events')} <Icon name="arrow-right" class="size-4" /></a>
               </div>
@@ -663,7 +714,7 @@ const eventName = (title: string) => {
                             {name}
                             {isPast(e) && <span class="ml-1.5 rounded bg-slate-100 px-1.5 py-0.5 align-middle text-xs font-medium text-slate-600">{word(copyWords.pastEvent, 'Past event')}</span>}
                           </span>
-                          {eventPlace(e) && <span class="mt-0.5 flex items-center gap-1 text-sm text-slate-500"><Icon name="map-pin" class="size-3.5 shrink-0" /><span class="truncate">{eventPlace(e)}</span></span>}
+                          {eventPlace(e) && <span class="mt-0.5 flex items-center gap-1 text-sm text-slate-500"><Icon name="map-pin" class="size-3.5 shrink-0" /><span class="min-w-0 [overflow-wrap:anywhere] lg:truncate">{eventPlace(e)}</span></span>}
                         </span>
                       </a>
                     </li>
@@ -681,14 +732,14 @@ const eventName = (title: string) => {
   )}
 
   {((shown(popular) && lead) || shown(marksSection)) && (
-    <section class="section-tight defer-render">
+    <section class="section-tight defer-render home-popular">
       <div class="container-page">
         <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
             {shown(popular) && lead && popular.eyebrow && <p class="eyebrow mb-2">{popular.eyebrow}</p>}
-            <h2 class="page-h2 section-title">{shown(popular) && lead ? popular.heading : marksSection.title || 'Approvals we file most often'}</h2>
+            <h2 class="page-h2 section-title home-popular-heading">{shown(popular) && lead ? popular.heading : marksSection.title || 'Approvals we file most often'}</h2>
           </div>
-          {shown(popular) && lead && popular.linkLabel && <a href={safeHref(popular.linkUrl) || '/services'} class="tap inline-flex items-center gap-1 text-sm font-semibold text-brand-700 hover:text-brand-800">{popular.linkLabel} <Icon name="arrow-right" class="size-4" /></a>}
+          {shown(popular) && lead && popular.linkLabel && <a href={safeHref(popular.linkUrl) || '/services'} class="home-popular-link tap inline-flex items-center gap-1 text-sm font-semibold text-brand-700 hover:text-brand-800">{popular.linkLabel} <Icon name="arrow-right" class="size-4" /></a>}
         </div>
 
         {shown(marksSection) && (
@@ -711,12 +762,12 @@ const eventName = (title: string) => {
               <a href={c.service.url} class:list={['group flex h-full flex-col border border-slate-200 bg-white p-5 transition-colors hover:border-brand-700', textClass[align.popular]]}>
                 <span class:list={['flex justify-between gap-3', rowClass[align.popular], align.popular !== 'center' && 'items-start']}>
                   <span class="flex size-11 shrink-0 items-center justify-center bg-brand-50 text-brand-700">
-                    <MaterialIcon name={c.icon} src={c.iconImage} class="size-6" />
+                    <MaterialIcon name={c.icon} src={c.iconImage} class={c.iconImage ? 'size-8' : 'size-6'} />
                   </span>
-                  {tag(c.service) && <span class="pt-0.5 text-sm font-medium text-slate-500">{tag(c.service)}</span>}
+                  {tag(c.service) && <span class="home-popular-region pt-0.5 text-sm font-medium text-slate-500">{tag(c.service)}</span>}
                 </span>
                 <h3 class="home-card-title mt-4 font-bold text-slate-950 group-hover:text-brand-700">{c.service.title}</h3>
-                <span class:list={['mt-auto inline-flex items-center gap-1 pt-4 text-sm font-semibold text-brand-700', selfClass[align.popular]]}>
+                <span class:list={['home-popular-link mt-auto inline-flex items-center gap-1 pt-4 text-sm font-semibold text-brand-700', selfClass[align.popular]]}>
                   {viewDetails} <Icon name="arrow-right" class="size-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" />
                 </span>
               </a>
@@ -755,27 +806,32 @@ const eventName = (title: string) => {
             ))}
           </div>
           {exploreTabs.map((t, i) => (
-            <div role="tabpanel" id={t.id} aria-labelledby={`${t.id}-tab`} hidden={i !== 0} class="border border-slate-200 bg-white p-5 sm:p-8">
-              <h3 class="flex items-center gap-2.5 border-b border-slate-200 pb-3 text-lg font-bold text-brand-700 sm:text-xl lg:text-2xl">
-                <MaterialIcon name={t.icon} src={t.iconImage} fallback="public" class="size-6 shrink-0 text-brand-700" />{t.title}
-              </h3>
-              {t.services.length > 0 && (
-                <ul class="mt-4 grid gap-x-8 sm:grid-cols-2">
-                  {t.services.map((s) => (
-                    <li class="border-b border-slate-200">
-                      <a href={s.url} class="group flex min-h-12 items-center justify-between gap-3 py-2.5 font-semibold text-slate-900 hover:text-brand-700">
-                        {s.title}
-                        <Icon name="arrow-right" class="size-4 shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-brand-700" />
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {t.href && (
-                <a href={safeHref(t.href) || '/services'} class="btn-secondary mt-6">
-                  {t.count > t.services.length ? fill(word(copyWords.exploreSeeAll, 'See all {count} in {title}'), { count: String(t.count), title: t.title }) : fill(word(copyWords.exploreMore, 'More about {title}'), { title: t.title })} <Icon name="arrow-right" class="size-4" />
-                </a>
-              )}
+            <div role="tabpanel" id={t.id} aria-labelledby={`${t.id}-tab`} hidden={i !== 0} class="explore-panel border border-slate-200 bg-white p-5 sm:p-8">
+              <div class="explore-panel-inner">
+                <div class="explore-panel-head">
+                  <h3 class="flex items-center gap-2.5 text-lg font-bold text-brand-700 sm:text-xl lg:text-2xl">
+                    <span class="explore-panel-icon"><MaterialIcon name={t.icon} src={t.iconImage} fallback="public" class="size-6 shrink-0 text-brand-700" /></span>{t.title}
+                  </h3>
+                  {t.href && (
+                    <a href={safeHref(t.href) || '/services'} class="btn-secondary explore-panel-more">
+                      {t.count > t.services.length ? fill(word(copyWords.exploreSeeAll, 'See all {count} in {title}'), { count: String(t.count), title: t.title }) : fill(word(copyWords.exploreMore, 'More about {title}'), { title: t.title })} <Icon name="arrow-right" class="size-4 shrink-0" />
+                    </a>
+                  )}
+                </div>
+                {t.services.length > 0 && (
+                  <ul class="explore-panel-list">
+                    {t.services.map((s) => (
+                      <li>
+                        <a href={s.url} class="group flex h-full items-center gap-3 font-semibold text-slate-900 hover:text-brand-700">
+                          <span class="explore-service-icon"><MaterialIcon name={serviceIcon(s)} class="size-5 shrink-0" /></span>
+                          <span class="explore-service-title">{s.title}</span>
+                          <Icon name="arrow-right" class="size-4 shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-brand-700" />
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
             </div>
           ))}
         </div>
@@ -861,7 +917,7 @@ const eventName = (title: string) => {
   )}
 
   {shown(faq) && faq.items?.length > 0 && (
-    <section class="section-tight defer-render">
+    <section class="section-tight defer-render home-faq">
       <div class="container-page">
         {faq.eyebrow && <p class="eyebrow mb-2">{faq.eyebrow}</p>}
         <h2 class="page-h2 section-title">{faq.heading}</h2>
@@ -869,7 +925,7 @@ const eventName = (title: string) => {
           <div class:list={[faq.items.length > 1 && 'max-lg:[&>div]:rounded-b-none max-lg:[&>div]:border-b-0']}><Faq items={faq.items.slice(0, Math.ceil(faq.items.length / 2))} openFirst={false} /></div>
           <div class="max-lg:[&>div]:rounded-t-none">
             {faq.items.length > 1 && <Faq items={faq.items.slice(Math.ceil(faq.items.length / 2))} openFirst={false} />}
-            {faq.intro && <p class="mt-5 px-5 text-slate-700">{faq.intro} <a href="/contact" class="font-semibold text-brand-700 underline-offset-2 hover:underline">{word(copyWords.faqLink, 'Ask a specialist')}</a>.</p>}
+            {faq.intro && <p class="home-faq-intro mt-5 px-5 text-slate-700">{faq.intro} <a href="/contact" class="font-semibold text-brand-700 underline-offset-2 hover:underline">{word(copyWords.faqLink, 'Ask a specialist')}</a>.</p>}
           </div>
         </div>
       </div>
@@ -881,7 +937,7 @@ const eventName = (title: string) => {
     <div class="container-page">
       <h2 id="home-cta-h">{ctaHeading}</h2>
       <p>{ctaText}</p>
-      <a href={ctaLink} class="ref-btn ref-btn-primary" data-track="quote" data-open-lead>{ctaButton} <Icon name="arrow-right" class="size-4" /></a>
+      <a href={ctaLink} class="ref-btn ref-btn-primary" {...(ctaLink === '/contact' ? { 'data-track': 'quote', 'data-open-lead': '' } : {})}>{ctaButton} <Icon name="arrow-right" class="size-4" /></a>
     </div>
   </section>
   )}
@@ -974,14 +1030,11 @@ const eventName = (title: string) => {
     const nameEl = industryShowcase.querySelector<HTMLElement>('[data-industry-name]');
     const shots = [...industryShowcase.querySelectorAll<HTMLElement>('[data-industry-photo]')];
     const items = [...industryShowcase.querySelectorAll<HTMLAnchorElement>('[data-industry-item]')];
-    const cards = [
-      lead && nameEl ? { slug: shots[0]?.dataset.industryPhoto ?? '', url: lead.getAttribute('href') ?? '', name: nameEl.textContent ?? '' } : null,
-      ...items.map((item) => ({
-        slug: item.dataset.industryItem ?? '',
-        url: item.getAttribute('href') ?? '',
-        name: item.querySelector('strong')?.textContent ?? '',
-      })),
-    ].filter((card): card is { slug: string; url: string; name: string } => !!card?.slug);
+    const cards = items.map((item) => ({
+      slug: item.dataset.industryItem ?? '',
+      url: item.getAttribute('href') ?? '',
+      name: item.querySelector('strong')?.textContent ?? '',
+    })).filter((card) => !!card.slug);
 
     const showIndustry = (slug: string) => {
       const card = cards.find((entry) => entry.slug === slug);

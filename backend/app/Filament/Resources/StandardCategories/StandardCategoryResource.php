@@ -44,6 +44,7 @@ class StandardCategoryResource extends Resource
             WordEditor::body('description')->columnSpanFull(),
             ImageUpload::make('image', 'standards'),
             Toggle::make('is_published')->label('Live')->default(true),
+            \Filament\Schemas\Components\Text::make(new \Illuminate\Support\HtmlString('The statistics at the top of this page are counted automatically. Edit their labels and icons under <a href="'.e(\App\Filament\Pages\ManageHeroDesign::getUrl()).'" class="font-medium text-primary-600 underline">Website → Hero &amp; service pages → Standards summary</a>.'))->columnSpanFull(),
             SeoSection::make(reviewer: false),
         ]);
     }

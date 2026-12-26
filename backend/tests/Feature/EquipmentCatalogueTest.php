@@ -192,6 +192,25 @@ class EquipmentCatalogueTest extends TestCase
         $this->getJson('/api/v1/equipment')->assertOk();
     }
 
+    public function test_a_category_equipment_enquiry_keeps_its_published_category(): void
+    {
+        Notification::fake();
+        $category = EquipmentCategory::where('slug', 'laboratory-equipment')->firstOrFail();
+        $payload = [
+            'name' => 'Asha Rao',
+            'email' => 'asha@example.com',
+            'category_slug' => $category->slug,
+            'consent' => true,
+        ];
+
+        $this->postJson('/api/v1/equipment/enquiries', $payload)->assertCreated();
+        $this->assertSame($category->id, EquipmentEnquiry::latest('id')->first()->equipment_category_id);
+        $this->assertStringContainsString('Category: '.$category->name, Lead::latest('id')->first()->message);
+
+        $this->postJson('/api/v1/equipment/enquiries', [...$payload, 'category_slug' => 'unknown-category'])->assertCreated();
+        $this->assertNull(EquipmentEnquiry::latest('id')->first()->equipment_category_id);
+    }
+
     public function test_an_equipment_enquiry_is_saved_with_an_id(): void
     {
         Notification::fake();

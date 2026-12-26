@@ -25,6 +25,6 @@ class EditPage extends EditRecord
 
     protected function mutateFormDataBeforeSave(array $data): array
     {
-        return PageResource::aboutBlocksForSave($data);
+        return PageResource::aboutBlocksForSave($data, $this->getRecord());
     }
 }

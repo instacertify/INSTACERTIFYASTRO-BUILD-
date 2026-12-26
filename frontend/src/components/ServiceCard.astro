@@ -26,6 +26,6 @@ const tag = service.region ? regions(copy)[service.region]?.label : kinds(copy)[
   )}
   <Heading class:list={['text-base font-bold text-slate-900 group-hover:text-brand-700', (icon || tag) && 'mt-2']}>{service.title}</Heading>
   <span class="mt-auto inline-flex items-center gap-1 pt-4 text-sm font-semibold text-brand-700">
-    Learn more <Icon name="arrow-right" class="size-4" />
+    Learn more about {service.title} <Icon name="arrow-right" class="size-4" />
   </span>
 </a>

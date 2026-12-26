@@ -4,10 +4,12 @@ interface Props {
   title?: string;
   copy?: string;
   button?: string;
+  category?: string;
 }
 
 const {
   hidden = false,
+  category,
   title = 'Seems like we missed what you require.',
   copy = 'Tell us about your equipment requirement. Our team will ensure the availability.',
   button = 'Tell us your requirement',
@@ -17,5 +19,5 @@ const {
 <div class="eq-missing" data-eq-missing hidden={hidden}>
   <p class="eq-missing-title">{title}</p>
   <p>{copy}</p>
-  <button type="button" class="btn-primary" data-eq-quote>{button}</button>
+  <button type="button" class="btn-primary" data-eq-quote data-category={category}>{button}</button>
 </div>

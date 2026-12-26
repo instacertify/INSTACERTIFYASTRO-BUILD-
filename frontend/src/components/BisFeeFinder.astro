@@ -156,7 +156,7 @@ const tile = 'flex cursor-pointer flex-col rounded-xl border border-slate-300 px
       <h3 id="fee-title" class="mt-1 pr-10 text-xl leading-snug font-semibold text-slate-950" data-d-name></h3>
       <p class="mt-1 text-sm text-slate-600" data-d-meta></p>
 
-      <form data-lead-form="fee-finder" class="mt-5 space-y-4">
+      <form method="post" data-lead-form="fee-finder" class="mt-5 space-y-4">
         <p class="border-l-4 border-brand-700 bg-brand-50 px-4 py-3 text-sm text-brand-700">{words.gateText}</p>
         <input type="hidden" name="type" value="consultation" />
         <input type="hidden" name="requirement" value="certification" />
@@ -477,11 +477,17 @@ const tile = 'flex cursor-pointer flex-col rounded-xl border border-slate-300 px
     let current: Row | null = null;
 
     const field = (name: string) => gate.elements.namedItem(name) as HTMLInputElement;
+    let rememberedScale = '';
     const savedScale = () => {
-      const [scale, at] = (prefStorage().getItem('ic_fee_scale') ?? '').split('|');
+      let saved = rememberedScale;
+      try { saved = prefStorage().getItem('ic_fee_scale') ?? rememberedScale; } catch { /* Use this page's state. */ }
+      const [scale, at] = saved.split('|');
       return Number(at) > Date.now() - 30 * 86_400_000 ? (scale as Scale) : null;
     };
-    const saveScale = (scale: Scale) => prefStorage().setItem('ic_fee_scale', `${scale}|${Date.now()}`);
+    const saveScale = (scale: Scale) => {
+      rememberedScale = `${scale}|${Date.now()}`;
+      try { prefStorage().setItem('ic_fee_scale', rememberedScale); } catch { /* Keep the result available on this page. */ }
+    };
 
     function syncLead() {
       if (!current) return;

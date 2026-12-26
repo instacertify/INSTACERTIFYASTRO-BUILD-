@@ -98,6 +98,21 @@ class StandardResource extends Resource
                         ])
                         ->itemLabel(fn (array $state) => trim(($state['is_number'] ?? '').' · '.($state['name'] ?? ''), ' ·') ?: null)
                         ->columns(2)->defaultItems(0)->collapsible()->collapsed(fn (?array $state) => count($state ?? []) > 3),
+                    Section::make('Standard details')
+                        ->description('Optional details shown on the standard page. Leave a field empty to hide it.')
+                        ->statePath('technical_details')
+                        ->compact()->collapsed()->columns(2)
+                        ->schema([
+                            TextInput::make('isNumber')->label('IS number')->maxLength(255),
+                            TextInput::make('hsn')->label('HSN code')->maxLength(255),
+                            TextInput::make('qcoStatus')->label('QCO status')->maxLength(255),
+                            DatePicker::make('qcoDate')->label('QCO date'),
+                            TextInput::make('markingFee')->label('BIS marking fee')->maxLength(255),
+                            TextInput::make('testingPrice')->label('Testing price range')->maxLength(255),
+                            TextInput::make('recognisedLabs')->label('Number of recognised labs')->numeric()->integer()->minValue(0),
+                            DatePicker::make('lastChecked')->label('Last checked date'),
+                            TextInput::make('officialOrder')->label('Official order link')->url()->rules(['url:http,https'])->maxLength(1000)->columnSpanFull(),
+                        ]),
                     Repeater::make('facts')->label('Key facts')
                         ->schema([
                             TextInput::make('label')->required(),

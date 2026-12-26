@@ -9,7 +9,9 @@ use App\Support\Privacy;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\RateLimiter;
 
 class SubscriberController extends Controller
 {
@@ -26,13 +28,22 @@ class SubscriberController extends Controller
 
         $subscriber = Subscriber::firstOrNew(['email' => strtolower(trim($validated['email']))]);
 
-        if ($subscriber->status !== 'active') {
+        $limitKey = 'newsletter-confirmation:'.hash('sha256', $subscriber->email);
+        if ($subscriber->status !== 'active' && ! RateLimiter::tooManyAttempts($limitKey, 3)) {
+            RateLimiter::hit($limitKey, 3600);
+            // Repeated requests for the same pending subscription keep earlier confirmation emails valid.
+            $consentedAt = $subscriber->status === 'pending' && $subscriber->consented_at ? $subscriber->consented_at : now();
+            if ($subscriber->status !== 'pending' && $subscriber->consented_at
+                && $consentedAt->getTimestamp() <= $subscriber->consented_at->getTimestamp()) {
+                // Give every new subscription a distinct value, even when it happens within the same second.
+                $consentedAt = $subscriber->consented_at->copy()->addSecond();
+            }
             $subscriber->fill([
                 'status' => 'pending',
                 'source_page' => $validated['source_page'] ?? null,
                 'ip' => $request->ip(),
                 'consent_version' => Privacy::version(),
-                'consented_at' => now(),
+                'consented_at' => $consentedAt,
                 'unsubscribed_at' => null,
             ])->save();
 
@@ -44,11 +55,24 @@ class SubscriberController extends Controller
         ], 201);
     }
 
-    public function confirm(Subscriber $subscriber): RedirectResponse
+    public function confirm(Request $request, Subscriber $subscriber): RedirectResponse
     {
-        $subscriber->update(['status' => 'active', 'confirmed_at' => $subscriber->confirmed_at ?? now(), 'ip' => null]);
+        $front = rtrim(config('instacertify.frontend_url'), '/');
 
-        return redirect()->away(rtrim(config('instacertify.frontend_url'), '/').'/?subscribed=1');
+        return DB::transaction(function () use ($request, $subscriber, $front) {
+            $subscriber = Subscriber::whereKey($subscriber->getKey())->lockForUpdate()->firstOrFail();
+            // An earlier confirmation email must not restore a subscription the person has cancelled.
+            $stale = $request->has('consent')
+                && (string) $request->query('consent') !== (string) ($subscriber->consented_at?->getTimestamp() ?? 0);
+            if ($subscriber->status === 'unsubscribed' || $stale) {
+                return redirect()->away($front.($subscriber->status === 'unsubscribed' ? '/?unsubscribed=1' : '/'));
+            }
+            if ($subscriber->status !== 'active') {
+                $subscriber->update(['status' => 'active', 'confirmed_at' => $subscriber->confirmed_at ?? now(), 'ip' => null]);
+            }
+
+            return redirect()->away($front.'/?subscribed=1');
+        });
     }
 
     public function unsubscribe(Subscriber $subscriber): RedirectResponse

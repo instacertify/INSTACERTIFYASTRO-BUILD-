@@ -4,11 +4,15 @@ import '../styles/home-ref.css';
 import interLatin from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url';
 import manropeLatin from '@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2?url';
 import Header from '../components/Header.astro';
+import StructuredData from '../components/StructuredData.astro';
+import { visibleBreadcrumbs } from '../lib/visibleBreadcrumbs';
 import Footer from '../components/Footer.astro';
 import LandingHeader from '../components/LandingHeader.astro';
 import LandingFooter from '../components/LandingFooter.astro';
 import MobileCtaBar from '../components/MobileCtaBar.astro';
 import LeadDialog from '../components/LeadDialog.astro';
+import LeadScroll from '../components/LeadScroll.astro';
+import { PRIORITY_LANDING_PATHS, PRIORITY_SERVICE_PATHS } from '../lib/serviceContent';
 import CookieConsent from '../components/CookieConsent.astro';
 import { socialLinks } from '../lib/social';
 import { getPageCopy, getSite, linkResolver } from '../lib/content';
@@ -102,8 +106,17 @@ if (title.length > 70) {
 const description = tidyMetaDescription(rawDescription);
 const pathname = Astro.url.pathname.replace(/\.html$/, '').replace(/\/index$/, '').replace(/\/$/, '') || '/';
 // Admin-entered canonicals may carry www, a trailing slash or a retired URL; point them at the live page.
-const canonical = new URL(resolveLink(canonicalOverride) ?? pathname, Astro.site);
-const ogImage = new URL(image, Astro.site);
+const canonical = new URL(resolveLink(canonicalOverride) ?? pathname, 'https://instacertify.com');
+if (['instacertify.com', 'www.instacertify.com'].includes(canonical.hostname)) {
+  canonical.protocol = 'https:';
+  canonical.hostname = 'instacertify.com';
+  canonical.port = '';
+  canonical.search = '';
+  canonical.hash = '';
+  canonical.pathname = canonical.pathname.replace(/\/index\.html$/, '/').replace(/\.html$/, '');
+  if (canonical.pathname !== '/') canonical.pathname = canonical.pathname.replace(/\/+$/, '') || '/';
+}
+const ogImage = new URL(image || DEFAULT_SHARE_IMAGE.src, 'https://instacertify.com');
 const [ogWidth, ogHeight] = image === DEFAULT_SHARE_IMAGE.src ? [DEFAULT_SHARE_IMAGE.width, DEFAULT_SHARE_IMAGE.height] : [imageWidth, imageHeight];
 const socialTitle = ogTitle || seo?.ogTitle || title;
 const socialDescription = tidyMetaDescription(ogDescription || seo?.ogDescription || description);
@@ -131,9 +144,10 @@ const headOffice = site.offices?.find((o) => o.type === 'corporate' && o.street)
   ?? site.offices?.find((o) => o.type === 'registered' && o.street);
 const organization = {
   '@context': 'https://schema.org',
-  '@type': 'ProfessionalService',
+  '@type': pathname === '/' ? ['Organization', 'ProfessionalService'] : 'ProfessionalService',
   '@id': `${site.url}/#organization`,
   name: site.name,
+  ...(pathname === '/' ? { legalName: 'Instacertify Labs Private Limited' } : {}),
   url: site.url,
   logo: site.logo ?? `${site.url}/logo.png`,
   image: site.logo ?? `${site.url}/logo.png`,
@@ -210,9 +224,15 @@ const extraSchema = customSchema.filter((node) => {
   seenSchema.add(key);
   return true;
 });
-const schemas = [...automatic, ...extraSchema];
-// Admin text may contain "</script>", which would end the tag early.
-const ldJson = (schema: Record<string, unknown>) => JSON.stringify(schema).replace(/</g, '\\u003c');
+const initialSchemas = [...automatic, ...extraSchema];
+const contentHtml = await Astro.slots.render('default');
+const breadcrumb = pathname !== '/' ? visibleBreadcrumbs(contentHtml, pathname, resolveLink) : null;
+const isBreadcrumb = (node: Record<string, unknown>) => [].concat((node['@type'] ?? []) as never[]).includes('BreadcrumbList' as never);
+const schemas = breadcrumb
+  ? initialSchemas.some(isBreadcrumb)
+    ? initialSchemas.map((node) => (isBreadcrumb(node) ? breadcrumb : node))
+    : [...initialSchemas, breadcrumb]
+  : initialSchemas;
 ---
 
 <!doctype html>
@@ -254,9 +274,7 @@ const ldJson = (schema: Record<string, unknown>) => JSON.stringify(schema).repla
     {imageAlt && <meta name="twitter:image:alt" content={imageAlt} />}
     {verification.map(([name, content]) => <meta name={name} content={content} />)}
 
-    {schemas.map((schema) => (
-      <script type="application/ld+json" set:html={ldJson(schema)} />
-    ))}
+    <StructuredData schemas={schemas} />
 
     {matomoUrl && (
       <script is:inline define:vars={{ matomoUrl, matomoSiteId }}>
@@ -287,13 +305,20 @@ const ldJson = (schema: Record<string, unknown>) => JSON.stringify(schema).repla
     <CookieConsent site={site} />
     {minimal ? <LandingHeader site={site} quote={ctaBar} sections={sections} quoteLabel={landingHeader?.quote || chrome.landingQuote} menuQuote={landingHeader?.menuQuote || chrome.landingMenuQuote} showPhone={landingHeader?.showPhone} /> : <Header site={site} />}
     <main id="main" tabindex="-1" class:list={['flex-1 outline-none', minimal && 'text-base sm:text-[1.0625rem]']}>
-      <slot />
+      <Fragment set:html={contentHtml} />
     </main>
     <HeroWatermark site={site} />
     {minimal ? <LandingFooter site={site} note={landingFooterNote} /> : <Footer site={site} />}
     {ctaBar && <MobileCtaBar site={site} quoteHref={minimal ? '#quote' : undefined} whatsappText={whatsappText || chrome.whatsappMessage} callLabel={minimal ? landingHeader?.call || chrome.mobileCall : chrome.mobileCall} whatsappLabel={minimal ? landingHeader?.whatsapp || chrome.mobileWhatsapp : chrome.mobileWhatsapp} quoteLabel={minimal ? landingHeader?.quote || chrome.mobileQuote : chrome.mobileQuote} whatsappAria={chrome.whatsappAria} />}
-    {!minimal && pathname !== '/contact' && <LeadDialog site={site} auto={autoPopup} />}
+    {!minimal && pathname !== '/contact' && (
+      [...PRIORITY_SERVICE_PATHS, ...PRIORITY_LANDING_PATHS].includes(pathname.slice(1))
+        ? <LeadScroll />
+        : <LeadDialog site={site} auto={autoPopup} />
+    )}
     <script>
+      import { startListPagers } from '../lib/listPager';
+      startListPagers();
+
       document.querySelectorAll<HTMLElement>('.lite-yt').forEach((box) =>
         box.querySelector('button')?.addEventListener('click', () => {
           const frame = document.createElement('iframe');

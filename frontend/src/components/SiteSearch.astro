@@ -92,7 +92,9 @@ const wide = 'Search a product, HSN code or standard';
   const remember = (query: string) => {
     const value = query.trim();
     if (!value) return;
-    localStorage.setItem(RECENT_KEY, JSON.stringify([value, ...recent().filter((item) => item.toLowerCase() !== value.toLowerCase())].slice(0, 6)));
+    try {
+      localStorage.setItem(RECENT_KEY, JSON.stringify([value, ...recent().filter((item) => item.toLowerCase() !== value.toLowerCase())].slice(0, 6)));
+    } catch { /* Search still works when the browser blocks storage. */ }
   };
 
   for (const root of document.querySelectorAll<HTMLElement>('[data-site-search]')) {

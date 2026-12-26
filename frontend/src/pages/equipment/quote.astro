@@ -1,4 +1,5 @@
 ---
+import TechHeroBackdrop from '../../components/TechHeroBackdrop.astro';
 import { getImage } from 'astro:assets';
 import Layout from '../../layouts/Layout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
@@ -21,12 +22,12 @@ const featured = catalogue.instruments.filter((item) => item.featured).slice(0, 
 const heroSource = page?.quoteHeroImage || page?.heroImage || null;
 const heroAlt = page?.quoteHeroImage ? (page.quoteHeroImageAlt || 'Laboratory testing equipment') : (page?.heroImageAlt || 'Laboratory testing equipment');
 const heroSizes = '(min-width: 1024px) 36rem, calc(100vw - 2rem)';
-const cmsHero = heroSource ? await responsive(heroSource, [640, 960, 1280]) : null;
+const cmsHero = heroSource ? await responsive(heroSource, [640, 768, 960, 1280]) : null;
 const fallbackHero = cmsHero ? null : await getImage({
   src: heroLab,
   width: 1280,
   height: Math.round((1280 * heroLab.height) / heroLab.width),
-  widths: [640, 960, 1280],
+  widths: [640, 768, 960, 1280],
   sizes: heroSizes,
   format: 'webp',
   quality: 72,
@@ -44,7 +45,8 @@ const heroPhoto = cmsHero
   noindex
   jsonLd={[breadcrumbSchema(site.url, trail, 'equipment/quote')]}
 >
-  <section class="eq-hero">
+  <section class="eq-hero tech-hero" data-tech-hero>
+    <TechHeroBackdrop />
     <div class="container-page eq-hero-grid py-10 sm:py-14">
       <div>
         <Breadcrumbs items={trail} />

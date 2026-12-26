@@ -1,4 +1,5 @@
 import { CONSENT_COOKIE, CONSENT_MAX_AGE_DAYS, type Tracking } from '../lib/cookies';
+import { trackingPosition } from './trackingPosition';
 
 type Optional = 'preferences' | 'analytics' | 'marketing';
 type Choices = Record<Optional, boolean>;
@@ -28,6 +29,7 @@ function read(): Consent | null {
   if (!raw) return null;
   try {
     const consent = JSON.parse(decodeURIComponent(raw.slice(CONSENT_COOKIE.length + 1))) as Consent;
+    if (!consent || typeof consent !== 'object' || !consent.c || typeof consent.c !== 'object') return null;
     const fresh = Date.now() - consent.ts < CONSENT_MAX_AGE_DAYS * 86_400_000;
     return fresh && consent.v === root?.dataset.version ? consent : null;
   } catch {
@@ -37,7 +39,7 @@ function read(): Consent | null {
 
 let current = read();
 
-export const hasConsent = (category: Optional) => !!current?.c[category];
+export const hasConsent = (category: Optional) => current?.c?.[category] === true;
 
 /** Local storage once preferences are allowed; otherwise nothing outlives the tab. */
 export const prefStorage = (): Storage => (hasConsent('preferences') ? localStorage : sessionStorage);
@@ -182,6 +184,11 @@ function loadMicrosoftAds(c: Choices) {
     w.uetq = w.uetq || [];
     w.uetq.push('consent', 'default', { ad_storage: 'granted' });
     addScript('https://bat.bing.com/bat.js').addEventListener('load', () => {
+      if (!hasConsent('marketing')) {
+        loaded.delete('uet');
+        delete w.uetq;
+        return;
+      }
       w.uetq = new w.UET({ ti: tracking.uet, enableAutoSpaTracking: false, q: w.uetq });
       w.uetq.push('pageLoad');
     });
@@ -196,6 +203,7 @@ function loadMicrosoftAds(c: Choices) {
  * Tag Manager ignores events that are not addressed to it. Waits up to 10 s for the container to arrive.
  */
 function gaEvent(name: string, params: Record<string, unknown>, tries = 0) {
+  if (!hasConsent('analytics') && !hasConsent('marketing')) return;
   const targets = new Set(Object.keys(w.google_tag_manager ?? {}).filter((key) => /^G-[A-Z0-9]+$/.test(key)));
   if (tracking.gtm && !tracking.ga && !targets.size && tries < 20) {
     setTimeout(() => gaEvent(name, params, tries + 1), 500);
@@ -207,7 +215,11 @@ function gaEvent(name: string, params: Record<string, unknown>, tries = 0) {
 
 const cookie = (name: string) => {
   const raw = document.cookie.split('; ').find((c) => c.startsWith(`${name}=`))?.slice(name.length + 1);
-  return raw ? decodeURIComponent(raw) : undefined;
+  try {
+    return raw ? decodeURIComponent(raw) : undefined;
+  } catch {
+    return undefined;
+  }
 };
 
 /** "GA1.1.123.456" → "123.456", the visitor ID GA4's Measurement Protocol needs. */
@@ -217,9 +229,10 @@ const gaClientId = () => cookie('_ga')?.match(/^GA\d\.\d\.(\d+\.\d+)$/)?.[1];
  * Visitor IDs sent with an enquiry so the server can report it too (Admin → Conversion APIs), each only with the
  * matching cookie consent. The event ID is shared with the browser tags, so UET and LinkedIn count the enquiry once.
  */
-export function conversionContext(eventId: string): Record<string, string | boolean> {
+export function conversionContext(eventId: string, position?: string): Record<string, string | boolean> {
   const marketing = hasConsent('marketing');
   const context: Record<string, string | boolean> = { event_id: eventId, page_url: location.origin + location.pathname, ad_consent: marketing };
+  if (position && hasConsent('analytics')) context.button_position = position;
   const clientId = hasConsent('analytics') && tracking.gaServer ? gaClientId() : undefined;
   if (clientId) {
     context.ga_client_id = clientId;
@@ -237,47 +250,88 @@ export function conversionContext(eventId: string): Record<string, string | bool
 }
 
 /** Conversion for every ad platform the visitor has allowed; Tag Manager picks up the dataLayer event. */
-export function trackLead(form?: string, eventId?: string) {
+export function trackLead(form?: string, eventId?: string, position = 'content') {
+  const details = { page_path: location.pathname, button_position: position };
   if (loaded.has('google')) {
     // The server sends it instead when it has the visitor's Analytics ID; GA4 cannot drop a duplicate.
-    if (!(tracking.gaServer && hasConsent('analytics') && gaClientId())) gaEvent('generate_lead', { form_name: form });
+    if (!(tracking.gaServer && hasConsent('analytics') && gaClientId())) gaEvent('generate_lead', { form_name: form, ...details });
     if (tracking.ads && tracking.adsLabel && hasConsent('marketing')) window.gtag?.('event', 'conversion', { send_to: `${tracking.ads}/${tracking.adsLabel}` });
-    w.dataLayer.push({ event: 'generate_lead', form_name: form });
+    if (hasConsent('analytics') || hasConsent('marketing')) w.dataLayer.push({ event: 'generate_lead', form_name: form, ...details });
   }
   if (loaded.has('meta') && hasConsent('marketing')) w.fbq('track', 'Lead');
   const dedupe = eventId ? { event_id: eventId } : {};
   if (loaded.has('uet') && hasConsent('marketing')) w.uetq.push('event', 'submit_lead_form', dedupe);
   if (loaded.has('linkedin') && tracking.linkedinLead && hasConsent('marketing')) w.lintrk('track', { conversion_id: Number(tracking.linkedinLead), ...dedupe });
   // Lets Clarity recordings be filtered to the visits that ended in an enquiry.
-  if (loaded.has('clarity')) w.clarity('event', 'lead');
+  if (loaded.has('clarity') && hasConsent('analytics')) w.clarity('event', 'lead');
+}
+
+/** Equipment enquiries previously had no analytics event. Report them to analytics only. */
+export function trackEquipmentLead(position: string) {
+  if (!hasConsent('analytics')) return;
+  const details = { page_path: location.pathname, button_position: position };
+  gaEvent('generate_lead', { form_name: 'equipment', ...details });
+  window._paq?.push(['trackEvent', 'Engagement', 'generate_lead', `${details.page_path}|${position}`]);
 }
 
 export type ContactKind = 'call' | 'whatsapp' | 'email';
 
 /** A tap on a phone number, WhatsApp or email link: often the visitor's first contact, so counted like a lead. */
-export function trackContact(kind: ContactKind, url: string) {
+export function trackContact(kind: ContactKind, _url: string, position = 'content') {
   const event = `click_${kind}`;
   const marketing = hasConsent('marketing');
+  const details = { page_path: location.pathname, button_position: position };
+  if (hasConsent('analytics') && (kind === 'call' || kind === 'whatsapp')) {
+    const name = kind === 'call' ? 'phone_click' : 'whatsapp_click';
+    gaEvent(name, details);
+    window._paq?.push(['trackEvent', 'Engagement', name, `${details.page_path}|${position}`]);
+  }
   if (loaded.has('google')) {
-    gaEvent(event, { link_url: url });
+    // Do not send the destination: it can contain a phone number, email address or prefilled message.
+    gaEvent(event, details);
     const label = kind === 'call' ? tracking.adsCallLabel : kind === 'whatsapp' ? tracking.adsWhatsappLabel : undefined;
     if (tracking.ads && label && marketing) window.gtag?.('event', 'conversion', { send_to: `${tracking.ads}/${label}` });
   }
   if (loaded.has('meta') && marketing) w.fbq('track', 'Contact', { content_name: kind });
   if (loaded.has('uet') && marketing) w.uetq.push('event', event, { event_label: kind });
-  if (loaded.has('clarity')) w.clarity('event', event);
+  if (loaded.has('clarity') && hasConsent('analytics')) w.clarity('event', event);
 }
+
+// Global listener also covers pages that have no enquiry form.
+document.addEventListener('click', (event) => {
+  const link = (event.target as Element | null)?.closest?.<HTMLAnchorElement>('a[href]');
+  if (!link) return;
+  const href = link.href;
+  const kind: ContactKind | null = /^tel:/i.test(href) ? 'call'
+    : /^mailto:/i.test(href) ? 'email'
+    : /^https?:\/\/(?:wa\.me|api\.whatsapp\.com|(?:www\.)?whatsapp\.com\/send)/i.test(href) ? 'whatsapp'
+    : null;
+  if (kind) trackContact(kind, '', trackingPosition(link));
+});
+
+// Matomo's automatic outlink tracking would otherwise send the contact link itself.
+const ignoreContactLinks = (event: Event) => {
+  const link = (event.target as Element | null)?.closest?.<HTMLAnchorElement>('a[href]');
+  if (link && /^(?:tel:|mailto:|https?:\/\/(?:wa\.me|api\.whatsapp\.com|(?:www\.)?whatsapp\.com\/send))/i.test(link.href)) {
+    link.classList.add('matomo_ignore', 'piwik_ignore');
+  }
+};
+for (const type of ['click', 'auxclick', 'mousedown']) document.addEventListener(type, ignoreContactLinks, true);
 
 /** @param onPageLoad true on page load: tags then wait for the page; after a click in the banner they start at once. */
 function apply(onPageLoad = false) {
   const c = current?.c ?? { preferences: false, analytics: false, marketing: false };
 
-  if (!c.preferences) {
-    for (const key of ['ic_popup_dismissed', 'ic_lead_sent', 'ic_fee_scale']) localStorage.removeItem(key);
-  }
-  if (!c.analytics) {
-    for (const key of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'gclid', 'first_referrer']) sessionStorage.removeItem(key);
-  }
+  try {
+    if (!c.preferences) {
+      for (const key of ['ic_popup_dismissed', 'ic_lead_sent', 'ic_fee_scale']) localStorage.removeItem(key);
+    }
+  } catch { /* The browser may block storage. */ }
+  try {
+    if (!c.analytics) {
+      for (const key of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'gclid', 'first_referrer', 'ic_landing_page']) sessionStorage.removeItem(key);
+    }
+  } catch { /* The browser may block storage. */ }
 
   if (window._paq) {
     window._paq.push([c.analytics ? 'setConsentGiven' : 'forgetConsentGiven']);

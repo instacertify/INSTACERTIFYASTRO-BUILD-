@@ -67,7 +67,10 @@ function loadRazorpay(): Promise<void> {
     const script = document.createElement('script');
     script.src = 'https://checkout.razorpay.com/v1/checkout.js';
     script.onload = () => resolve();
-    script.onerror = () => reject(new Error('Razorpay checkout did not load'));
+    script.onerror = () => {
+      script.remove();
+      reject(new Error('Razorpay checkout did not load'));
+    };
     document.head.append(script);
   });
 }
@@ -105,7 +108,7 @@ function init(root: HTMLElement) {
     show('pending', null, 'Checking with the payment gateway…');
     let payment: Payment | null = null;
     for (let attempt = 0; attempt < 5; attempt++) {
-      payment = await confirm(reference);
+      payment = (await confirm(reference)) ?? payment;
       if (payment && payment.status !== 'created') break;
       await wait(3000);
     }
@@ -135,6 +138,14 @@ function init(root: HTMLElement) {
     label.textContent = on ? text : originalLabel;
   };
 
+  let redirecting = false;
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted && redirecting) {
+      redirecting = false;
+      busy(false);
+    }
+  });
+
   function setErrors(errors: Record<string, string[]>) {
     form!.querySelectorAll('[data-error-for]').forEach((el) => (el.textContent = ''));
     form!.querySelectorAll('[aria-invalid]').forEach((el) => el.removeAttribute('aria-invalid'));
@@ -150,7 +161,7 @@ function init(root: HTMLElement) {
     first?.focus();
   }
 
-  function openRazorpay(checkout: Extract<Checkout, { type: 'razorpay' }>, reference: string) {
+  function openRazorpay(checkout: Extract<Checkout, { type: 'razorpay' }>, reference: string, initial: Payment) {
     let settled = false;
     const razorpay = new window.Razorpay!({
       key: checkout.key,
@@ -164,8 +175,8 @@ function init(root: HTMLElement) {
       theme: { color: BRAND },
       handler: async (response: Record<string, string>) => {
         settled = true;
-        show('pending', null, 'Recording your payment…');
-        showPayment(await confirm(reference, response));
+        show('pending', initial, 'Recording your payment…');
+        showPayment((await confirm(reference, response)) ?? initial);
       },
       modal: {
         ondismiss: () => {
@@ -185,6 +196,7 @@ function init(root: HTMLElement) {
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
+    if (submit.disabled) return;
     errorBox.textContent = '';
     setErrors({});
     const data: Record<string, unknown> = Object.fromEntries(new FormData(form));
@@ -206,11 +218,12 @@ function init(root: HTMLElement) {
       const checkout = body.data.checkout as Checkout;
       if (checkout.type === 'stripe') {
         busy(true, 'Taking you to Stripe…');
+        redirecting = true;
         location.assign(checkout.url);
         return;
       }
       await loadRazorpay();
-      openRazorpay(checkout, body.data.reference);
+      openRazorpay(checkout, body.data.reference, body.data as Payment);
     } catch (error) {
       errorBox.textContent = error instanceof PayerMessage
         ? error.message

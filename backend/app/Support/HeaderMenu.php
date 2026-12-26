@@ -126,7 +126,7 @@ class HeaderMenu
                 'services/testing/cosmetics-testing',
                 'services/testing/plastics-polymers-testing',
             ])),
-            self::group($copy, 'Wireless & Telecom', '/certification/india/wpc-eta-approval', 'WPC, TEC, FCC and wireless testing support.', 'globe', self::linksFrom($byPath, self::WIRELESS_PATHS)),
+            self::group($copy, 'Wireless & Telecom', '/services', 'WPC, TEC, FCC and wireless testing support.', 'globe', self::linksFrom($byPath, self::WIRELESS_PATHS)),
             self::group($copy, 'Regulatory Compliance', '/services/indian-registration-compliances', 'Registrations, EPR filings and quality assurance services.', 'file', self::linksFrom($byPath, [
                 'services/indian-registration-compliances/environment-compliance/epr-for-e-waste',
                 'services/indian-registration-compliances/environment-compliance/epr-for-plastic-waste',
@@ -246,7 +246,7 @@ class HeaderMenu
                     self::fixedLink($copy, '/resources/update', 'Regulatory updates', 'Short notes on changing requirements and procedures.'),
                     self::fixedLink($copy, '/resources/standards', 'Standards library', 'Search Indian and international standards we track.'),
                 ]),
-                self::group($copy, 'Fieldwork and events', '/resources/audits', 'Audit notes and trade fairs listed on the website.', 'building', [
+                self::group($copy, 'Fieldwork and events', '/resources', 'Audit notes and trade fairs listed on the website.', 'building', [
                     self::fixedLink($copy, '/resources/audits', 'Audits & inspections', 'Factory audit and inspection case notes.'),
                     self::fixedLink($copy, '/resources/events', 'Trade fairs & events', 'Upcoming and recent industry exhibitions.'),
                 ]),

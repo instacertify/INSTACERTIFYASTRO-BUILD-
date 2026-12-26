@@ -1,0 +1,12 @@
+---
+interface Props {
+  schemas: Record<string, unknown>[];
+}
+const { schemas } = Astro.props;
+// Admin text may contain "</script>", which would end the tag early.
+const ldJson = (schema: Record<string, unknown>) => JSON.stringify(schema).replace(/</g, '\\u003c');
+---
+
+{schemas.map((schema) => (
+  <script type="application/ld+json" set:html={ldJson(schema)} />
+))}

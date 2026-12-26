@@ -37,6 +37,7 @@ class ConversionApis
         'event_id' => '/^[A-Za-z0-9-]{8,64}$/',
         'page_url' => '#^https?://[^\s<>"]{1,490}$#',
         'ga_client_id' => '/^\d{1,20}\.\d{1,20}$/',
+        'button_position' => '/^[a-z_-]{1,40}$/',
         'ga_session_id' => '/^\d{1,20}$/',
         'uet_vid' => '/^[A-Za-z0-9-]{16,64}$/',
         'msclkid' => '/^[A-Za-z0-9_-]{16,80}$/',
@@ -152,6 +153,8 @@ class ConversionApis
                 'params' => array_filter([
                     'form_name' => $lead->type,
                     'page_location' => $context['page_url'] ?? null,
+                    'page_path' => isset($context['page_url']) ? (parse_url((string) $context['page_url'], PHP_URL_PATH) ?: '/') : null,
+                    'button_position' => $context['button_position'] ?? null,
                     'session_id' => $context['ga_session_id'] ?? null,
                     'engagement_time_msec' => 1,
                 ], fn ($value) => $value !== null),

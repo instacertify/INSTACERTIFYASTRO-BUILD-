@@ -16,7 +16,14 @@ class SecurityHeaders
         $response->headers->set('X-Frame-Options', 'SAMEORIGIN');
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
         $response->headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
-        $response->headers->set('Content-Security-Policy', "frame-ancestors 'self'; object-src 'none'; base-uri 'self'");
+        $policy = "frame-ancestors 'self'; object-src 'none'; base-uri 'self'";
+        // Keep stricter policies set by controllers, for example on downloaded private files.
+        $existing = $response->headers->all('Content-Security-Policy');
+        if ($existing && ! in_array($policy, $existing, true)) {
+            $response->headers->set('Content-Security-Policy', [...$existing, $policy]);
+        } elseif (! $existing) {
+            $response->headers->set('Content-Security-Policy', $policy);
+        }
         $response->headers->remove('X-Powered-By');
         header_remove('X-Powered-By');
 

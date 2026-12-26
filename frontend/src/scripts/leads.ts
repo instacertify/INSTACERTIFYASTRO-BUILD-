@@ -1,8 +1,8 @@
-import { type ContactKind, conversionContext, hasConsent, onConsent, prefStorage, trackContact, trackLead } from './consent';
+import { type ContactKind, conversionContext, hasConsent, prefStorage, trackLead } from './consent';
+import { trackingPosition } from './trackingPosition';
+import { UTM_KEYS, attribution } from './attribution';
 
 const API_URL = (import.meta.env.PUBLIC_API_URL ?? 'http://localhost:8000').replace(/\/$/, '');
-const UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'gclid'] as const;
-
 declare global {
   interface Window {
     _paq?: unknown[][];
@@ -10,19 +10,10 @@ declare global {
   }
 }
 
-function rememberAttribution() {
-  if (!hasConsent('analytics')) return;
-  const params = new URLSearchParams(location.search);
-  for (const key of UTM_KEYS) {
-    const value = params.get(key);
-    if (value) sessionStorage.setItem(key, value);
-  }
-  if (!sessionStorage.getItem('first_referrer') && document.referrer && !document.referrer.startsWith(location.origin)) {
-    sessionStorage.setItem('first_referrer', document.referrer);
-  }
-}
+export { attribution } from './attribution';
 
 export function track(action: string, label?: string) {
+  if (!hasConsent('analytics') && !hasConsent('marketing')) return;
   window._paq?.push(['trackEvent', 'Lead', action, label]);
   window.dataLayer?.push({ event: `lead_${action}`, label });
 }
@@ -93,6 +84,7 @@ function initForm(form: HTMLFormElement) {
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    if (submit.disabled) return;
     const errorBox = form.querySelector<HTMLElement>('[data-form-error]')!;
     errorBox.textContent = '';
     delete errorBox.dataset.success;
@@ -104,11 +96,13 @@ function initForm(form: HTMLFormElement) {
     const marketing = form.querySelector<HTMLInputElement>('[name="marketing_opt_in"]');
     if (marketing) data.marketing_opt_in = marketing.checked;
     data.source_page = location.pathname;
-    data.referrer = sessionStorage.getItem('first_referrer') ?? undefined;
-    for (const key of UTM_KEYS) data[key] = sessionStorage.getItem(key) ?? undefined;
+    data.referrer = attribution('first_referrer');
+    data.landing_page = attribution('ic_landing_page');
+    for (const key of UTM_KEYS) data[key] = attribution(key);
     for (const key of Object.keys(data)) if (data[key] === '') delete data[key];
     const eventId = crypto.randomUUID();
-    data.tracking = conversionContext(eventId);
+    const position = trackingPosition(form);
+    data.tracking = conversionContext(eventId, position);
 
     submit.disabled = true;
     const originalLabel = submit.innerHTML;
@@ -133,16 +127,29 @@ function initForm(form: HTMLFormElement) {
       }
       if (!res.ok) throw new Error(String(res.status));
 
-      track('form_submit', form.dataset.leadForm);
-      trackLead(form.dataset.leadForm, eventId);
-      prefStorage().setItem('ic_lead_sent', String(Date.now()));
-      form.dispatchEvent(new CustomEvent('lead:sent'));
+      // The enquiry is already saved; tracking or storage errors must not report a failed submission.
+      for (const record of [
+        () => track('form_submit', form.dataset.leadForm),
+        () => trackLead(form.dataset.leadForm, eventId, position),
+        () => prefStorage().setItem('ic_lead_sent', String(Date.now())),
+        () => form.dispatchEvent(new CustomEvent('lead:sent')),
+      ]) {
+        try { record(); } catch { /* Continue showing the successful submission. */ }
+      }
       if (form.dataset.redirect) {
         const next = new URL(form.dataset.redirect, location.origin);
         next.searchParams.set('from', location.pathname);
         // Gives the conversion tags a moment to send before the page unloads.
         setTimeout(() => location.assign(next), 400);
         leaving = true;
+        window.addEventListener('pageshow', (event) => {
+          if (!event.persisted) return;
+          form.reset();
+          submit.disabled = false;
+          submit.innerHTML = originalLabel;
+          const firstStep = form.querySelector<HTMLElement>('[data-step]');
+          if (firstStep) showStep(form, Number(firstStep.dataset.step));
+        }, { once: true });
         return;
       }
       const success = form.parentElement?.querySelector<HTMLElement>('[data-form-success]');
@@ -173,14 +180,13 @@ function contactKind(href: string): ContactKind | null {
   return null;
 }
 
-onConsent(() => rememberAttribution());
 document.querySelectorAll<HTMLFormElement>('form[data-lead-form]').forEach(initForm);
 // One listener for the whole page, so call / WhatsApp / email links inside article text count too.
 document.addEventListener('click', (event) => {
   const el = (event.target as Element | null)?.closest?.<HTMLElement>('[data-track], a[href]');
   if (!el) return;
-  const kind = el instanceof HTMLAnchorElement ? contactKind(el.href) : null;
+  const link = (event.target as Element | null)?.closest?.<HTMLAnchorElement>('a[href]');
+  const kind = link ? contactKind(link.href) : null;
   const label = el.dataset.track ?? kind;
   if (label) track(`click_${label}`, location.pathname);
-  if (kind) trackContact(kind, (el as HTMLAnchorElement).href);
 });

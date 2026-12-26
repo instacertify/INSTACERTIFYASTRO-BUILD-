@@ -1,4 +1,6 @@
 ---
+import TechHeroBackdrop from './TechHeroBackdrop.astro';
+import SampleCertificate from './SampleCertificate.astro';
 import Layout from '../layouts/Layout.astro';
 import ClientLogoBand from './ClientLogoBand.astro';
 import Breadcrumbs from './Breadcrumbs.astro';
@@ -39,7 +41,8 @@ const description = [seo.description, page.excerpt].find((d) => d && d.length >=
 ---
 
 <Layout title={seo.title ?? `${page.title} | Instacertify`} description={description} image={seo.image ?? page.image ?? undefined} canonical={seo.canonical} seo={seo} modified={page.updatedAt} jsonLd={[breadcrumbSchema(site.url, trail, page.path)]}>
-  <section class="border-b border-slate-200 page-hero">
+  <section class="border-b border-slate-200 page-hero tech-hero" data-tech-hero>
+    <TechHeroBackdrop />
     <div class="container-page py-8 sm:py-12">
       <Breadcrumbs items={trail} />
       <h1 class="mt-5 max-w-3xl page-title">{page.title}</h1>
@@ -56,7 +59,7 @@ const description = [seo.description, page.excerpt].find((d) => d && d.length >=
         <section class="mt-12 first:mt-0" aria-label={s.title ?? page.title}>
           {s.title && <h2 class="page-h2 section-title">{s.title}</h2>}
           {s.description && <p class="mt-2 max-w-3xl text-slate-600">{s.description}</p>}
-          <ul class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <ul class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-list-pager={`content-${si}`} data-per-page="12" data-pager-label={`${s.title ?? page.title} pages`}>
             {(s.items ?? []).map((i, ii) => {
               if (!i.title) return null;
               const link = i.link_custom && i.link_custom !== '/' ? safeHref(resolve(i.link_custom)) : null;
@@ -70,7 +73,7 @@ const description = [seo.description, page.excerpt].find((d) => d && d.length >=
                       <h3 class:list={['font-semibold text-slate-900', link && 'group-hover:text-brand-700']}>{i.title}</h3>
                       {i.content && <p class="mt-1.5 text-sm leading-relaxed text-slate-600">{i.content}</p>}
                       <span class="mt-auto inline-flex items-center gap-1 pt-3 text-sm font-semibold text-brand-700">
-                        {link ? <>{i.link_text || 'Learn more'} <Icon name="arrow-right" class="size-4" /></> : <a href={`/contact?service=${encodeURIComponent(page.path)}`} class="-my-1 inline-block py-1">Get a quote</a>}
+                        {link ? <>{i.link_text && !/^learn more$/i.test(String(i.link_text).trim()) ? i.link_text : `Learn more about ${i.title}`} <Icon name="arrow-right" class="size-4" /></> : <a href={`/contact?service=${encodeURIComponent(page.path)}`} class="-my-1 inline-block py-1">Get a quote</a>}
                       </span>
                     </div>
                   </Tag>
@@ -138,6 +141,8 @@ const description = [seo.description, page.excerpt].find((d) => d && d.length >=
       </aside>
     </div>
   )}
+
+  <SampleCertificate path={page.path} title={page.title} standalone />
 
   <ClientLogoBand show={page.showClientLogos} />
   <CtaBand />

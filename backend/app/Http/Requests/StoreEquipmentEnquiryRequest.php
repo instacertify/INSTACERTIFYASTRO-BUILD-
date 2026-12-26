@@ -7,18 +7,36 @@ use Illuminate\Support\Str;
 
 class StoreEquipmentEnquiryRequest extends FormRequest
 {
+    use Concerns\NormalizesTextInput;
+
     public function authorize(): bool
     {
         return true;
     }
 
+    public const ATTRIBUTION_LIMITS = [
+        'landing_page' => 255, 'referrer' => 255, 'utm_source' => 100, 'utm_medium' => 100,
+        'utm_campaign' => 150, 'utm_term' => 150, 'gclid' => 255,
+    ];
+
     protected function prepareForValidation(): void
     {
+        $attribution = [];
+        foreach (self::ATTRIBUTION_LIMITS as $field => $limit) {
+            if ($this->has($field)) {
+                $value = $this->input($field);
+                $attribution[$field] = is_string($value) ? Str::limit($value, $limit, '') : null;
+            }
+        }
+        if (isset($attribution['landing_page']) && ! preg_match('#^/(?!/)[^?\#]*$#', $attribution['landing_page'])) {
+            $attribution['landing_page'] = null;
+        }
         $this->merge([
-            'email' => $this->filled('email') ? strtolower(trim((string) $this->input('email'))) : null,
-            'phone' => $this->filled('phone') ? preg_replace('/[^\d+]/', '', (string) $this->input('phone')) : null,
-            'source_page' => $this->filled('source_page') ? Str::limit((string) $this->input('source_page'), 255, '') : null,
-            'country' => $this->filled('country') ? trim((string) $this->input('country')) : 'India',
+            ...$attribution,
+            'email' => $this->normalizedInput('email', fn (string $v) => strtolower(trim($v))),
+            'phone' => $this->normalizedInput('phone', fn (string $v) => preg_replace('/[^\d+]/', '', $v)),
+            'source_page' => $this->normalizedInput('source_page', fn (string $v) => Str::limit($v, 255, '')),
+            'country' => $this->normalizedInput('country', fn (string $v) => trim($v), 'India'),
         ]);
     }
 
@@ -39,6 +57,7 @@ class StoreEquipmentEnquiryRequest extends FormRequest
             'instrument_slug' => ['nullable', 'string', 'max:160'],
             'category_slug' => ['nullable', 'string', 'max:160'],
             'source_page' => ['nullable', 'string', 'max:255'],
+            ...array_map(fn (int $limit) => ['nullable', 'string', 'max:'.$limit], self::ATTRIBUTION_LIMITS),
             'attachment' => ['nullable', 'file', 'max:5120', 'mimes:pdf,jpg,jpeg,png,webp,doc,docx', 'extensions:pdf,jpg,jpeg,png,webp,doc,docx'],
             'consent' => ['accepted'],
         ];

@@ -96,7 +96,36 @@ export interface LegalEntity {
   showOnWebsite: boolean;
 }
 
+export type HeroBackground = 'waves' | 'waves-only' | 'plain';
+export type LandingPhotoDisplay = 'auto' | 'inline' | 'background' | 'hidden';
+
+export interface HeroDesign {
+  background?: HeroBackground | null;
+  landingPhoto?: LandingPhotoDisplay | null;
+  linkLabel?: string | null;
+  linkIcon?: string | null;
+  linkIconImage?: string | null;
+  durationIcon?: string | null;
+  durationIconImage?: string | null;
+  productsLimit?: number | string | null;
+  productsMoreLabel?: string | null;
+  summaryVisible?: boolean | null;
+  summary?: Partial<Record<'products' | 'mandatory' | 'upcoming' | 'sectors' | 'sections', {
+    label?: string | null;
+    icon?: string | null;
+    iconImage?: string | null;
+  }>> | null;
+}
+
 export interface Site {
+  heroDesign?: HeroDesign | null;
+  sampleCertificates?: {
+    path: string;
+    heading?: string | null;
+    description?: string | null;
+    image?: string | null;
+    imageAlt?: string | null;
+  }[];
   name: string;
   tagline: string;
   description: string;
@@ -234,6 +263,7 @@ export interface HomeTile {
 
 /** Everything on the home page, edited in Admin → Website → Home page. */
 export interface Home {
+  tickerUpdates?: boolean;
   seo: { title: string; description: string } & Pick<Seo, 'schemaMode' | 'schema'>;
   hero: {
     badge?: string | null;
@@ -266,7 +296,10 @@ export interface Home {
   clientLogos: { name: string; image: string | null; url?: string | null }[];
   stats: { visible: boolean; iconAlign?: IconAlign | null; items: { value: string; label: string; icon?: IconName; iconImage?: IconImage }[] };
   marks: { visible: boolean; title?: string | null; items?: { id: string; label: string; href: string }[] };
-  popular: HomeSection & { items: { path: string; icon?: IconName; iconImage?: IconImage }[] };
+  popular: HomeSection & {
+    items: { path: string; icon?: IconName; iconImage?: IconImage }[];
+    featuredIcons?: { path: string; iconImage?: IconImage }[];
+  };
   explore: HomeSection & { items: HomeTile[] };
   industries: HomeSection;
   whatWeDo?: HomeSection & { intro?: string | null; items: HomeTile[] };
@@ -384,7 +417,34 @@ export interface Seo {
 
 type SectionKey = 'body' | 'documents' | 'steps' | 'timeline' | 'costs' | 'validity' | 'faqs' | 'products';
 
+export interface ServiceSummary {
+  directAnswer?: string | null;
+  price?: string | null;
+  time?: string | null;
+  authority?: string | null;
+  validity?: string | null;
+  documents?: string | null;
+  projectTitle?: string | null;
+  projectText?: string | null;
+}
+
 export interface ServiceDetail {
+  summaryDetails?: ServiceSummary | null;
+  heroBackground?: HeroBackground | null;
+  heroStepsVisible?: boolean | null;
+  heroStepsLinkLabel?: string | null;
+  productsLimit?: number | string | null;
+  productsMoreLabel?: string | null;
+  productsMoreMode?: 'expand' | 'standards' | null;
+  productsMoreCategory?: string | null;
+  tipVisible?: boolean | null;
+  sectionTabsVisible?: boolean | null;
+  sectionTabLabels?: Partial<Record<'overview' | 'documents' | 'process' | 'products' | 'cost' | 'validity' | 'faq', string | null>> | null;
+  hiddenSectionTabs?: Partial<Record<'overview' | 'documents' | 'process' | 'products' | 'cost' | 'validity' | 'faq', boolean | null>> | null;
+  heroStepsLinkIcon?: string | null;
+  heroStepsLinkIconImage?: string | null;
+  heroStepsDurationIcon?: string | null;
+  heroStepsDurationIconImage?: string | null;
   seoTitle?: string;
   seoDescription?: string;
   eyebrow?: string;
@@ -615,6 +675,17 @@ export interface Standard {
   productsTitle?: string | null;
   products?: StandardProduct[];
   facts?: { label: string; value: string }[];
+  technicalDetails?: {
+    isNumber?: string | null;
+    hsn?: string | null;
+    qcoStatus?: string | null;
+    qcoDate?: string | null;
+    markingFee?: string | null;
+    testingPrice?: string | null;
+    recognisedLabs?: number | string | null;
+    lastChecked?: string | null;
+    officialOrder?: string | null;
+  } | null;
   faqs?: { q: string; a: string }[];
   image?: string | null;
   imageAlt?: string | null;
@@ -645,7 +716,7 @@ export interface PageRecord {
   image: string | null;
   updatedAt: string | null;
   content?: string | null;
-  blocks?: ({ sections?: Record<string, any>[] } & AboutBlocks) | null;
+  blocks?: ({ sections?: Record<string, any>[]; summaryDetails?: ServiceSummary | null } & AboutBlocks) | null;
   seo?: Seo;
   /** The "Trusted by" client logo strip after the content, ticked per page in the admin. */
   showClientLogos?: boolean;

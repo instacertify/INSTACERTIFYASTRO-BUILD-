@@ -121,7 +121,7 @@ const presetRequirement = services.find((s) => s.path === servicePath);
     !bare && (full ? 'p-6 sm:p-8' : hero ? ['rounded-[1.25rem] border-brand-100 shadow-[0_24px_50px_-24px_rgb(28_118_163/0.45)]', compact ? 'p-5 sm:p-6' : 'p-6 sm:p-7'] : 'rounded-[1.25rem] p-5 shadow-[0_8px_28px_rgb(0_0_0/0.06)] sm:p-6'),
   ]}
 >
-  <form data-lead-form={id} data-service-requirements={serviceRequirements} data-redirect={redirect} novalidate={false} class:list={[dense ? 'space-y-2.5' : hero && !compact ? 'space-y-5' : 'space-y-4']}>
+  <form method="post" data-lead-form={id} data-service-requirements={serviceRequirements} data-redirect={redirect} novalidate={false} class:list={[dense ? 'space-y-2.5' : hero && !compact ? 'space-y-5' : 'space-y-4']}>
     <div class:list={[caps && 'text-center', hero && ['border-b border-slate-100', compact ? 'pb-4' : 'pb-5']]}>
       <p class:list={['text-slate-900', bare && 'pr-8', caps ? 'text-lg leading-snug font-bold tracking-[0.04em] uppercase sm:text-xl' : hero ? ['leading-tight tracking-[-0.01em] text-slate-950', compact ? 'text-xl font-semibold' : 'text-[1.375rem] font-bold'] : dense ? 'text-base leading-tight font-bold' : 'text-lg font-bold']}>{title}</p>
       {subtitle && <p class:list={[hero ? 'mt-2 leading-relaxed text-slate-600' : dense ? 'mt-0.5 text-xs text-slate-500' : 'mt-1 text-sm text-slate-500']}>{subtitle}</p>}

@@ -1,4 +1,5 @@
 ---
+import TechHeroBackdrop from '../../../components/TechHeroBackdrop.astro';
 import Layout from '../../../layouts/Layout.astro';
 import Breadcrumbs from '../../../components/Breadcrumbs.astro';
 import Icon from '../../../components/Icon.astro';
@@ -79,7 +80,8 @@ const productLd = {
   preloadImage={mainPhoto ? { src: mainPhoto.src, srcset: mainPhoto.srcset, sizes: gallerySizes } : null}
   jsonLd={[breadcrumbSchema(site.url, trail, `equipment/${category}/${slug}`), productLd]}
 >
-  <section class="eq-hero">
+  <section class="eq-hero tech-hero" data-tech-hero>
+    <TechHeroBackdrop />
     <div class="container-page py-8">
       <Breadcrumbs items={trail} always />
     </div>

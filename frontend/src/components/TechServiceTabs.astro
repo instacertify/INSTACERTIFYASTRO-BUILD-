@@ -1,0 +1,121 @@
+---
+interface Props {
+  tabs: { id: string; label: string }[];
+  label: string;
+}
+const { tabs, label } = Astro.props;
+---
+
+<div class="tech-tabs-sticky sticky top-16 z-30">
+  <nav aria-label={label} class="container-page">
+    <div class="tech-tabs">
+      <ul data-tabs class="tech-tabs-list">
+        {tabs.map((t, i) => (
+          <li>
+            <a href={`#${t.id}`} data-tab={t.id} aria-current={i === 0 ? 'true' : undefined}>{t.label}</a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </nav>
+</div>
+
+<style>
+  .tech-tabs-sticky {
+    border-bottom: 1px solid #dfe5e8;
+    background: #fff;
+  }
+
+  .tech-tabs-list {
+    display: flex;
+    align-items: stretch;
+    justify-content: space-evenly;
+    gap: 0.2rem;
+    margin: 0;
+    padding: 0;
+    overflow-x: auto;
+    list-style: none;
+    scrollbar-width: none;
+  }
+
+  .tech-tabs-list::-webkit-scrollbar {
+    display: none;
+  }
+
+  .tech-tabs-list[data-fade="end"] {
+    mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
+  }
+  .tech-tabs-list[data-fade="start"] {
+    mask-image: linear-gradient(to left, #000 calc(100% - 2rem), transparent);
+  }
+  .tech-tabs-list[data-fade="both"] {
+    mask-image: linear-gradient(to right, transparent, #000 2rem, #000 calc(100% - 2rem), transparent);
+  }
+
+  .tech-tabs-list li {
+    display: flex;
+    flex: 0 0 auto;
+  }
+
+  .tech-tabs-list a {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 3.5rem;
+    padding: 0 0.8rem;
+    color: #075477;
+    font-family: var(--font-sans, "Inter Variable", sans-serif);
+    font-size: 1.0925rem;
+    font-weight: 644;
+    line-height: 1.2;
+    text-decoration: none;
+    white-space: nowrap;
+    background: transparent;
+  }
+
+  .tech-tabs-list a:hover,
+  .tech-tabs-list a[aria-current="true"] {
+    background: #eef4f6;
+    color: #075477;
+  }
+
+  .tech-tabs-list a[aria-current="true"]::after {
+    content: "";
+    position: absolute;
+    right: 0.55rem;
+    bottom: 0;
+    left: 0.55rem;
+    height: 3px;
+    background: #f36b21;
+  }
+
+  .tech-tabs-list a:focus-visible {
+    outline: 2px solid #075477;
+    outline-offset: -2px;
+  }
+
+  @media (min-width: 48rem) and (max-width: 79.99rem) {
+    .tech-tabs-list a {
+      padding-inline: 0.42rem;
+      font-size: 0.989rem;
+    }
+  }
+
+  @media (min-width: 48rem) and (max-width: 63.99rem) {
+    .tech-tabs-list a {
+      font-size: 0.897rem;
+    }
+  }
+
+  @media (max-width: 47.999rem) {
+    .tech-tabs-list {
+      justify-content: flex-start;
+    }
+
+    .tech-tabs-list a {
+      min-height: 3rem;
+      font-size: 0.95rem;
+    }
+  }
+</style>

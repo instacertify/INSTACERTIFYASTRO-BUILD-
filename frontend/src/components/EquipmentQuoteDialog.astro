@@ -28,6 +28,8 @@ const page = (await getEquipment())?.page;
   document.addEventListener('click', (event) => {
     const button = (event.target as HTMLElement | null)?.closest<HTMLElement>('[data-eq-quote]');
     if (!button || !dialog || !form) return;
+    if (dialog.open || form.getAttribute('aria-busy') === 'true') return;
+    form.dispatchEvent(new Event('equipment:reset'));
     const product = button.dataset.product || '';
     const model = button.dataset.model || '';
     fill('product_name', product);

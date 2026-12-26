@@ -11,6 +11,8 @@ use Illuminate\Validation\Validator;
 
 class StoreJobApplicationRequest extends FormRequest
 {
+    use Concerns\NormalizesTextInput;
+
     public ?Vacancy $vacancy = null;
 
     public function authorize(): bool
@@ -21,8 +23,8 @@ class StoreJobApplicationRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $this->merge([
-            'email' => $this->filled('email') ? strtolower(trim($this->input('email'))) : null,
-            'phone' => $this->filled('phone') ? preg_replace('/[^\d+]/', '', $this->input('phone')) : null,
+            'email' => $this->normalizedInput('email', fn (string $v) => strtolower(trim($v))),
+            'phone' => $this->normalizedInput('phone', fn (string $v) => preg_replace('/[^\d+]/', '', $v)),
             'consent' => $this->boolean('consent'),
         ]);
     }
@@ -58,6 +60,10 @@ class StoreJobApplicationRequest extends FormRequest
                     $validator->errors()->add('vacancy', 'Please apply for one of the open positions.');
                 }
 
+                return;
+            }
+
+            if (! is_string($slug)) {
                 return;
             }
 

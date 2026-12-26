@@ -104,7 +104,7 @@ export function cookieCatalog(site: Site, matomo: boolean): CategoryInfo[] {
         hi: 'हमें यह समझने में मदद करती हैं कि कौन-से पेज उपयोगी हैं और विज़िटर कहाँ से आते हैं, ताकि हम साइट बेहतर बना सकें।',
       },
       items: [
-        { name: 'utm_source, utm_medium, utm_campaign, utm_term, gclid, first_referrer', provider: 'instacertify.com', storage: 'Session storage', duration: 'Until you close the tab', purpose: 'Remembers which campaign, ad or website brought you here, sent with your enquiry.' },
+        { name: 'utm_source, utm_medium, utm_campaign, utm_term, gclid, first_referrer, ic_landing_page', provider: 'instacertify.com', storage: 'Session storage', duration: 'Until you close the tab', purpose: 'Remembers which campaign, ad, website or landing page brought you here, sent with your enquiry.' },
         ...(matomo
           ? [
               { name: '_pk_id.*', provider: 'Matomo (self-hosted)', storage: 'Cookie' as const, duration: '13 months', purpose: 'Distinguishes visits by the same browser for visit statistics.' },

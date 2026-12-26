@@ -7,6 +7,8 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class StorePaymentRequest extends FormRequest
 {
+    use Concerns\NormalizesTextInput;
+
     public function authorize(): bool
     {
         return true;
@@ -18,11 +20,24 @@ class StorePaymentRequest extends FormRequest
 
         $this->merge([
             // "1,50,000.00" or "₹ 1500" as typed from an invoice.
-            'amount' => is_string($amount) ? preg_replace('/[^\d.]/', '', $amount) : $amount,
-            'email' => $this->filled('email') ? strtolower(trim($this->input('email'))) : null,
-            'phone' => $this->filled('phone') ? preg_replace('/[^\d+]/', '', $this->input('phone')) : null,
-            'invoice_number' => $this->filled('invoice_number') ? strtoupper(trim($this->input('invoice_number'))) : null,
+            'amount' => is_string($amount) ? $this->normalizeAmount($amount) : $amount,
+            'email' => $this->normalizedInput('email', fn (string $v) => strtolower(trim($v))),
+            'phone' => $this->normalizedInput('phone', fn (string $v) => preg_replace('/[^\d+]/', '', $v)),
+            'invoice_number' => $this->normalizedInput('invoice_number', fn (string $v) => strtoupper(trim($v))),
         ]);
+    }
+
+    /** Accept invoice formatting without silently turning a negative or mistyped amount into another value. */
+    private function normalizeAmount(string $amount): string
+    {
+        $value = trim($amount);
+        $value = preg_replace('/^(?:₹|\$|€|£|Rs\.?|INR|USD|EUR|GBP|AED|SGD|AUD|CAD)\s*/iu', '', $value) ?? $value;
+        $value = preg_replace('/\s*(?:INR|USD|EUR|GBP|AED|SGD|AUD|CAD)$/i', '', $value) ?? $value;
+        if (preg_match('/^(?:\d+|\d{1,3}(?:,\d{2,3})+)(?:\.\d*)?$/', $value) || preg_match('/^\.\d+$/', $value)) {
+            return str_replace(',', '', $value);
+        }
+
+        return $amount;
     }
 
     public function rules(): array

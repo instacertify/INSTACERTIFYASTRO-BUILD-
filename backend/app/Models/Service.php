@@ -92,6 +92,27 @@ class Service extends Model
                 $service->test_categories = TestCategories::guess($service);
             }
         });
+        static::updating(function (Service $service): void {
+            if (! $service->isDirty('path')) {
+                return;
+            }
+            $old = (string) $service->getOriginal('path');
+            $saved = Setting::get(\App\Support\SampleCertificates::KEY);
+            if (! is_array($saved) && $old !== \App\Support\SampleCertificates::CRS_PATH) {
+                return;
+            }
+            $settings = \App\Support\SampleCertificates::settings();
+            $changed = false;
+            foreach ($settings['items'] as $i => $item) {
+                if (($item['path'] ?? null) === $old) {
+                    $settings['items'][$i]['path'] = $service->path;
+                    $changed = true;
+                }
+            }
+            if ($changed) {
+                Setting::updateOrCreate(['key' => \App\Support\SampleCertificates::KEY], ['value' => $settings]);
+            }
+        });
     }
 
     public function scopePublished(Builder $query): Builder

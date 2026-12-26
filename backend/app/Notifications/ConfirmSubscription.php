@@ -26,7 +26,10 @@ class ConfirmSubscription extends Notification implements ShouldQueue
             ->subject('Confirm your Instacertify updates subscription')
             ->greeting('One click to go')
             ->line('Please confirm you want BIS, CE, FCC and other regulatory updates from Instacertify.')
-            ->action('Confirm subscription', URL::temporarySignedRoute('api.subscribers.confirm', now()->addDays(7), ['subscriber' => $this->subscriber]))
+            ->action('Confirm subscription', URL::temporarySignedRoute('api.subscribers.confirm', now()->addDays(7), [
+                'subscriber' => $this->subscriber,
+                'consent' => $this->subscriber->consented_at?->getTimestamp() ?? 0,
+            ]))
             ->line('Didn’t sign up? Just ignore this email — you won’t hear from us.');
     }
 }

@@ -4,7 +4,7 @@ import wordmark from '../assets/brand/logo-wordmark-white.png';
 import Icon from './Icon.astro';
 import NewsletterForm from './NewsletterForm.astro';
 import type { Site } from '../lib/types';
-import { fillCopy, getContactBoxes, getPageCopy } from '../lib/content';
+import { fillCopy, getPageCopy } from '../lib/content';
 import { atHeight } from '../lib/images';
 import { socialLinks } from '../lib/social';
 import { shownEntities } from '../lib/entities';
@@ -15,7 +15,7 @@ interface Props {
 }
 
 const { site } = Astro.props;
-const [{ footerLocation }, copy] = await Promise.all([getContactBoxes(), getPageCopy()]);
+const copy = await getPageCopy();
 const words = copy.chrome;
 const logoImg = site.logo ? await atHeight(site.logo, 36) : null;
 const social = socialLinks(site);
@@ -33,7 +33,6 @@ const columns = (site.footer.columns ?? [])
   .map((c) => ({ ...c, links: c.links.filter(unseen) }))
   .filter((c) => c.links.length > 0);
 const bottomLinks = (site.footer.bottomLinks ?? [{ label: 'Privacy', href: '/privacy-policy' }, { label: 'Sitemap', href: '/html-sitemap' }]).filter(unseen);
-const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(site.contact.address)}`;
 ---
 
 <footer class="panel-logo border-t border-white/15 bg-brand-700 text-brand-100">
@@ -43,23 +42,17 @@ const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURICompo
         <Icon name="chevron-up" class="size-3.5" />{words.footerBackToTop}
       </button>
 
-      <div class:list={['grid gap-5 pt-14 pb-10 lg:items-center lg:gap-0', newsletter && 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)_minmax(0,1fr)]']}>
-        {newsletter && (
-          <>
-            <div class="lg:pr-10">
-              <p class="flex items-center gap-2 text-lg font-semibold text-white"><Icon name="mail" class="size-5 text-accent-400" />{newsletter.title}</p>
-              <p class="mt-1.5 text-sm leading-relaxed text-brand-200">{newsletter.text}</p>
-            </div>
-            <NewsletterForm class="lg:pr-10" />
-          </>
-        )}
-        <div class:list={['flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between', newsletter && 'mt-3 border-t border-white/15 pt-8 lg:mt-0 lg:flex-col lg:items-start lg:gap-3 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-10']}>
-          <p class="text-sm leading-relaxed text-brand-200">{footerLocation.text}</p>
-          <a href={mapUrl} target="_blank" rel="noopener" class="inline-flex h-10 shrink-0 items-center gap-2 self-start rounded-full border border-white/40 px-5 text-sm font-semibold text-white transition-colors hover:border-white hover:bg-white hover:text-brand-700 sm:self-auto lg:self-start">
-            <Icon name="map-pin" class="size-4" />{footerLocation.button}
-          </a>
+      {newsletter ? (
+        <div class="grid gap-5 pt-12 pb-10 lg:grid-cols-2 lg:items-start lg:gap-10">
+          <div>
+            <p class="flex items-center gap-2 text-lg font-semibold text-white lg:min-h-11"><Icon name="mail" class="size-5 text-accent-400" />{newsletter.title}</p>
+            <p class="mt-1.5 text-sm leading-relaxed text-brand-200 lg:mt-2">{newsletter.text}</p>
+          </div>
+          <NewsletterForm class="" />
         </div>
-      </div>
+      ) : (
+        <div class="h-12" aria-hidden="true"></div>
+      )}
     </div>
   </div>
 

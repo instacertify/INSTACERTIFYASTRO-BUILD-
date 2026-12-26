@@ -1,9 +1,11 @@
 ---
+import TechHeroBackdrop from './TechHeroBackdrop.astro';
 import Layout from '../layouts/Layout.astro';
 import Icon from './Icon.astro';
 import MaterialIcon from './MaterialIcon.astro';
 import Breadcrumbs from './Breadcrumbs.astro';
 import CtaBand from './CtaBand.astro';
+import SampleCertificate from './SampleCertificate.astro';
 import { fillCopy, getPageCopy, getServices, getSite, getTestCategories } from '../lib/content';
 import { breadcrumbSchema, trailFor } from '../lib/breadcrumbs';
 import { iconAlign, stackClass } from '../lib/iconAlign';
@@ -67,7 +69,8 @@ const jsonLd = [
 ---
 
 <Layout title={`${title} | Instacertify`} description={description} jsonLd={jsonLd}>
-  <section class="border-b border-slate-200 page-hero">
+  <section class="border-b border-slate-200 page-hero tech-hero" data-tech-hero>
+    <TechHeroBackdrop />
     <div class="container-page py-8 sm:py-12">
       <Breadcrumbs items={trail} />
       <h1 class="mt-5 flex max-w-3xl items-center gap-3 page-title">
@@ -81,7 +84,7 @@ const jsonLd = [
   {!category ? (
     <div class="surface-tint">
     <div class="container-page py-10 sm:py-14">
-      <ul class="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
+      <ul class="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4" data-list-pager="testing-categories" data-per-page="16" data-pager-label="Testing categories pages">
         {categories.map((c) => {
           const n = inCategory(c.slug).length;
           return (
@@ -100,7 +103,7 @@ const jsonLd = [
   ) : (
     <div class="surface-tint">
     <div class="container-page grid gap-10 py-10 sm:py-14 lg:grid-cols-[minmax(0,1fr)_16rem] lg:gap-14">
-      <div class="min-w-0 space-y-10">
+      <div class="min-w-0 space-y-10" data-list-pager="tests" data-pager-items="[data-test-item]" data-pager-groups="[data-test-group]" data-per-page="12" data-pager-label="Tests pages" data-pager-inside>
         {groups.length === 0 && (
           <div class="max-w-2xl">
             <h2 class="page-h2 section-title">We arrange {named(category.label)} on request</h2>
@@ -111,13 +114,13 @@ const jsonLd = [
           </div>
         )}
         {groups.map(([key, list]) => (
-          <section aria-labelledby={`g-${key || 'general'}`}>
+          <section aria-labelledby={`g-${key || 'general'}`} data-test-group>
             {groups.length > 1
               ? <h2 id={`g-${key || 'general'}`} class="mb-4 flex items-baseline gap-2 page-h2 section-title">{key ? groupLabels[key] ?? key : 'Other tests'}<span class="text-base font-semibold text-slate-500">{list.length}</span></h2>
               : <h2 id={`g-${key || 'general'}`} class="sr-only">{category.label} tests</h2>}
             <ul class="grid gap-4 sm:grid-cols-2">
               {list.map((s) => (
-                <li>
+                <li data-test-item>
                   <a href={s.url} class="card-hover group flex h-full flex-col p-5">
                     <span class="font-bold leading-snug text-slate-900 group-hover:text-brand-700">{tileTitle(s, Boolean(key) && groups.length > 1)}</span>
                     <span class="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-brand-700">
@@ -146,6 +149,8 @@ const jsonLd = [
     </div>
     </div>
   )}
+
+  <SampleCertificate path={path} title={title} kind="testing" standalone />
 
   <CtaBand
     title={category ? `Need ${named(category.label)}?` : 'Not sure which tests your product needs?'}

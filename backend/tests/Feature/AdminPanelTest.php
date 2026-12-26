@@ -34,8 +34,12 @@ class AdminPanelTest extends TestCase
             $this->get($url)->assertRedirect('/admin/login');
         }
 
-        foreach (['/admin/register', '/api/user', '/filament/exports/1/download', '/filament/imports/1/failed-rows/download'] as $url) {
+        foreach (['/admin/register', '/api/user'] as $url) {
             $this->get($url)->assertNotFound();
+        }
+
+        foreach (['/filament/exports/1/download', '/filament/imports/1/failed-rows/download'] as $url) {
+            $this->get($url)->assertUnauthorized();
         }
 
         $this->get('/storage/legacy-urls-backup-2026-10.json')->assertNotFound();

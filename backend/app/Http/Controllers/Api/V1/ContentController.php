@@ -48,6 +48,8 @@ class ContentController extends Controller
         $site['nav'] = HeaderMenu::forApi($site['nav'] ?? []);
         $site['footer'] = FooterMenu::forApi($site['footer'] ?? []);
         $site['home'] = HomePage::forApi();
+        $site['sampleCertificates'] = \App\Support\SampleCertificates::forApi();
+        $site['heroDesign'] = \App\Support\HeroDesign::forApi();
         $site['process'] = HomePage::process($site['home']);
         $site['privacy'] = Arr::only(Privacy::settings(), ['version', 'grievanceOfficer', 'grievanceEmail', 'applicationMonths', 'consentLogMonths', 'ipDays']);
         $site['careers'] = Careers::settings();

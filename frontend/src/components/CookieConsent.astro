@@ -142,8 +142,48 @@ const tracking = import.meta.env.PROD ? trackingConfig(site) : {};
   #cookie-consent[data-lang='hi'] [data-l='en'] {
     display: none;
   }
+
+  @media (width < 48rem) {
+    #cookie-consent [data-cookie-banner] {
+      max-height: 70dvh;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+
+    #cookie-consent [data-cookie-banner] > div > p {
+      font-size: .8125rem;
+      line-height: 1.45;
+    }
+
+    #cookie-consent [data-cookie-banner] > div > div:last-child {
+      flex-wrap: wrap;
+      gap: .375rem;
+      margin-top: .5rem;
+    }
+
+    #cookie-consent [data-cookie-banner] > div > div:last-child button {
+      min-height: 2.5rem;
+      padding-inline: .5rem;
+    }
+
+    #cookie-consent [data-cookie-banner] > div > div:last-child [data-cookie-manage] {
+      padding-inline: 0;
+    }
+
+    /* The consent notice takes priority until the visitor makes a choice. */
+    html:has(#cookie-consent [data-cookie-banner]:not([hidden])) [data-mobile-cta] {
+      visibility: hidden;
+    }
+  }
+
+  @media (width >= 40rem) and (width < 48rem) {
+    #cookie-consent [data-cookie-banner] {
+      max-width: calc(100% - 2rem);
+    }
+  }
 </style>
 
 <script>
   import '../scripts/consent';
+  import '../scripts/attribution';
 </script>

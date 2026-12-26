@@ -172,6 +172,55 @@ class MediaUploadsTest extends TestCase
             ->assertJsonPath('data.home.whyUs.items.1.iconImage', null);
     }
 
+    public function test_popular_certification_icons_can_be_changed_for_featured_and_selected_services(): void
+    {
+        $service = Service::where('path', 'certification/india/bis-crs-mark-certification')->sole();
+        $service->update(['is_featured' => true, 'is_published' => true, 'sort' => -100]);
+        $key = \App\Support\HomePage::popularIconKey($service->path);
+        $field = "data.popular.featuredIcons.{$key}.iconImage";
+
+        $page = Livewire::test(ManageHomePage::class)
+            ->assertSee('Icons for featured service cards')
+            ->assertSee('Recommended size: 256 × 256 px (square).')
+            ->assertSee($service->title);
+
+        $page->set($field, [UploadedFile::fake()->image('popular.png', 512, 512)])
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $home = Setting::get('home');
+        $path = $home['popular']['featuredIcons'][$key]['iconImage'];
+        $this->assertStringStartsWith('icons/home/', $path);
+        $this->assertSame([], array_values($home['popular']['items'] ?? []));
+        $this->assertSame([256, 256], Images::dimensions($path));
+        $this->getJson('/api/v1/site')->assertJsonPath('data.home.popular.featuredIcons', [
+            ['path' => $service->path, 'iconImage' => $this->url($path)],
+        ]);
+
+        $page = Livewire::test(ManageHomePage::class)
+            ->set('data.popular.items', [
+                'custom' => ['path' => $service->path, 'icon' => null, 'iconImage' => null],
+            ])
+            ->assertDontSee('Icons for featured service cards')
+            ->set('data.popular.items.custom.iconImage', [UploadedFile::fake()->image('custom.png', 256, 256)])
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $custom = Setting::get('home')['popular']['items'][0]['iconImage'];
+        $this->assertStringStartsWith('icons/home/', $custom);
+        $this->getJson('/api/v1/site')
+            ->assertJsonPath('data.home.popular.items.0.iconImage', $this->url($custom))
+            ->assertJsonPath('data.home.popular.featuredIcons.0.iconImage', $this->url($path));
+
+        Livewire::test(ManageHomePage::class)
+            ->set('data.popular.items', [])
+            ->set($field, null)
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->getJson('/api/v1/site')->assertJsonPath('data.home.popular.featuredIcons', []);
+    }
+
     public function test_industry_icons_and_social_images_reach_the_api(): void
     {
         $industry = Industry::firstOrFail();
@@ -191,76 +240,34 @@ class MediaUploadsTest extends TestCase
         $this->get('/admin/manage-site?tab=testing-industries')->assertOk();
     }
 
-    public function test_hero_watermark_is_uploaded_served_and_replaced(): void
+    public function test_saving_site_settings_preserves_previous_hero_background_data(): void
     {
         $this->getJson('/api/v1/site')
             ->assertJsonPath('data.heroWatermark', null)
             ->assertJsonPath('data.heroWatermarkHue', '#075477')
             ->assertJsonPath('data.heroColor', '#e6f4f9')
-            ->assertJsonPath('data.heroWatermarkVisible', true);
+            ->assertJsonPath('data.heroWatermarkVisible', true)
+            ->assertJsonPath('data.heroDesign.background', 'waves');
+
+        $disk = Storage::disk(config('instacertify.media_disk'));
+        $disk->put('branding/previous.webp', 'previous image');
+        $legacy = [
+            'heroWatermark' => 'branding/previous.webp',
+            'heroWatermarkHue' => '#2c9b91',
+            'heroColor' => '#cfe8f3',
+            'heroWatermarkVisible' => false,
+        ];
+        Setting::updateOrCreate(['key' => 'site'], ['value' => [...Setting::get('site', []), ...$legacy]]);
 
         Livewire::test(ManageSite::class)
-            ->fillForm([
-                'heroWatermark' => UploadedFile::fake()->image('watermark.jpg', 1600, 900),
-                'heroWatermarkHue' => '#075477',
-                'heroColor' => '#e6f4f9',
-                'heroWatermarkVisible' => true,
-            ])
+            ->assertSee('Hero background')
+            ->assertDontSee('Hero colour and watermark')
             ->call('save')
             ->assertHasNoErrors();
 
-        $first = Setting::get('site')['heroWatermark'];
-        $this->assertStringStartsWith('branding/', $first);
-        $this->assertStringEndsWith('.webp', $first);
-        $this->getJson('/api/v1/site')
-            ->assertJsonPath('data.heroWatermark', $this->url($first))
-            ->assertJsonPath('data.heroWatermarkHue', '#075477')
-            ->assertJsonPath('data.heroColor', '#e6f4f9');
-
-        Livewire::test(ManageSite::class)
-            ->set('data.heroWatermark', null)
-            ->set('data.heroWatermark', [UploadedFile::fake()->image('pattern.png', 1400, 800)])
-            ->set('data.heroWatermarkHue', '#2C9B91')
-            ->set('data.heroColor', '#cfe8f3')
-            ->call('save')
-            ->assertHasNoErrors();
-
-        $second = Setting::get('site')['heroWatermark'];
-        $this->assertNotSame($first, $second);
-        Storage::disk(config('instacertify.media_disk'))->assertMissing($first)->assertExists($second);
-        $this->getJson('/api/v1/site')
-            ->assertJsonPath('data.heroWatermarkHue', '#2c9b91')
-            ->assertJsonPath('data.heroColor', '#cfe8f3');
-
-        $gif = "GIF89a\x01\x00\x01\x00\x00\x00\x00;";
-        Livewire::test(ManageSite::class)
-            ->set('data.heroWatermark', null)
-            ->set('data.heroWatermark', [UploadedFile::fake()->createWithContent('mark.gif', $gif)->mimeType('image/gif')])
-            ->call('save')
-            ->assertHasNoErrors();
-        $animated = Setting::get('site')['heroWatermark'];
-        $this->assertNotSame($second, $animated);
-        $this->assertStringEndsWith('.gif', $animated);
-        $this->getJson('/api/v1/site')->assertJsonPath('data.heroWatermark', $this->url($animated));
-
-        $mp4 = "\x00\x00\x00\x18ftypisom\x00\x00\x00\x00isommp41";
-        Livewire::test(ManageSite::class)
-            ->set('data.heroWatermark', null)
-            ->set('data.heroWatermark', [UploadedFile::fake()->createWithContent('mark.mp4', $mp4)->mimeType('video/mp4')])
-            ->call('save')
-            ->assertHasNoErrors();
-        $clip = Setting::get('site')['heroWatermark'];
-        $this->assertStringEndsWith('.mp4', $clip);
-        $this->getJson('/api/v1/site')->assertJsonPath('data.heroWatermark', $this->url($clip));
-
-        Livewire::test(ManageSite::class)->set('data.heroWatermark', null)->call('save')->assertHasNoErrors();
-
-        Storage::disk(config('instacertify.media_disk'))->assertMissing($clip);
-        $this->getJson('/api/v1/site')->assertJsonPath('data.heroWatermark', null);
-
-        Livewire::test(ManageSite::class)->set('data.heroWatermarkVisible', false)->call('save')->assertHasNoErrors();
-        $this->getJson('/api/v1/site')->assertJsonPath('data.heroWatermarkVisible', false);
-        $this->get('/admin/manage-site?tab=branding')->assertOk()->assertSee('Hero colour and watermark')->assertSee('The homepage hero stays white')->assertSee('Admin login');
+        $this->assertEquals($legacy, array_intersect_key(Setting::get('site'), $legacy));
+        $disk->assertExists('branding/previous.webp');
+        $this->get('/admin/manage-site?tab=branding')->assertOk()->assertSee('Hero background')->assertSee('Admin login');
     }
 
     public function test_login_hue_tints_the_admin_sign_in_panel(): void

@@ -71,6 +71,8 @@ class PageResource extends Resource
                     ClientLogosToggle::make(),
                 ]),
                 self::aboutSections(),
+                \App\Filament\Components\ServiceSummaryFields::make()
+                    ->visible(fn (Get $get) => $get('template') === 'landing'),
                 Section::make('Structured blocks')
                     ->description('Imported landing/hub sections. Edit with care.')
                     ->columnSpanFull()
@@ -92,16 +94,34 @@ class PageResource extends Resource
         if (($data['template'] ?? null) === 'about') {
             $data['about'] = $data['data'] ?? [];
         }
+        if (($data['template'] ?? null) === 'landing') {
+            $data['summaryDetails'] = is_array($data['data']['summaryDetails'] ?? null) ? $data['data']['summaryDetails'] : [];
+        }
 
         return $data;
     }
 
-    public static function aboutBlocksForSave(array $data): array
+    public static function aboutBlocksForSave(array $data, ?Page $record = null): array
     {
         if (($data['template'] ?? null) === 'about') {
             $data['data'] = $data['about'] ?? null;
         }
         unset($data['about']);
+
+        if (($data['template'] ?? null) === 'landing' && is_array($data['summaryDetails'] ?? null)) {
+            $summary = array_filter($data['summaryDetails'], fn ($value) => is_string($value) && trim($value) !== '');
+            $blocks = array_key_exists('data', $data) ? $data['data'] : $record?->data;
+            $blocks = is_array($blocks) ? $blocks : [];
+            if ($summary !== [] || array_key_exists('summaryDetails', $blocks)) {
+                if ($summary !== []) {
+                    $blocks['summaryDetails'] = $summary;
+                } else {
+                    unset($blocks['summaryDetails']);
+                }
+                $data['data'] = $blocks;
+            }
+        }
+        unset($data['summaryDetails']);
 
         return $data;
     }

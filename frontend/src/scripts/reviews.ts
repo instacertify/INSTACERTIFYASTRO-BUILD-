@@ -63,6 +63,12 @@ async function refresh() {
     const list = ((await response.json())?.data ?? []) as unknown[];
     const reviews = Array.isArray(list) ? list.filter(isReview) : [];
     if (reviews.length) roots.forEach((root) => render(root, reviews));
+    else if (Array.isArray(list) && list.length === 0) {
+      roots.forEach((root) => {
+        root.querySelectorAll('[data-reviews-list]').forEach((element) => element.replaceChildren());
+        root.dataset.key = reviewsKey([]);
+      });
+    }
   } catch {
     /* Offline or the API is down: the reviews built into the page stay. */
   }

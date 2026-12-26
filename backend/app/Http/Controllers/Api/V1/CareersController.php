@@ -14,7 +14,9 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Throwable;
 
 class CareersController extends Controller
 {
@@ -30,25 +32,36 @@ class CareersController extends Controller
         $file = $request->file('cv');
         $extension = $file->guessExtension() ?: strtolower($file->getClientOriginalExtension());
         $path = $file->storeAs('cvs/'.now()->format('Y/m'), Str::uuid().'.'.$extension, JobApplication::cvDisk());
-
-        $application = JobApplication::create([
-            ...Arr::except($request->validated(), ['website', 'vacancy', 'cv']),
-            'vacancy_id' => $request->vacancy?->id,
-            'cv_path' => $path,
-            'cv_name' => Str::limit($file->getClientOriginalName(), 180, ''),
-            'cv_size' => $file->getSize(),
-            'consent_version' => Privacy::version(),
-            'consented_at' => now(),
-            'ip' => $request->ip(),
-            'user_agent' => Str::limit((string) $request->userAgent(), 490, ''),
-        ]);
-
-        $notification = new NewJobApplication($application);
-        if ($recipients = MailSettings::careersRecipients()) {
-            Notification::route('mail', $recipients)->notify($notification);
+        if ($path === false) {
+            return response()->json(['message' => 'We could not save your CV. Please try again in a minute.'], 503);
         }
+
+        try {
+            $application = JobApplication::create([
+                ...Arr::except($request->validated(), ['website', 'vacancy', 'cv']),
+                'vacancy_id' => $request->vacancy?->id,
+                'cv_path' => $path,
+                'cv_name' => Str::limit($file->getClientOriginalName(), 180, ''),
+                'cv_size' => $file->getSize(),
+                'consent_version' => Privacy::version(),
+                'consented_at' => now(),
+                'ip' => $request->ip(),
+                'user_agent' => Str::limit((string) $request->userAgent(), 490, ''),
+            ]);
+        } catch (Throwable $e) {
+            rescue(fn () => Storage::disk(JobApplication::cvDisk())->delete($path));
+            throw $e;
+        }
+
+        // The application is saved; a mail outage must not make the applicant submit it again.
+        $notification = new NewJobApplication($application);
+        rescue(function () use ($notification) {
+            if ($recipients = MailSettings::careersRecipients()) {
+                Notification::route('mail', $recipients)->notify($notification);
+            }
+        });
         if ($request->vacancy) {
-            Notification::send($request->vacancy->hiringTeam, $notification);
+            rescue(fn () => Notification::send($request->vacancy->hiringTeam, $notification));
         }
 
         return response()->json([

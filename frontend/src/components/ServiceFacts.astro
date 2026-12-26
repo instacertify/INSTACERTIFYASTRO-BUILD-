@@ -1,0 +1,18 @@
+---
+import { summaryFacts } from '../lib/serviceContent';
+import type { ServiceSummary } from '../lib/types';
+
+interface Props { summary?: ServiceSummary | null }
+const facts = summaryFacts(Astro.props.summary);
+---
+
+{facts.length > 0 && (
+  <dl class="mt-5 grid grid-cols-2 gap-x-6 rounded-xl border border-slate-200 bg-white px-4">
+    {facts.map((f) => (
+      <div class:list={['min-w-0 border-b border-slate-200 py-3 last:border-b-0', f.label === 'Documents' && 'col-span-2']}>
+        <dt class="text-sm text-slate-500">{f.label}</dt>
+        <dd class="mt-0.5 font-semibold break-words whitespace-pre-line text-slate-950">{f.value}</dd>
+      </div>
+    ))}
+  </dl>
+)}

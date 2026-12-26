@@ -1,4 +1,5 @@
 ---
+import TechHeroBackdrop from '../../components/TechHeroBackdrop.astro';
 import { getImage } from 'astro:assets';
 import Layout from '../../layouts/Layout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
@@ -21,12 +22,12 @@ const featured = catalogue.instruments.filter((item) => item.featured).slice(0, 
 const page = catalogue.page;
 const industries = catalogue.industries?.length ? catalogue.industries : ['Electronics', 'Automotive', 'Construction', 'Chemicals', 'Plastics and Polymers', 'Manufacturing', 'Research and Development', 'Testing Laboratories', 'Electrical Equipment', 'Consumer Products'];
 const heroSizes = '(min-width: 1024px) 36rem, calc(100vw - 2rem)';
-const cmsHero = page?.heroImage ? await responsive(page.heroImage, [640, 960, 1280]) : null;
+const cmsHero = page?.heroImage ? await responsive(page.heroImage, [640, 768, 960, 1280]) : null;
 const fallbackHero = cmsHero ? null : await getImage({
   src: heroLab,
   width: 1280,
   height: Math.round((1280 * heroLab.height) / heroLab.width),
-  widths: [640, 960, 1280],
+  widths: [640, 768, 960, 1280],
   sizes: heroSizes,
   format: 'webp',
   quality: 72,
@@ -80,7 +81,8 @@ const reasons = page?.why?.length ? page.why : [
     },
   ]}
 >
-  <section class="eq-hero">
+  <section class="eq-hero tech-hero" data-tech-hero>
+    <TechHeroBackdrop />
     <div class="container-page eq-hero-grid py-10 sm:py-14">
       <div>
         <Breadcrumbs items={trail} />
@@ -101,10 +103,10 @@ const reasons = page?.why?.length ? page.why : [
       <h2>{page?.searchHeading || 'Search instruments'}</h2>
       <p class="eq-copy">{page?.searchCopy || 'Search by instrument name, category, brand, model number or application.'}</p>
       <form class="eq-search" action="/equipment" method="get" data-eq-home-search>
-        <input type="search" name="q" placeholder="Search instruments" />
+        <input type="search" name="q" placeholder="Search instruments" aria-label="Search instruments" />
         <button class="btn-primary" type="submit">{page?.searchButton || 'Search'}</button>
       </form>
-      <div class="eq-grid products" data-eq-home-results hidden></div>
+      <div class="eq-grid products" data-eq-home-results hidden data-list-pager="equipment-search" data-per-page="12" data-pager-label="Equipment search pages"></div>
       <EquipmentMissing hidden title={page?.missingTitle} copy={page?.missingCopy} button={page?.missingButton} />
       <script type="application/json" data-eq-home-data set:html={JSON.stringify(searchItems).replace(/</g, '\\u003c')} />
     </div>
@@ -123,7 +125,7 @@ const reasons = page?.why?.length ? page.why : [
     <div class="container-page">
       <h2>{page?.categoriesHeading || 'Browse by category'}</h2>
       <p class="eq-copy">{page?.categoriesCopy || 'All categories are listed here. Open a category to see published instruments and request pricing.'}</p>
-      <div class="eq-grid cats">
+      <div class="eq-grid cats" data-list-pager="equipment-categories" data-per-page="12" data-pager-label="Equipment categories pages">
         {catalogue.categories.map((category, index) => (
           <a class="eq-card" href={category.url}>
             {categoryPhotos[index] ? <img src={categoryPhotos[index]!.src} srcset={categoryPhotos[index]!.srcset} sizes="(min-width: 1024px) 280px, (min-width: 640px) 45vw, 100vw" width={categoryPhotos[index]!.width} height={categoryPhotos[index]!.height} alt={category.imageAlt || category.name} loading="lazy" decoding="async" /> : <div class="eq-ph">{category.name.slice(0, 1)}</div>}
@@ -185,26 +187,30 @@ const reasons = page?.why?.length ? page.why : [
 </Layout>
 
 <script>
+  import { refreshListPager } from '../../lib/listPager';
+  import { safeHref } from '../../lib/safeHref';
+
   const dataEl = document.querySelector('[data-eq-home-data]');
   const results = document.querySelector<HTMLElement>('[data-eq-home-results]');
   const missing = document.querySelector<HTMLElement>('[data-eq-missing]');
   const form = document.querySelector<HTMLFormElement>('[data-eq-home-search]');
   const items = dataEl ? JSON.parse(dataEl.textContent || '[]') as { name: string; url: string; brand: string | null; model: string | null; summary: string | null; category: string | null; image: string | null; imageAlt: string | null; search: string }[] : [];
-  const render = (q: string) => {
+  const render = (q: string, reset = true) => {
     if (!results) return;
     const query = q.trim().toLowerCase();
     if (!query) {
       results.hidden = true;
       results.innerHTML = '';
       if (missing) missing.hidden = true;
+      refreshListPager(results);
       return;
     }
-    const hits = items.filter((item) => item.search.toLowerCase().includes(query)).slice(0, 12);
+    const hits = items.filter((item) => item.search.toLowerCase().includes(query));
     results.hidden = hits.length === 0;
     const esc = (value: string | null | undefined) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch] ?? ch));
     const safeUrl = (value: string | null | undefined) => {
       const url = String(value ?? '').trim();
-      return url.startsWith('/') || /^https:\/\//i.test(url) ? url : '';
+      return (url.startsWith('/') || /^https:\/\//i.test(url)) && safeHref(url) ? url : '';
     };
     results.innerHTML = hits.map((item) => {
       const image = safeUrl(item.image);
@@ -213,15 +219,25 @@ const reasons = page?.why?.length ? page.why : [
       return `<a class="eq-card" href="${esc(href)}">${media}<div class="eq-card-body"><p class="eq-meta">${esc([item.brand, item.model, item.category].filter(Boolean).join(' · '))}</p><h3>${esc(item.name)}</h3></div></a>`;
     }).join('');
     if (missing) missing.hidden = hits.length > 0;
+    refreshListPager(results, reset);
   };
+  const search = () => {
+    const q = form ? new FormData(form).get('q')?.toString() ?? '' : '';
+    const url = new URL(location.href);
+    if (q.trim()) url.searchParams.set('q', q.trim());
+    else url.searchParams.delete('q');
+    if (url.href !== location.href) history.replaceState(history.state, '', url);
+    render(q);
+  };
+  form?.querySelector('input')?.addEventListener('input', search);
   form?.addEventListener('submit', (event) => {
     event.preventDefault();
-    render(new FormData(form).get('q')?.toString() ?? '');
+    search();
   });
   const initial = new URLSearchParams(location.search).get('q');
   if (initial) {
     const input = form?.querySelector('input');
     if (input) input.value = initial;
-    render(initial);
+    render(initial, false);
   }
 </script>

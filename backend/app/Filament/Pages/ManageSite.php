@@ -115,30 +115,9 @@ class ManageSite extends Page
                             self::colorField('heading', 'Heading colour', ThemeColors::DEFAULTS['heading'], 'Page titles and section headings.', onWhite: true),
                             self::colorField('body', 'Body text colour', ThemeColors::DEFAULTS['body'], 'Paragraphs and general copy. Secondary captions are derived from this and kept readable.', onWhite: true),
                         ]),
-                    Section::make('Hero colour and watermark')->compact()->columns(2)
-                        ->description('Page heroes other than the homepage use this light colour. The quality lab photo sits faintly behind those headlines. The homepage hero stays white and does not use this background photo. Replace the photo with another image, moving GIF or short video.')
-                        ->schema([
-                            ColorPicker::make('heroColor')->label('Hero colour')->hex()->placeholder('#e6f4f9')->default('#e6f4f9')
-                                ->helperText('Light blue #e6f4f9 is the default for page heroes other than the homepage. Use a light colour so dark headings stay readable.')
-                                ->dehydrateStateUsing(fn (?string $state) => ThemeColors::hex($state) ?? '#e6f4f9')
-                                ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail) {
-                                    if (filled($value) && ! ThemeColors::hex($value)) {
-                                        $fail('Use a colour like #e6f4f9.');
-                                    }
-                                }),
-                            ColorPicker::make('heroWatermarkHue')->label('Watermark tint')->hex()->placeholder('#075477')->default('#075477')
-                                ->helperText('Tints the watermark on page heroes other than the homepage. Ocean blue #075477 is the default.')
-                                ->dehydrateStateUsing(fn (?string $state) => ThemeColors::hex($state) ?? '#075477')
-                                ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail) {
-                                    if (filled($value) && ! ThemeColors::hex($value)) {
-                                        $fail('Use a colour like #075477.');
-                                    }
-                                }),
-                            Toggle::make('heroWatermarkVisible')->label('Show the hero image')->default(true)->columnSpanFull()
-                                ->helperText('Turn this off to keep the colour wash only. The homepage hero does not show this background photo.'),
-                            ImageUpload::media('heroWatermark', 'branding', maxWidth: 1920)->label('Hero image, GIF or video')->columnSpanFull()
-                                ->helperText('Leave empty to keep the quality lab photo. Upload another photo, animated GIF, animated WebP or short MP4/WebM to change it on page heroes other than the homepage, including landing pages.'),
-                        ]),
+                    Section::make('Hero background')->compact()->schema([
+                        Text::make(new HtmlString('The homepage, inner pages and landing pages share one hero background. Change it, along with the shared service-page settings, under <a href="'.e(ManageHeroDesign::getUrl()).'" class="font-semibold text-primary-600 hover:underline">Website → Hero &amp; service pages</a>.')),
+                    ]),
                     Section::make('Admin login')->compact()->columns(2)
                         ->description('The colour wash over the photo on the admin sign-in screen.')
                         ->schema([
@@ -367,7 +346,7 @@ class ManageSite extends Page
     public function save(): void
     {
         $setting = Setting::firstOrNew(['key' => 'site']);
-        $uploads = ['favicon', 'logo', 'popup.image', 'heroWatermark'];
+        $uploads = ['favicon', 'logo', 'popup.image'];
         $previous = collect($uploads)->mapWithKeys(fn (string $key) => [$key => Arr::get($setting->value ?? [], $key)]);
         $state = $this->form->getState();
         $state['popup'] = [...($setting->value['popup'] ?? []), ...($state['popup'] ?? [])];

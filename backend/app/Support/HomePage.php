@@ -39,7 +39,28 @@ class HomePage
     /** @return array<string, mixed> */
     public static function settings(): array
     {
-        return self::merge(self::defaults(), Setting::get('home') ?? self::legacy());
+        $saved = Setting::get('home') ?? self::legacy();
+        if (empty($saved['tickerUpdates']) && isset($saved['copy']) && is_array($saved['copy'])) {
+            $saved['copy'] = self::replaceLegacyTicker($saved['copy']);
+        }
+
+        $settings = self::merge(self::defaults(), $saved);
+        $settings['tickerUpdates'] = true;
+
+        return $settings;
+    }
+
+    /** Replace the former ticker defaults while keeping custom admin wording. */
+    private static function replaceLegacyTicker(array $copy): array
+    {
+        if (($copy['tickerLabel'] ?? null) === 'Regulatory and tips') {
+            $copy['tickerLabel'] = 'Regulatory updates';
+        }
+        if (($copy['tickerTipKind'] ?? null) === 'Tip') {
+            $copy['tickerTipKind'] = 'Update';
+        }
+
+        return $copy;
     }
 
     /**
@@ -75,10 +96,40 @@ class HomePage
                     ->map(fn (array $item) => [...$item, 'iconImage' => Images::url($item['iconImage'] ?? null)])->values()->all();
             }
         }
+        if (isset($home['popular']['featuredIcons']) && is_array($home['popular']['featuredIcons'])) {
+            $featuredIcons = [];
+            foreach ($home['popular']['featuredIcons'] as $key => $entry) {
+                if (! is_array($entry) || ! is_string($entry['iconImage'] ?? null) || blank($entry['iconImage'])) {
+                    continue;
+                }
+                $path = self::popularIconPath((string) $key);
+                if ($path !== null) {
+                    $featuredIcons[] = ['path' => $path, 'iconImage' => Images::url($entry['iconImage'])];
+                }
+            }
+            $home['popular']['featuredIcons'] = $featuredIcons;
+        }
         $home['seo'] = [...Arr::except($home['seo'] ?? [], ['schema', 'schema_mode']), ...StructuredData::forApi($home['seo'] ?? [])];
         $home['copySaved'] = self::copySaved($home);
+        $home['tickerUpdates'] = true;
 
         return $home;
+    }
+
+    /** Service paths contain slashes and may contain dots, so encode them for use as form keys. */
+    public static function popularIconKey(string $path): string
+    {
+        return 'service_'.rtrim(strtr(base64_encode($path), '+/', '-_'), '=');
+    }
+
+    public static function popularIconPath(string $key): ?string
+    {
+        if (! str_starts_with($key, 'service_')) {
+            return null;
+        }
+        $path = base64_decode(strtr(substr($key, 8), '-_', '+/'), true);
+
+        return is_string($path) && $path !== '' ? $path : null;
     }
 
     /**
@@ -102,10 +153,10 @@ class HomePage
     {
         $saved = Setting::get('home');
         if (is_array($saved) && array_key_exists('copy', $saved) && is_array($saved['copy'])) {
-            return ! self::copyMatchesDefaults($saved['copy']);
+            return ! self::copyMatchesDefaults($saved['copy'], empty($saved['tickerUpdates']));
         }
 
-        return ! self::copyMatchesDefaults(is_array($home['copy'] ?? null) ? $home['copy'] : []);
+        return ! self::copyMatchesDefaults(is_array($home['copy'] ?? null) ? $home['copy'] : [], empty($home['tickerUpdates']));
     }
 
     /** @return list<string> */
@@ -119,9 +170,9 @@ class HomePage
      *
      * @param  array<string, mixed>  $copy
      */
-    public static function copyMatchesDefaults(array $copy): bool
+    public static function copyMatchesDefaults(array $copy, bool $legacyTicker = true): bool
     {
-        return self::copyLooksDefault($copy, self::defaults()['copy'] ?? []);
+        return self::copyLooksDefault($legacyTicker ? self::replaceLegacyTicker($copy) : $copy, self::defaults()['copy'] ?? []);
     }
 
     /**

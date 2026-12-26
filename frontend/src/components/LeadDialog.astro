@@ -78,7 +78,12 @@ const sizes = `(min-width: 1024px) ${drawn(20)}, ${drawn(17)}`;
   const dialog = document.querySelector<HTMLDialogElement>('#lead-dialog');
   if (dialog) {
     const DAY = 86_400_000;
-    const within = (key: string, days: number) => Number(prefStorage().getItem(key) ?? 0) > Date.now() - days * DAY;
+    const memory = new Map<string, string>();
+    const within = (key: string, days: number) => {
+      let value = memory.get(key) ?? '0';
+      try { value = prefStorage().getItem(key) ?? value; } catch { /* Use this page's state when storage is blocked. */ }
+      return Number(value) > Date.now() - days * DAY;
+    };
     const cookieBannerOpen = () => !!document.querySelector('[data-cookie-banner]:not([hidden])') || !!document.querySelector('#cookie-consent dialog[open]');
 
     // The side image is hidden on phones; elsewhere it starts loading as soon as the popup is likely to open.
@@ -108,7 +113,11 @@ const sizes = `(min-width: 1024px) ${drawn(20)}, ${drawn(17)}`;
     });
     dialog.querySelector('[data-close]')?.addEventListener('click', () => dialog.close());
     dialog.addEventListener('click', (e) => e.target === dialog && dialog.close());
-    dialog.addEventListener('close', () => prefStorage().setItem('ic_popup_dismissed', String(Date.now())));
+    dialog.addEventListener('close', () => {
+      const now = String(Date.now());
+      memory.set('ic_popup_dismissed', now);
+      try { prefStorage().setItem('ic_popup_dismissed', now); } catch { /* Remember dismissal for this page only. */ }
+    });
 
     const auto = dialog.dataset.auto ? (JSON.parse(dialog.dataset.auto) as { delay: number }) : null;
     // Desktop only: full-screen popups on mobile count as intrusive interstitials for Google.

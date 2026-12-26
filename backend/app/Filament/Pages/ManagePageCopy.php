@@ -104,7 +104,7 @@ class ManagePageCopy extends Page
                     'tabFaqs' => ['FAQs tab', 20],
                     'onThisPage' => ['Tabs label for screen readers', 40],
                     'updated' => ['Updated label', 20],
-                    'howWorks' => ['Hero steps heading ({name})', 60],
+                    'howWorks' => ['Hero steps name for screen readers ({name})', 60],
                     'eachStep' => ['Each step explained link', 40],
                     'overview' => ['Overview heading ({title})', 60],
                     'whatWeDo' => ['What we do heading', 40],

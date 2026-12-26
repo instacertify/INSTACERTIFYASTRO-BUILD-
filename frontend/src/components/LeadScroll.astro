@@ -1,0 +1,13 @@
+<script>
+  document.querySelectorAll<HTMLElement>('[data-open-lead]').forEach((el) => {
+    el.addEventListener('click', (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+      const form = [...document.querySelectorAll<HTMLFormElement>('main form[data-lead-form]')].find((f) => f.getClientRects().length > 0);
+      if (!form) return;
+      e.preventDefault();
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      form.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+      form.querySelector<HTMLElement>('input:not([type="hidden"]):not([tabindex="-1"]), select, textarea')?.focus({ preventScroll: true });
+    });
+  });
+</script>

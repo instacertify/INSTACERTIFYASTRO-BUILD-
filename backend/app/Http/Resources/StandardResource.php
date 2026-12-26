@@ -45,6 +45,7 @@ class StandardResource extends JsonResource
             'productsTitle' => $this->when($full, fn () => $this->products_title),
             'products' => $this->when($full, fn () => $products->all()),
             'facts' => $this->when($full, fn () => $this->facts ?? []),
+            'technicalDetails' => $this->when($full, fn () => $this->technical_details ?: null),
             'faqs' => $this->when($full, fn () => $this->faqs ?? []),
             'image' => $this->when($full, fn () => Images::url($this->image)),
             'imageAlt' => $this->when($full, fn () => $this->image_alt),

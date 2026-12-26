@@ -19,7 +19,7 @@ const media = heroWatermarkMedia(Astro.props.site, fallback.src);
         {media.video ? (
           <video src={media.url} muted loop playsinline autoplay preload="metadata"></video>
         ) : (
-          <img src={media.url} alt="" decoding="async" />
+          <img src={media.url} alt="" width={heroLab.width} height={heroLab.height} decoding="async" />
         )}
       </div>
     </template>
@@ -30,7 +30,7 @@ const media = heroWatermarkMedia(Astro.props.site, fallback.src);
         const heroes = document.querySelectorAll('.page-hero, .contact-top, .contact-hero, .eq-hero, main > section.relative.isolate.overflow-hidden');
         const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
         heroes.forEach((hero) => {
-          if (hero.querySelector('[data-hero-watermark]')) return;
+          if (hero.hasAttribute('data-tech-hero') || hero.querySelector('[data-hero-watermark]')) return;
           const node = tpl.content.firstElementChild?.cloneNode(true);
           if (!(node instanceof HTMLElement)) return;
           hero.prepend(node);

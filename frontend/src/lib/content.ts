@@ -1,3 +1,4 @@
+import { publicQualityPaths, withPublicPaths } from './publicPaths';
 import siteJson from '../../../content/site.json';
 import homeJson from '../../../content/home.json';
 import contactBoxesJson from '../../../content/contact-boxes.json';
@@ -71,8 +72,15 @@ function fetchApi<T>(endpoint: string): Promise<T | null> {
 async function fetchWithRetry<T>(endpoint: string, attempt = 1): Promise<T | null> {
   let reason: string;
   try {
-    const r = await fetch(`${API_URL}/api/v1/${endpoint}`, { headers: { Accept: 'application/json' } });
-    if (r.ok) return (await r.json()).data as T;
+    const r = await fetch(`${API_URL}/api/v1/${endpoint}`, {
+      headers: { Accept: 'application/json' },
+      signal: AbortSignal.timeout(60_000),
+    });
+    if (r.ok) {
+      const data = (await r.json()).data as T;
+      // Redirect sources must keep the old address; redirects.caddy.ts resolves their destinations.
+      return endpoint === 'redirects' ? data : withPublicPaths(data);
+    }
     if (r.status < 500 && r.status !== 429) return null;
     reason = `HTTP ${r.status}`;
   } catch (e) {
@@ -94,9 +102,10 @@ function localDetail(path: string): ServiceDetail | null {
 }
 
 function localService(item: (typeof catalogJson)[number]): Service {
+  const path = publicQualityPaths(item.path);
   return {
-    path: item.path,
-    url: `/${item.path}`,
+    path,
+    url: `/${path}`,
     slug: item.path.split('/').pop()!,
     title: item.title,
     kind: item.kind as Service['kind'],
@@ -497,7 +506,7 @@ export const KINDS: Record<string, { label: string; short: string; href: string 
   certification: { label: 'Certifications', short: 'Certification', href: '/certification' },
   testing: { label: 'Product testing', short: 'Testing', href: '/services/testing' },
   registration: { label: 'Indian registrations & licences', short: 'Registration', href: '/services/indian-registration-compliances' },
-  quality: { label: 'Quality assurance', short: 'Quality', href: '/services/qualitiy' },
+  quality: { label: 'Quality assurance', short: 'Quality', href: '/services/quality' },
 };
 
 const SERVICE_ICONS: [string[], string][] = [
@@ -593,7 +602,7 @@ export function listings(copy: PageCopy = pageCopyJson): Listing[] {
       filter: (s: Service) => s.group === key,
     })),
     {
-      path: 'services/qualitiy',
+      path: 'services/quality',
       title: copy.listings.qualityTitle,
       description: copy.listings.qualityDescription,
       filter: (s) => s.kind === 'quality',

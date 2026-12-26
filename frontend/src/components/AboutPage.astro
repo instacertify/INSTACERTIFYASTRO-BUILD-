@@ -1,4 +1,5 @@
 ---
+import TechHeroBackdrop from './TechHeroBackdrop.astro';
 import Layout from '../layouts/Layout.astro';
 import ClientLogoBand from './ClientLogoBand.astro';
 import Breadcrumbs from './Breadcrumbs.astro';
@@ -39,7 +40,8 @@ const reasonsAlign = iconAlign(blocks.reasons_icon_align);
   breadcrumbSchema(site.url, trail, page.path),
   { '@context': 'https://schema.org', '@type': 'AboutPage', name: page.title, url: `${site.url}/${page.path}`, about: { '@id': `${site.url}/#organization` } },
 ]}>
-  <section class="border-b border-slate-200 page-hero">
+  <section class="border-b border-slate-200 page-hero tech-hero" data-tech-hero>
+    <TechHeroBackdrop />
     <div class="container-page py-8 sm:py-12">
       <Breadcrumbs items={trail} />
       <h1 class="mt-5 max-w-3xl page-title">{page.title}</h1>

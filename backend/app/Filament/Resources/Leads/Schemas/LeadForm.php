@@ -91,6 +91,7 @@ class LeadForm
                         ->collapsed()
                         ->schema([
                             TextInput::make('source_page')->disabled(),
+                            TextInput::make('landing_page')->label('Landing page')->disabled(),
                             TextInput::make('referrer')->disabled(),
                             TextInput::make('utm_source')->disabled(),
                             TextInput::make('utm_medium')->disabled(),

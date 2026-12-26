@@ -25,7 +25,17 @@ class CsvExport
                 fputcsv($out, array_map(function (string $attribute) use ($record) {
                     $value = data_get($record, $attribute);
 
-                    return $value instanceof \DateTimeInterface ? $value->format('Y-m-d H:i') : (string) $value;
+                    if ($value instanceof \DateTimeInterface) {
+                        return $value->format('Y-m-d H:i');
+                    }
+                    $text = is_array($value) ? (string) json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : (string) $value;
+
+                    // Visitor-supplied text must not run as a formula when the export is opened in a spreadsheet.
+                    if (preg_match('/^[\s\x00-\x1F]*[=+\-@＝＋－＠]/u', $text) || preg_match('/^[\t\r\n]/', $text)) {
+                        return "'".$text;
+                    }
+
+                    return $text;
                 }, array_keys($columns)));
             });
 

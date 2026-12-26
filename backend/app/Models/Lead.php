@@ -12,7 +12,7 @@ use Illuminate\Support\Str;
 
 #[Fillable([
     'type', 'status', 'name', 'email', 'phone', 'company', 'country', 'manufacturer_type', 'requirement',
-    'service_path', 'product', 'timeline', 'message', 'source_page', 'referrer',
+    'service_path', 'product', 'timeline', 'message', 'source_page', 'landing_page', 'referrer',
     'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'gclid', 'consent', 'marketing_opt_in', 'consent_version', 'consented_at',
     'ip', 'user_agent', 'assigned_to', 'notes', 'follow_up_at', 'value', 'lost_reason', 'synced_at', 'emailed_at', 'anonymised_at',
 ])]

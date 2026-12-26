@@ -16,7 +16,7 @@ const NO_FORMS = `<script>document.addEventListener('submit',function(e){e.preve
 function message(status: number, text: string) {
   return new Response(`<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Preview</title><p style="font:16px system-ui;margin:3rem auto;max-width:32rem">${text}</p>`, {
     status,
-    headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store' },
+    headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' },
   });
 }
 
@@ -43,7 +43,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
         .replace('</body>', `${NO_FORMS}</body>`);
       return new Response(html, {
         status: page.status,
-        headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store' },
+        headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' },
       });
     } finally {
       setOverrides(null);

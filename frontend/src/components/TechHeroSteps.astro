@@ -1,0 +1,433 @@
+---
+import Icon from './Icon.astro';
+import MaterialIcon from './MaterialIcon.astro';
+import { stepIcon } from '../lib/stepIcons';
+
+interface Props {
+  steps: { title: string; duration?: string; icon?: string | null; iconImage?: string | null }[];
+  label: string;
+  linkLabel: string;
+  linkIcon?: string | null;
+  linkIconImage?: string | null;
+  durationIcon?: string | null;
+  durationIconImage?: string | null;
+}
+const { steps, label, linkLabel, linkIcon, linkIconImage, durationIcon, durationIconImage } = Astro.props;
+---
+
+<div class="tech-hero-steps" data-tech-steps>
+  <div class="ths-inner">
+    <ol class="ths-list" aria-label={label}>
+      {steps.map((step, i) => (
+        <li class="ths-step">
+          <div class="ths-top">
+            <span class="ths-icon">
+              <MaterialIcon name={step.icon || stepIcon(step.title)} src={step.iconImage} class="size-6" />
+            </span>
+            <span class="ths-number">{String(i + 1).padStart(2, '0')}</span>
+            {i < steps.length - 1 && <span class="ths-connector" aria-hidden="true"></span>}
+          </div>
+          <span class="ths-title">{step.title}</span>
+          {step.duration && (
+            <span class="ths-duration">
+              {durationIcon || durationIconImage
+                ? <MaterialIcon name={durationIcon || 'schedule'} src={durationIconImage} class="size-3.5 shrink-0" />
+                : <Icon name="clock" class="size-3.5 shrink-0" />}
+              {step.duration}
+            </span>
+          )}
+        </li>
+      ))}
+    </ol>
+
+    <div class="ths-actions">
+      <a href="#process" class="ths-link">
+        <span>{linkLabel}</span>
+        {linkIcon || linkIconImage
+          ? <MaterialIcon name={linkIcon || 'arrow_forward'} src={linkIconImage} class="size-4 shrink-0" />
+          : <Icon name="arrow-right" class="size-4 shrink-0" />}
+      </a>
+      <div class="ths-controls" hidden>
+        <button type="button" class="ths-prev" aria-label="Previous steps">
+          <Icon name="chevron-right" class="size-4 rotate-180" />
+        </button>
+        <button type="button" class="ths-next" aria-label="Next steps">
+          <Icon name="chevron-right" class="size-4" />
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-tech-steps]').forEach((root) => {
+    const list = root.querySelector<HTMLOListElement>('.ths-list');
+    const controls = root.querySelector<HTMLElement>('.ths-controls');
+    const prev = root.querySelector<HTMLButtonElement>('.ths-prev');
+    const next = root.querySelector<HTMLButtonElement>('.ths-next');
+    if (!list || !controls || !prev || !next) return;
+
+    const fitExtraSteps = () => {
+      [...list.children].slice(4).forEach((item) => {
+        const step = item as HTMLElement;
+        const top = step.querySelector<HTMLElement>('.ths-top');
+        const title = step.querySelector<HTMLElement>('.ths-title');
+        const duration = step.querySelector<HTMLElement>('.ths-duration');
+        if (!top || !title) return;
+        title.style.removeProperty('display');
+        title.style.removeProperty('-webkit-line-clamp');
+        title.style.removeProperty('overflow');
+        title.removeAttribute('title');
+
+        const style = getComputedStyle(title);
+        const line = parseFloat(style.lineHeight);
+        const available = step.clientHeight - top.offsetHeight - parseFloat(getComputedStyle(top).marginBottom)
+          - parseFloat(style.marginBottom) - (duration?.offsetHeight ?? 0);
+        const lines = Math.max(1, Math.floor((available + 1) / line));
+        if (title.scrollHeight > available + 1) {
+          title.style.display = '-webkit-box';
+          title.style.setProperty('-webkit-box-orient', 'vertical');
+          title.style.setProperty('-webkit-line-clamp', String(lines));
+          title.style.overflow = 'hidden';
+          title.title = title.textContent?.trim() ?? '';
+        }
+      });
+    };
+
+    const updateControls = () => {
+      const max = list.scrollWidth - list.clientWidth;
+      const overflow = max > 2;
+      controls.hidden = !overflow;
+      prev.disabled = list.scrollLeft <= 2;
+      next.disabled = list.scrollLeft >= max - 2;
+      list.dataset.fade = !overflow ? '' : prev.disabled ? 'end' : next.disabled ? 'start' : 'both';
+      if (overflow) list.tabIndex = 0;
+      else list.removeAttribute('tabindex');
+    };
+
+    const update = () => {
+      fitExtraSteps();
+      updateControls();
+    };
+
+    let scrollFrame = 0;
+
+    const move = (direction: number) => {
+      const items = [...list.children] as HTMLElement[];
+      if (items.length < 2) return;
+      const step = items[1].offsetLeft - items[0].offsetLeft;
+      const visible = Math.max(1, Math.floor((list.clientWidth + 2) / step));
+      const amount = window.innerWidth < 768 ? 1 : visible;
+      list.scrollBy({
+        left: direction * step * amount,
+        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+      });
+    };
+
+    prev.addEventListener('click', () => move(-1));
+    next.addEventListener('click', () => move(1));
+    // Scrolling only changes the controls; the text is refitted when the size or fonts change.
+    list.addEventListener('scroll', () => {
+      if (scrollFrame) return;
+      scrollFrame = requestAnimationFrame(() => {
+        scrollFrame = 0;
+        updateControls();
+      });
+    }, { passive: true });
+    new ResizeObserver(update).observe(list);
+    document.fonts?.ready.then(update);
+    update();
+  });
+</script>
+
+<style>
+  .tech-hero-steps {
+    position: relative;
+    margin-top: 2rem;
+    container-type: inline-size;
+    background: transparent;
+  }
+
+  .ths-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    position: relative;
+    isolation: isolate;
+    background: transparent;
+  }
+
+  .ths-inner::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    border-block: 2px solid #9fb8c3;
+    mask-image: linear-gradient(90deg, #000 0%, #000 75%, transparent 100%);
+  }
+
+  .ths-list {
+    position: relative;
+    display: flex;
+    gap: 1rem;
+    min-width: 0;
+    margin: 0;
+    padding: 1.08rem 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    list-style: none;
+  }
+
+  .ths-list::-webkit-scrollbar {
+    display: none;
+  }
+
+  .ths-list[data-fade="end"] {
+    mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+  }
+  .ths-list[data-fade="start"] {
+    mask-image: linear-gradient(to left, #000 calc(100% - 2.5rem), transparent);
+  }
+  .ths-list[data-fade="both"] {
+    mask-image: linear-gradient(to right, transparent, #000 2rem, #000 calc(100% - 2.5rem), transparent);
+  }
+
+  .ths-step {
+    --visible: 4;
+    display: flex;
+    flex: 0 0 calc((100% - (var(--visible) - 1) * 1rem) / var(--visible));
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
+    scroll-snap-align: start;
+  }
+
+  .ths-top {
+    display: flex;
+    align-items: center;
+    align-self: stretch;
+    gap: 0.6rem;
+    margin-bottom: 0.65rem;
+  }
+
+  .ths-icon {
+    display: flex;
+    flex: 0 0 2.75rem;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 0.375rem;
+    background: #075477;
+    color: #fff;
+  }
+
+  .ths-icon:has(:global(img)) {
+    background: #fff;
+    box-shadow: inset 0 0 0 2px #075477;
+  }
+
+  .ths-icon :global(svg) {
+    width: 1.75rem;
+    height: 1.75rem;
+    stroke: currentColor;
+    stroke-width: 30;
+    stroke-linejoin: round;
+    paint-order: stroke fill;
+  }
+
+  .ths-icon :global(img) {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+
+  .ths-number {
+    color: #c94e0e;
+    font-size: 1rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+  }
+
+  .ths-connector {
+    flex: 1;
+    height: 2px;
+    min-width: 0.5rem;
+    background: #8eafbd;
+  }
+
+  .ths-title {
+    margin-bottom: 0.3rem;
+    color: #064560;
+    font-family: var(--font-display, "Manrope Variable", "Inter Variable", sans-serif);
+    font-size: 1.125rem;
+    font-weight: 800;
+    line-height: 1.3;
+  }
+
+  .ths-duration {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin-top: auto;
+    color: #1e3340;
+    font-size: 0.9rem;
+    font-weight: 700;
+    line-height: 1.4;
+  }
+
+  .ths-duration :global(svg) {
+    width: 1rem;
+    height: 1rem;
+    stroke: currentColor;
+    stroke-width: 2.25;
+  }
+
+  .ths-duration :global(svg[viewBox="0 -960 960 960"]) {
+    stroke-width: 45;
+    stroke-linejoin: round;
+  }
+
+  /* Additional steps scroll horizontally without changing the height set by the first four. */
+  .ths-step:nth-child(n + 5) {
+    contain: size;
+  }
+
+  .ths-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.6rem 0;
+    border-top: 1px solid var(--line, #dfe5e8);
+    background: transparent;
+  }
+
+  .ths-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.25rem;
+    color: #075477;
+    font-size: 0.9rem;
+    font-weight: 600;
+    line-height: 1.35;
+    text-decoration: none;
+  }
+
+  .ths-link:hover {
+    color: #d85c18;
+  }
+
+  .ths-controls {
+    display: flex;
+    gap: 0.4rem;
+    margin-left: auto;
+  }
+
+  .ths-controls[hidden] {
+    display: none;
+  }
+
+  .ths-controls button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
+    border: 1.5px solid #075477;
+    border-radius: 0.25rem;
+    background: transparent;
+    color: #075477;
+    cursor: pointer;
+  }
+
+  .ths-controls button:hover:not(:disabled) {
+    border-color: #075477;
+    background: #075477;
+    color: #fff;
+  }
+
+  .ths-controls button:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+
+  .ths-link:focus-visible,
+  .ths-list:focus-visible,
+  .ths-controls button:focus-visible {
+    outline: 2px solid #f36b21;
+    outline-offset: -2px;
+  }
+
+  @container (min-width: 48rem) and (max-width: 60rem) {
+    .ths-title {
+      font-size: 1rem;
+    }
+
+    .ths-list {
+      padding-block: 1.15rem;
+    }
+  }
+
+  @container (min-width: 48rem) {
+    .ths-inner {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .ths-actions {
+      flex-direction: column;
+      justify-content: center;
+      padding: 0.75rem 0 0.75rem 1.25rem;
+      margin-left: 1.25rem;
+      border-top: 0;
+      border-left: 1px solid var(--line, #dfe5e8);
+      align-items: flex-start;
+    }
+
+    .ths-link {
+      white-space: nowrap;
+    }
+  }
+
+  @container (min-width: 32rem) and (max-width: 47.999rem) {
+    .ths-step {
+      --visible: 3;
+    }
+  }
+
+  @container (max-width: 31.999rem) {
+    .ths-step {
+      --visible: 2;
+    }
+
+    .ths-top {
+      gap: 0.4rem;
+    }
+
+    .ths-icon {
+      flex-basis: 2.4rem;
+      width: 2.4rem;
+      height: 2.4rem;
+    }
+
+    .ths-title {
+      font-size: 0.98rem;
+    }
+  }
+
+  @media (max-width: 40rem) {
+    .tech-hero-steps {
+      margin-top: 1.5rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ths-list {
+      scroll-behavior: auto;
+    }
+  }
+</style>
