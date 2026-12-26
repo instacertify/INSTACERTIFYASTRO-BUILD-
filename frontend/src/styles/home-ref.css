@@ -2130,3 +2130,103 @@ body main article.service-faq details[data-faq-item] > :not(summary) {
   line-height: 1.65;
   color: #334155;
 }
+
+/* Reduce the homepage hero height by 8%, preserving the text size. */
+@media (min-width: 48rem) {
+  .home-ref .ref-hero,
+  .home-ref .ref-hero .ref-hero-copy {
+    min-height: calc(40.5rem * 1.1 * 0.92);
+  }
+}
+
+@media (min-width: 48rem) and (max-width: 63.99rem) {
+  .home-ref .ref-hero,
+  .home-ref .ref-hero .ref-hero-copy {
+    min-height: calc(32rem * 1.1 * 0.92);
+  }
+
+  .home-ref .ref-hero .ref-hero-copy {
+    padding-block: calc(2.4rem * 0.92) calc(2.2rem * 0.92);
+  }
+  .home-ref .ref-hero .ref-hero-copy .ref-kicker {
+    margin-bottom: calc(1.15rem * 1.1 * 0.92);
+    line-height: calc(1.5 * 1.1 / 1.12 * 0.92);
+  }
+  .home-ref .ref-hero .ref-hero-copy h1 {
+    line-height: calc(1.08 * 1.1 / 1.12 * 0.92);
+  }
+  .home-ref .ref-hero .ref-hero-copy .ref-lead {
+    margin-top: calc(1.15rem * 1.1 * 0.92);
+    line-height: calc(1.65 * 1.1 / 1.12 * 0.92);
+  }
+  .home-ref .ref-hero .ref-hero-copy .ref-actions {
+    margin-top: calc(1.6rem * 1.1 * 0.92);
+    row-gap: calc(0.75rem * 1.1 * 0.92);
+  }
+  .home-ref .ref-hero .ref-hero-copy .ref-btn {
+    min-height: calc(2.85rem * 1.1 * 0.92);
+    padding-block: calc(0.55rem * 1.1 * 0.92);
+    line-height: calc(1.5 * 1.1 / 1.12 * 0.92);
+  }
+  .home-ref .ref-hero .ref-hero-copy .ref-stats {
+    row-gap: calc(0.85rem * 1.1 * 0.92);
+    margin-top: calc(1.6rem * 1.1 * 0.92);
+  }
+  .home-ref .ref-hero .ref-hero-copy .ref-stat-value {
+    line-height: calc(1.1 * 1.1 / 1.12 * 0.92);
+  }
+  .home-ref .ref-hero .ref-hero-copy .ref-stat-label {
+    margin-top: calc(0.3rem * 1.1 * 0.92);
+    line-height: calc(1.35 * 1.1 / 1.12 * 0.92);
+  }
+}
+
+@media (max-width: 47.999rem) {
+  .home-ref .ref-hero .ref-hero-copy {
+    padding-block: calc(2.25rem * 0.92) calc(2rem * 0.92);
+  }
+  .home-ref .ref-hero .ref-hero-copy .ref-kicker {
+    margin-bottom: calc(1.15rem * 1.1 * 0.92);
+    line-height: calc(1.5 * 1.1 / 1.12 * 0.92);
+  }
+  .home-ref .ref-hero .ref-hero-copy h1 {
+    line-height: calc(1.08 * 1.1 / 1.12 * 0.92);
+  }
+  .home-ref .ref-hero .ref-hero-copy .ref-lead {
+    margin-top: calc(1.15rem * 1.1 * 0.92);
+    line-height: calc(1.65 * 1.1 / 1.12 * 0.92);
+  }
+  .home-ref .ref-hero .ref-hero-copy .ref-actions {
+    margin-top: calc(1.6rem * 1.1 * 0.92);
+    row-gap: calc(0.75rem * 1.1 * 0.92);
+  }
+  .home-ref .ref-hero .ref-hero-copy .ref-btn {
+    min-height: calc(2.85rem * 1.1 * 0.92);
+    padding-block: calc(0.55rem * 1.1 * 0.92);
+    line-height: calc(1.5 * 1.1 / 1.12 * 0.92);
+  }
+  .home-ref .ref-hero .ref-hero-copy .ref-stats {
+    row-gap: calc(1.15rem * 1.1 * 0.92);
+    margin-top: calc(2rem * 1.1 * 0.92);
+  }
+  .home-ref .ref-hero .ref-hero-copy .ref-stat-value {
+    line-height: calc(1.1 * 1.1 / 1.12 * 0.92);
+  }
+  .home-ref .ref-hero .ref-hero-copy .ref-stat-label {
+    margin-top: calc(0.3rem * 1.1 * 0.92);
+    line-height: calc(1.35 * 1.1 / 1.12 * 0.92);
+  }
+
+  .home-ref .ref-hero .ref-hero-visual {
+    min-height: calc(16.5rem * 0.92);
+    container-type: inline-size;
+  }
+  .home-ref .ref-hero .diag-hero img,
+  .home-ref .ref-hero .diag-hero video,
+  .home-ref .ref-hero .diag-hero .hero-slides {
+    min-height: calc(17.5rem * 0.92);
+  }
+  .home-ref .ref-hero .ref-hero-visual[style*="--hero-image-ratio"] .diag-media-frame > :is(img, video) {
+    height: calc(100cqw * var(--hero-image-ratio) * 0.92);
+  }
+}

@@ -148,7 +148,7 @@ const figures = [
           {otherSections.length > 0 && (
             <nav aria-label={words.otherSections} class:list={[sectors.length > 1 && 'mt-8']}>
               <p class="text-sm font-semibold text-slate-900">{words.otherSections}</p>
-              <ul class="mt-2 divide-y divide-slate-100 border-y border-slate-100 text-sm">
+              <ul class="mt-2 divide-y divide-slate-100 border-y border-slate-100 text-sm" data-list-pager="standard-other-sections" data-per-page="10" data-pager-label="Other sections pages">
                 {otherSections.map((c) => (
                   <li><a href={c.url} class="flex items-center justify-between gap-2 py-2 text-slate-700 hover:text-brand-700">{c.title} <span class="text-xs text-slate-500">{n(c.standards.length)}</span></a></li>
                 ))}

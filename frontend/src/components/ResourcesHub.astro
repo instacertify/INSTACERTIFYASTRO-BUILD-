@@ -61,7 +61,7 @@ const sections = [
         <h2 class="page-h2 section-title">{fillCopy(copy.resources.latest, { title: s.title.toLowerCase() })}</h2>
         <a href={s.href} class="tap text-sm font-semibold text-brand-700 hover:underline">{copy.resources.viewAll}</a>
       </div>
-      <div class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{s.posts.map((p) => <PostCard post={p} />)}</div>
+      <div class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3" data-list-pager={`resources-${sections.indexOf(s)}`} data-per-page="12" data-pager-label="Resources pages">{s.posts.map((p) => <PostCard post={p} />)}</div>
     </section>
   ))}
 

@@ -685,11 +685,58 @@ picture.perf-picture {
 [data-list-pager] > .list-pager {
   grid-column: 1 / -1;
 }
+main aside .list-pager,
+main nav .list-pager {
+  justify-content: center;
+  gap: 0.5rem;
+}
+main aside .list-pager .list-pager-status,
+main nav .list-pager .list-pager-status {
+  width: 100%;
+  text-align: center;
+}
+main aside .list-pager button,
+main nav .list-pager button {
+  min-width: 2rem;
+  min-height: 2.25rem;
+  padding: 0.3rem 0.4rem;
+}
 @media print {
   [data-page-hidden] {
     display: revert !important;
   }
   .list-pager {
     display: none !important;
+  }
+}
+/* Testing service heroes: keep the introduction and enquiry form side by side and align their edges. */
+@media (min-width: 48rem) {
+  .testing-hero {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 20rem);
+    column-gap: 2rem;
+    align-items: stretch;
+  }
+
+  .testing-hero > .service-hero-main {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .testing-hero > .service-hero-main > .tech-hero-steps {
+    margin-top: 1.25rem;
+    padding-top: 0;
+  }
+
+  .testing-hero > :not(.service-hero-main) {
+    align-self: center;
+    min-width: 0;
+  }
+}
+
+@media (min-width: 64rem) {
+  .testing-hero {
+    grid-template-columns: minmax(0, 1fr) 23.75rem;
+    column-gap: 3rem;
   }
 }

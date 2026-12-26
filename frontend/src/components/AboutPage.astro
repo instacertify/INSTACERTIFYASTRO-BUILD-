@@ -98,7 +98,7 @@ const reasonsAlign = iconAlign(blocks.reasons_icon_align);
             <h2 id="about-quality-h" class="mt-2 page-h2 section-title">{blocks.quality_heading || `An ${quality} certified company`}</h2>
             {blocks.quality_text && <RichCopy text={blocks.quality_text} class="page-lead mt-4 max-w-3xl text-slate-700" />}
             {qualityPoints.length > 0 && (
-              <ul class="mt-6 grid gap-3 sm:grid-cols-2">
+              <ul class="mt-6 grid gap-3 sm:grid-cols-2" data-list-pager="about-quality" data-per-page="12" data-pager-label="Quality points pages">
                 {qualityPoints.map((point) => (
                   <li class="flex gap-3 text-slate-700">
                     <Icon name="check-circle" class="mt-0.5 size-5 shrink-0 text-brand-700" />
@@ -128,7 +128,7 @@ const reasonsAlign = iconAlign(blocks.reasons_icon_align);
         </div>
         {milestones.length > 0 && (
           <aside aria-label="Milestones" class="lg:pt-14">
-            <ol class="relative space-y-8 border-l-2 border-slate-200 pl-7">
+            <ol class="relative space-y-8 border-l-2 border-slate-200 pl-7" data-list-pager="about-milestones" data-per-page="8" data-pager-label="Milestones pages">
               {milestones.map((m) => (
                 <li class="relative">
                   <span class="absolute top-1.5 -left-[2.2rem] size-3.5 rounded-full border-2 border-white bg-brand-700 ring-2 ring-brand-700" aria-hidden="true"></span>
@@ -148,7 +148,7 @@ const reasonsAlign = iconAlign(blocks.reasons_icon_align);
       <div class="container-page">
         <h2 id="about-values-h" class="max-w-2xl page-h2 section-title">{blocks.values_heading || 'Our mission & values'}</h2>
         {blocks.values_intro && <RichCopy text={blocks.values_intro} class="page-lead mt-3 max-w-2xl text-slate-600" />}
-        <ul class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <ul class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3" data-list-pager="about-values" data-per-page="12" data-pager-label="Values pages">
           {values.map((v) => (
             <li class:list={['card flex flex-col p-6', stackClass[valuesAlign]]}>
               <span class="flex size-12 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><MaterialIcon name={v.icon} src={v.iconImage} class="size-6" /></span>
@@ -166,7 +166,7 @@ const reasonsAlign = iconAlign(blocks.reasons_icon_align);
       <div class="container-page">
         <h2 id="about-reasons-h" class="max-w-2xl page-h2 section-title">{blocks.reasons_heading || 'Why businesses trust Instacertify'}</h2>
         {blocks.reasons_intro && <RichCopy text={blocks.reasons_intro} class="page-lead mt-3 max-w-2xl text-slate-600" />}
-        <ul class="mt-10 grid gap-x-12 gap-y-8 md:grid-cols-2">
+        <ul class="mt-10 grid gap-x-12 gap-y-8 md:grid-cols-2" data-list-pager="about-reasons" data-per-page="12" data-pager-label="Reasons pages">
           {reasons.map((r) => (
             <li class:list={['flex gap-4 border-t border-slate-200 pt-6 sm:gap-5', rowClass[reasonsAlign]]}>
               <span class="flex size-12 shrink-0 items-center justify-center rounded-xl bg-brand-700 text-white"><MaterialIcon name={r.icon} src={r.iconImage} class="size-6" /></span>

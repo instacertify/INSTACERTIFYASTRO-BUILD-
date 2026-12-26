@@ -105,6 +105,10 @@ const showHeroImage = copyWords.heroImageVisible !== false;
 const bundledHero = showHeroImage && !heroMediaSrc
   ? await getImage({ src: heroPort, width: 1600, widths: [640, 960, 1280, 1600], sizes: '(min-width: 768px) 58vw, 100vw', format: 'webp', quality: 70 })
   : null;
+const heroDimensions = heroImage?.attributes ?? bundledHero?.attributes ?? null;
+const heroImageRatio = heroDimensions && Number(heroDimensions.width) > 0 && Number(heroDimensions.height) > 0
+  ? Number(heroDimensions.height) / Number(heroDimensions.width)
+  : null;
 // Markets on the hero globe; each shows only while its certification service is on the site.
 const marketWords = new Map((copyWords.markets ?? []).map((market) => [market.path, market]));
 const globeSpots: (GlobeMarket & { path: string })[] = [
@@ -373,7 +377,7 @@ const eventName = (title: string) => {
       )}
     </div>
     {showHeroImage && (
-    <div class="ref-hero-visual">
+    <div class="ref-hero-visual" style={heroImageRatio ? `--hero-image-ratio: ${heroImageRatio}` : undefined}>
       <DiagonalMedia variant="hero" overlay="teal">
         {heroSlides.length > 1 ? (
           <div class="hero-slides" data-hero-slides data-interval={heroSlideSeconds * 1000}>

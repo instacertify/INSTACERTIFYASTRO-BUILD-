@@ -6,6 +6,7 @@ import type { Site } from '../lib/types';
 import { fillCopy, getEquipment, getHome, getIndustries, getPageCopy, getServiceIndex } from '../lib/content';
 import { atHeight } from '../lib/images';
 import { buildSiteNav, headerNav, navFromApi } from '../lib/siteNav';
+import { activeNavGroup, activeNavItem, navMatchScore } from '../lib/activeNav';
 import { safeHref } from '../lib/safeHref';
 
 interface Props {
@@ -25,10 +26,11 @@ const viewAll = (label: string) => (words.headerViewAll?.trim() || 'View all {la
 const allLabel = (label: string) => (words.headerAll?.trim() || 'All {label}').replaceAll('{label}', label);
 const nav = headerNav(navFromApi(site.nav) ?? buildSiteNav(services, industries, equipment ? { enabled: true, categories: equipment.categories } : { enabled: false, categories: [] }, words));
 const hrefOf = (href: string) => safeHref(href) ?? '/';
-const isActive = (href: string) => current === href || (href !== '/' && current.startsWith(`${href}/`));
-const groupActive = (group: (typeof nav)[number]['groups'][number]) => isActive(group.href) || group.links.some((link) => isActive(link.href));
-const itemActive = (item: (typeof nav)[number]) =>
-  isActive(item.href) || item.groups.some((group) => isActive(group.href) || group.links.some((link) => isActive(link.href)));
+const isActive = (href: string) => navMatchScore(current, href, site.url) >= 0;
+const activeItem = activeNavItem(current, nav, site.url);
+const activeGroup = activeItem ? activeNavGroup(current, activeItem.groups, site.url) : undefined;
+const groupActive = (group: (typeof nav)[number]['groups'][number]) => group === activeGroup;
+const itemActive = (item: (typeof nav)[number]) => item === activeItem;
 ---
 
 <div class:list={['hidden border-b border-[#DFE5E8] bg-white text-sm text-[#28333B] md:block', homeLook && 'home-topbar']}>
@@ -231,6 +233,15 @@ const itemActive = (item: (typeof nav)[number]) =>
     background: #f36b21;
   }
 
+  /* While a dropdown is open, highlight only that dropdown. */
+  .site-nav-list:has(.site-nav-item[data-open]) .site-nav-item:not([data-open]) .site-nav-trigger.is-active {
+    background: transparent;
+  }
+
+  .site-nav-list:has(.site-nav-item[data-open]) .site-nav-item:not([data-open]) .site-nav-trigger.is-active::after {
+    content: none;
+  }
+
   a.site-nav-trigger:focus-visible,
   .site-nav-trigger:focus-visible,
   .site-menu-heading:focus-visible,
@@ -257,6 +268,29 @@ const itemActive = (item: (typeof nav)[number]) =>
     border-top: 1px solid #dfe5e8;
     border-bottom: 1px solid #dfe5e8;
     background: #fff;
+  }
+
+  .site-nav-trigger,
+  .site-nav-trigger :global(svg) {
+    transition: background-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .site-menu:not([hidden]) {
+      animation: site-menu-in 0.14s ease-out;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .site-nav-trigger,
+    .site-nav-trigger :global(svg) {
+      transition: none;
+    }
+  }
+
+  @keyframes site-menu-in {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: translateY(0); }
   }
 
   .site-menu-inner {
@@ -766,11 +800,11 @@ const itemActive = (item: (typeof nav)[number]) =>
       if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
         e.preventDefault();
         const next = items[(index + (e.key === 'ArrowRight' ? 1 : items.length - 1)) % items.length];
-        triggerOf(next)?.focus({ preventScroll: true });
         if (openItem) {
           setOpen(next);
           openedBy = 'click';
         }
+        triggerOf(next)?.focus({ preventScroll: true });
         return;
       }
 
@@ -781,6 +815,38 @@ const itemActive = (item: (typeof nav)[number]) =>
         panelOf(item)?.querySelector<HTMLElement>('a')?.focus({ preventScroll: true });
       }
     });
+  }
+
+  const mainNav = document.querySelector<HTMLElement>('.site-nav');
+  mainNav?.querySelectorAll<HTMLElement>('.site-nav-item:not([data-menu-item])').forEach((item) => {
+    item.addEventListener('pointerenter', (e) => {
+      if (desktopHover.matches && e.pointerType === 'mouse') setOpen(null);
+    });
+  });
+
+  mainNav?.addEventListener('focusout', (e) => {
+    const next = e.relatedTarget as Node | null;
+    if (openItem && next && !openItem.contains(next)) setOpen(null);
+  });
+
+  mainNav?.addEventListener('click', (e) => {
+    if ((e.target as HTMLElement).closest('[data-menu-panel] a')) setOpen(null);
+  });
+
+  const exclusive = (sections: HTMLDetailsElement[]) => {
+    for (const section of sections) {
+      section.addEventListener('toggle', () => {
+        if (!section.open) return;
+        for (const other of sections) {
+          if (other !== section) other.open = false;
+        }
+      });
+    }
+  };
+  const mobileSections = [...document.querySelectorAll<HTMLDetailsElement>('#mobile-menu details.site-acc')];
+  exclusive(mobileSections);
+  for (const section of mobileSections) {
+    exclusive([...section.querySelectorAll<HTMLDetailsElement>('details.site-acc-sub')]);
   }
 
   document.addEventListener('pointerdown', (e) => {
@@ -795,8 +861,7 @@ const itemActive = (item: (typeof nav)[number]) =>
   });
   window.addEventListener('pageshow', () => setOpen(null));
   window.matchMedia('(min-width: 48rem)').addEventListener('change', (event) => {
-    if (!event.matches) return;
-    if (dialog?.open) dialog.close();
+    if (event.matches && dialog?.open) dialog.close();
     setOpen(null);
   });
 </script>

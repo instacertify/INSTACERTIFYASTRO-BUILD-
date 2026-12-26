@@ -84,10 +84,12 @@ const reasons = page?.why?.length ? page.why : [
   <section class="eq-hero tech-hero" data-tech-hero>
     <TechHeroBackdrop />
     <div class="container-page eq-hero-grid py-10 sm:py-14">
-      <div>
+      <div class="eq-hero-content">
         <Breadcrumbs items={trail} />
-        <p class="eq-kicker">{page?.kicker || 'Instacertify Equipment'}</p>
-        <h1>{page?.heading || 'Precision Testing. Reliable Instruments.'}</h1>
+        <div class="eq-hero-heading">
+          <p class="eq-kicker">{page?.kicker || 'Instacertify Equipment'}</p>
+          <h1>{page?.heading || 'Precision Testing. Reliable Instruments.'}</h1>
+        </div>
         <p class="eq-lead">{page?.lead || 'Explore a comprehensive range of testing, measurement and laboratory instruments sourced from trusted manufacturers worldwide.'}</p>
         <div class="eq-actions">
           <a class="btn-primary" href="#categories">{page?.exploreButton || 'Explore Instruments'}</a>

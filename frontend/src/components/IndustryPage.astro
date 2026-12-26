@@ -120,7 +120,7 @@ const PER_PAGE = 6;
           {testing.categories.length > 0 && (
             <>
               <h3 class="mt-8 text-base font-bold text-slate-900">{copy.industry.testsByProduct}</h3>
-              <ul class="mt-2 divide-y divide-slate-200 border-y border-slate-200">
+              <ul class="mt-2 divide-y divide-slate-200 border-y border-slate-200" data-list-pager="industry-tests" data-per-page="10" data-pager-label="Testing categories pages">
                 {testing.categories.map((c) => (
                   <li>
                     <a href={c.url} class="group flex items-center justify-between gap-4 py-3 text-base text-slate-700 hover:text-brand-700">

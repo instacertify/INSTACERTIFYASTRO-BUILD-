@@ -93,10 +93,12 @@ const calibrations = unique(instruments.map((item) => item.calibrationStatus));
   <section class="eq-hero tech-hero" data-tech-hero>
     <TechHeroBackdrop />
     <div class="container-page eq-hero-grid py-10 sm:py-14">
-      <div>
+      <div class="eq-hero-content">
         <Breadcrumbs items={trail} />
-        <p class="eq-kicker">{page?.kicker || 'Instacertify Equipment'}</p>
-        <h1>{categoryHeading}</h1>
+        <div class="eq-hero-heading">
+          <p class="eq-kicker">{page?.kicker || 'Instacertify Equipment'}</p>
+          <h1>{categoryHeading}</h1>
+        </div>
         <p class="eq-lead">{category.intro || category.summary}</p>
         <div class="eq-actions">
           <a class="btn-primary" href="#instruments">{page?.exploreButton || 'Explore Instruments'}</a>

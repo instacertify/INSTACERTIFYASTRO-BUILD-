@@ -103,7 +103,7 @@ const jsonLd = [
           <h2 id="next-h" class="page-h2 section-title">More upcoming events</h2>
           <a href="/resources/events" class="tap inline-flex items-center gap-1 text-sm font-semibold text-brand-700 hover:underline">All events <Icon name="arrow-right" class="size-4" /></a>
         </div>
-        <ul class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <ul class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-list-pager="event-next" data-per-page="8" data-pager-label="Events pages">
           {next.map((e) => (
             <li>
               <a href={e.url} class="card-hover group flex h-full flex-col p-4">

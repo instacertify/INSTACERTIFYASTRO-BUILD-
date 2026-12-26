@@ -143,7 +143,7 @@ const { steps, label, linkLabel, linkIcon, linkIconImage, durationIcon, duration
 <style>
   .tech-hero-steps {
     position: relative;
-    margin-top: 2rem;
+    margin-top: 1.25rem;
     container-type: inline-size;
     background: transparent;
   }
@@ -373,15 +373,15 @@ const { steps, label, linkLabel, linkIcon, linkIconImage, durationIcon, duration
     }
   }
 
-  @container (min-width: 48rem) {
+  @container (min-width: 32rem) {
     .ths-inner {
       grid-template-columns: minmax(0, 1fr) auto;
     }
 
     .ths-actions {
       flex-direction: column;
-      justify-content: center;
-      padding: 0.75rem 0 0.75rem 1.25rem;
+      justify-content: flex-start;
+      padding: 1.08rem 0 0.75rem 1.25rem;
       margin-left: 1.25rem;
       border-top: 0;
       border-left: 1px solid var(--line, #dfe5e8);
@@ -389,13 +389,35 @@ const { steps, label, linkLabel, linkIcon, linkIconImage, durationIcon, duration
     }
 
     .ths-link {
+      min-height: 2.75rem;
       white-space: nowrap;
+    }
+  }
+
+  @container (min-width: 48rem) and (max-width: 60rem) {
+    .ths-actions {
+      padding-top: 1.15rem;
+    }
+  }
+
+  @container (min-width: 32rem) {
+    .ths-actions:has(.ths-controls:not([hidden])) {
+      padding-bottom: 1.08rem;
     }
   }
 
   @container (min-width: 32rem) and (max-width: 47.999rem) {
     .ths-step {
-      --visible: 3;
+      --visible: 2;
+    }
+
+    .ths-title {
+      font-size: 1rem;
+    }
+
+    .ths-actions {
+      padding-left: 1rem;
+      margin-left: 1rem;
     }
   }
 
@@ -419,9 +441,38 @@ const { steps, label, linkLabel, linkIcon, linkIconImage, durationIcon, duration
     }
   }
 
+  @media (min-width: 48rem) {
+    @container (max-width: 31.999rem) {
+      .ths-inner {
+        grid-template-columns: minmax(0, 1fr) 7.5rem;
+      }
+
+      .ths-actions {
+        flex-direction: column;
+        justify-content: flex-start;
+        align-items: flex-start;
+        padding: 1.08rem 0 1.08rem 0.75rem;
+        margin-left: 0.75rem;
+        border-top: 0;
+        border-left: 1px solid var(--line, #dfe5e8);
+      }
+
+      .ths-link {
+        min-height: 2.4rem;
+        font-size: 0.8rem;
+        gap: 0.25rem;
+        white-space: normal;
+      }
+
+      .ths-controls {
+        margin-left: 0;
+      }
+    }
+  }
+
   @media (max-width: 40rem) {
     .tech-hero-steps {
-      margin-top: 1.5rem;
+      margin-top: 1rem;
     }
   }
 

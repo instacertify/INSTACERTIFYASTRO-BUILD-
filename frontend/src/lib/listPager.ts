@@ -141,11 +141,11 @@ export function initListPagers() {
   // Long reference tables and link lists embedded in CMS content.
   if (!/^\/(privacy-policy|terms-of-service|cookie-policy|refund-policy|data-protection)\/?$/.test(location.pathname)) {
     let index = 0;
-    document.querySelectorAll<HTMLElement>('main .prose-body tbody, main .prose-body ul').forEach((root) => {
+    document.querySelectorAll<HTMLElement>('main :is(.prose-body, .eq-rich) tbody, main :is(.prose-body, .eq-rich) ul, main :is(.prose-body, .eq-rich) ol').forEach((root) => {
       if (root.closest('[data-list-pager], nav, aside, form')) return;
       const children = [...root.children] as HTMLElement[];
       if (root.tagName === 'TBODY') {
-        if (children.length <= 20) return;
+        if (children.length <= 12) return;
         // Keep tables with cells spanning multiple rows together.
         if (children.some((row) => [...row.children].some((cell) => Number(cell.getAttribute('rowspan') || 1) > 1))) return;
         const table = root.closest('table');
@@ -156,12 +156,22 @@ export function initListPagers() {
         wrapper.dataset.pagerContainer = id;
         root.dataset.pagerAfter = `[data-pager-container="${id}"]`;
         root.dataset.listPager = id;
-        root.dataset.perPage = '20';
+        root.dataset.perPage = '12';
         root.dataset.pagerLabel = 'Table pages';
-      } else if (children.length > 20 && !root.parentElement?.closest('li') && children.every((li) => li.querySelector(':scope > a'))) {
+      } else if (children.length > 12 && !root.parentElement?.closest('li') && children.every((li) => li.tagName === 'LI')) {
+        if (root.tagName === 'OL') {
+          const list = root as HTMLOListElement;
+          const step = list.reversed ? -1 : 1;
+          let number = list.reversed && !list.hasAttribute('start') ? children.length : list.start;
+          children.forEach((li) => {
+            if (li.hasAttribute('value')) number = Number(li.getAttribute('value'));
+            li.setAttribute('value', String(number));
+            number += step;
+          });
+        }
         root.dataset.listPager = `content-links-${++index}`;
-        root.dataset.perPage = '20';
-        root.dataset.pagerLabel = 'Links pages';
+        root.dataset.perPage = '12';
+        root.dataset.pagerLabel = 'Content list pages';
       }
     });
   }

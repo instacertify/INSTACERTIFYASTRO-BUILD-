@@ -11,7 +11,7 @@ interface Props {
 }
 
 const { items, flush = false, openFirst = true } = Astro.props;
-const pager = Astro.props.pager ?? (Astro.url.pathname !== '/' && items.length > 10 ? 'faqs' : undefined);
+const pager = Astro.props.pager ?? (items.length > 10 ? 'faqs' : undefined);
 ---
 
 {flush ? (

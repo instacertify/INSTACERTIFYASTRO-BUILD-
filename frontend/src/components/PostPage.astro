@@ -33,6 +33,10 @@ const related = [...sameCategory, ...all.filter((p) => p.slug !== post.slug && !
 const content = await responsiveHtml(fixHeadings(createAutolinker(site, post.url)(post.content)), '(min-width: 1024px) min(100vw - 4rem, 90rem), 100vw');
 const [hero, authorPhoto] = await Promise.all([responsive(post.image, [480, 760, 1140], 66), responsive(post.author?.photo, [64, 128])]);
 const updated = post.updatedAt && post.publishedAt && post.updatedAt.slice(0, 10) > post.publishedAt.slice(0, 10) ? post.updatedAt : null;
+// Draft edits can precede the scheduled publication time.
+const modifiedAt = post.updatedAt && post.publishedAt && Date.parse(post.updatedAt) < Date.parse(post.publishedAt)
+  ? post.publishedAt
+  : post.updatedAt ?? post.publishedAt;
 
 const pageUrl = `${site.url}${post.url}`;
 const imageWidth = post.imageWidth ?? null;
@@ -53,7 +57,7 @@ const jsonLd: Record<string, unknown>[] = [
     description: seo.description ?? post.excerpt,
     image: imageObject,
     datePublished: post.publishedAt,
-    dateModified: post.updatedAt ?? post.publishedAt,
+    dateModified: modifiedAt,
     mainEntityOfPage: { '@type': 'WebPage', '@id': pageUrl, primaryImageOfPage: imageObject },
     author: post.author
       ? {
@@ -90,7 +94,7 @@ if (post.faqs?.length) {
   canonical={seo.canonical}
   seo={seo}
   type="article"
-  modified={post.updatedAt ?? post.publishedAt}
+  modified={modifiedAt}
   jsonLd={jsonLd}
   ogTitle={seo.ogTitle ?? post.title}
   ogDescription={seo.ogDescription}
@@ -161,7 +165,7 @@ if (post.faqs?.length) {
         {!!post.relatedServices?.length && (
           <section class="article-block mt-10" aria-labelledby="related-services-h">
             <h2 id="related-services-h" class="page-h2 section-title">{words.relatedServices}</h2>
-            <ul class="mt-4 divide-y divide-slate-200 border-y border-slate-200">
+            <ul class="mt-4 divide-y divide-slate-200 border-y border-slate-200" data-list-pager="post-services" data-per-page="8" data-pager-label="Related services pages">
               {post.relatedServices.map((service) => (
                 <li>
                   <a href={service.url} class="flex min-h-11 items-center justify-between gap-3 py-3 font-semibold text-brand-700 hover:underline">
@@ -202,7 +206,7 @@ if (post.faqs?.length) {
     <section class="section-tight border-t border-slate-200 surface-tint">
       <div class="container-page">
         <h2 class="page-h2 section-title">{words.keepReading}</h2>
-        <div class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3" data-list-pager="post-related" data-per-page="6" data-pager-label="Related articles pages">
           {related.map((p) => <PostCard post={p} />)}
         </div>
       </div>

@@ -54,6 +54,21 @@ const gallery = await Promise.all(images.map(async (src) => ({
 })));
 const mainPhoto = gallery[0]?.photo ?? null;
 const gallerySizes = '(min-width: 1024px) 36rem, calc(100vw - 2rem)';
+const applicationGroups = [
+  { heading: page?.instrumentIndustriesHeading || 'Industries', items: industryTags },
+  { heading: page?.instrumentApplicationsHeading || 'Applications', items: instrument.applications ?? [] },
+  { heading: page?.instrumentStandardsHeading || 'Applicable standards', items: instrument.standards ?? [] },
+].filter((group) => group.items.length > 0);
+const instrumentSections = [
+  descriptionHtml && { id: 'instrument-description', label: page?.instrumentDescriptionHeading || 'Product description' },
+  instrument.features?.length && { id: 'instrument-features', label: page?.instrumentFeaturesHeading || 'Key features' },
+  instrument.specifications?.length && { id: 'instrument-specifications', label: page?.instrumentSpecsHeading || 'Technical specifications' },
+  applicationGroups.length > 0 && { id: 'instrument-applications', label: applicationGroups.length === 1 ? applicationGroups[0].heading : 'Industries & applications' },
+  facts.length > 0 && { id: 'instrument-details', label: 'Product details' },
+  (instrument.calibrationStatus || instrument.calibrationDetails) && { id: 'instrument-calibration', label: page?.instrumentCalibrationHeading || 'Calibration' },
+  instrument.documents?.length && { id: 'instrument-downloads', label: page?.instrumentDownloadsHeading || 'Downloads' },
+].filter((section): section is { id: string; label: string } => Boolean(section));
+
 const pageUrl = `${site.url}${instrument.url}`;
 const productImages = images.map((src) => absoluteUrl(site.url, src)).filter((src): src is string => Boolean(src));
 const productLd = {
@@ -82,15 +97,12 @@ const productLd = {
 >
   <section class="eq-hero tech-hero" data-tech-hero>
     <TechHeroBackdrop />
-    <div class="container-page py-8">
+    <div class="container-page eq-detail-trail">
       <Breadcrumbs items={trail} always />
     </div>
-  </section>
-
-  <section class="eq-section">
     <div class="container-page eq-detail">
       <div class="eq-gallery">
-        {mainPhoto ? <img data-eq-main data-eq-full={gallery[0].full} src={mainPhoto.src} srcset={mainPhoto.srcset} sizes={gallerySizes} width={mainPhoto.width} height={mainPhoto.height} alt={instrument.imageAlt} fetchpriority="high" decoding="async" /> : <div class="eq-ph" style="height:18rem;">{instrument.name}</div>}
+        {mainPhoto ? <img data-eq-main data-eq-full={gallery[0].full} src={mainPhoto.src} srcset={mainPhoto.srcset} sizes={gallerySizes} width={mainPhoto.width} height={mainPhoto.height} alt={instrument.imageAlt} fetchpriority="high" decoding="async" /> : <div class="eq-ph">{instrument.name}</div>}
         {images.length > 1 && (
           <>
             <div class="eq-gallery-bar">
@@ -111,120 +123,138 @@ const productLd = {
           </>
         )}
       </div>
-      <div>
-        <p class="eq-kicker">{instrument.category?.name}</p>
-        {instrument.featured && <p class="eq-featured">Featured instrument</p>}
-        <h1>{instrument.name}</h1>
-        <p class="eq-meta">{[instrument.brand, instrument.manufacturer, instrument.modelNumber].filter(Boolean).join(' · ')}</p>
-        {instrument.availability && <p class="eq-note">{instrument.availability}</p>}
-        <p class="eq-lead">{instrument.summary}</p>
-        {facts.length > 0 && (
-          <dl class="eq-facts">
-            {facts.map(([label, value]) => (
-              <div>
-                <dt>{label}</dt>
-                <dd>{value}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
-        {instrument.specifications?.length > 0 && (
-          <ul class="eq-specs">{instrument.specifications.slice(0, 4).map((spec) => <li>{spec.parameter}: {spec.value}</li>)}</ul>
-        )}
-        <p class="eq-copy"><strong>{page?.requestPricingLabel || 'Request Pricing'}</strong></p>
-        <div class="eq-actions">
-          <button
-            type="button"
-            class="btn-primary"
-            data-eq-quote
-            data-product={instrument.name}
-            data-model={instrument.modelNumber ?? ''}
-            data-category={instrument.category?.slug ?? ''}
-            data-instrument={instrument.slug}
-          >{page?.instrumentQuoteButton || 'Request a Quote'}</button>
-          <button
-            type="button"
-            class="btn-ghost"
-            data-eq-quote
-            data-product={instrument.name}
-            data-model={instrument.modelNumber ?? ''}
-            data-category={instrument.category?.slug ?? ''}
-            data-instrument={instrument.slug}
-          >{page?.instrumentAskButton || 'Ask a Technical Question'}</button>
+      <div class="eq-detail-content">
+        <div class="eq-detail-intro">
+          <div class="eq-detail-labels">
+            <p class="eq-kicker">{instrument.category?.name}</p>
+            {instrument.featured && <p class="eq-featured">Featured instrument</p>}
+          </div>
+          <h1>{instrument.name}</h1>
+          <p class="eq-meta">{[instrument.brand, instrument.manufacturer, instrument.modelNumber].filter(Boolean).join(' · ')}</p>
+          {instrument.availability && <p class="eq-note">{instrument.availability}</p>}
+          <p class="eq-lead">{instrument.summary}</p>
+        </div>
+        <div class="eq-detail-pricing">
+          <p class="eq-copy"><strong>{page?.requestPricingLabel || 'Request Pricing'}</strong></p>
+          <div class="eq-actions">
+            <button
+              type="button"
+              class="btn-primary"
+              data-eq-quote
+              data-product={instrument.name}
+              data-model={instrument.modelNumber ?? ''}
+              data-category={instrument.category?.slug ?? ''}
+              data-instrument={instrument.slug}
+            >{page?.instrumentQuoteButton || 'Request a Quote'}</button>
+            <button
+              type="button"
+              class="btn-ghost"
+              data-eq-quote
+              data-product={instrument.name}
+              data-model={instrument.modelNumber ?? ''}
+              data-category={instrument.category?.slug ?? ''}
+              data-instrument={instrument.slug}
+            >{page?.instrumentAskButton || 'Ask a Technical Question'}</button>
+          </div>
         </div>
       </div>
     </div>
   </section>
 
-  {descriptionHtml && (
-    <section class="eq-section"><div class="container-page"><h2>{page?.instrumentDescriptionHeading || 'Product description'}</h2><div class="eq-copy eq-rich" set:html={descriptionHtml} /></div></section>
-  )}
+  {instrumentSections.length > 0 && (
+    <div class="eq-instrument-body">
+      {instrumentSections.length > 1 && (
+        <nav class="eq-instrument-nav" aria-label="On this page">
+          <ul class="container-page">
+            {instrumentSections.map((section) => <li><a href={`#${section.id}`}>{section.label}</a></li>)}
+          </ul>
+        </nav>
+      )}
+      <div class="container-page eq-instrument-layout">
+        <div class="eq-instrument-main">
+          {descriptionHtml && (
+            <section class="eq-panel" id="instrument-description" aria-labelledby="instrument-description-h">
+              <h2 id="instrument-description-h">{page?.instrumentDescriptionHeading || 'Product description'}</h2>
+              <div class="eq-copy eq-rich" set:html={descriptionHtml} />
+            </section>
+          )}
 
-  {instrument.features && instrument.features.length > 0 && (
-    <section class="eq-section"><div class="container-page"><h2>{page?.instrumentFeaturesHeading || 'Key features'}</h2><div class="eq-pills">{instrument.features.map((feature) => <span>{feature}</span>)}</div></div></section>
-  )}
+          {instrument.features && instrument.features.length > 0 && (
+            <section class="eq-panel" id="instrument-features" aria-labelledby="instrument-features-h">
+              <h2 id="instrument-features-h">{page?.instrumentFeaturesHeading || 'Key features'}</h2>
+              <ul class="eq-features" data-list-pager="instrument-features" data-per-page="12" data-pager-label="Features pages">{instrument.features.map((feature) => <li><Icon name="check" class="size-4" /><span>{feature}</span></li>)}</ul>
+            </section>
+          )}
 
-  {(instrument.calibrationStatus || instrument.calibrationDetails) && (
-    <section class="eq-section">
-      <div class="container-page">
-        <h2>{page?.instrumentCalibrationHeading || 'Calibration'}</h2>
-        <dl class="eq-facts">
-          {instrument.calibrationStatus && (
-            <div>
-              <dt>Status</dt>
-              <dd>{instrument.calibrationStatus}</dd>
+          {instrument.specifications?.length > 0 && (
+            <section class="eq-panel" id="instrument-specifications" aria-labelledby="instrument-specifications-h">
+              <h2 id="instrument-specifications-h">{page?.instrumentSpecsHeading || 'Technical specifications'}</h2>
+              <table class="eq-table" data-instrument-specifications>
+                <tbody data-list-pager="instrument-specifications" data-per-page="15" data-pager-label="Specifications pages" data-pager-after="[data-instrument-specifications]">
+                  {instrument.specifications.map((spec) => <tr><th scope="row">{spec.parameter}</th><td>{spec.value}</td></tr>)}
+                </tbody>
+              </table>
+            </section>
+          )}
+
+          {applicationGroups.length > 0 && (
+            <div class="eq-instrument-groups" id="instrument-applications">
+              {applicationGroups.map((group) => (
+                <section class="eq-panel">
+                  <h2>{group.heading}</h2>
+                  <div class="eq-pills">{group.items.map((item) => <span>{item}</span>)}</div>
+                </section>
+              ))}
             </div>
           )}
-          {instrument.calibrationSource && (
-            <div>
-              <dt>Calibrated from</dt>
-              <dd>{instrument.calibrationSource}</dd>
-            </div>
+        </div>
+
+        <aside class="eq-instrument-aside" aria-label="Instrument details">
+          {facts.length > 0 && (
+            <section class="eq-panel" id="instrument-details" aria-labelledby="instrument-details-h">
+              <h2 id="instrument-details-h">Product details</h2>
+              <dl class="eq-facts eq-detail-facts">
+                {facts.map(([label, value]) => (
+                  <div>
+                    <dt>{label}</dt>
+                    <dd>{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
           )}
-          {instrument.calibrationDate && (
-            <div>
-              <dt>Calibration date</dt>
-              <dd>{instrument.calibrationDate}</dd>
-            </div>
+
+          {(instrument.calibrationStatus || instrument.calibrationDetails) && (
+            <section class="eq-panel" id="instrument-calibration" aria-labelledby="instrument-calibration-h">
+              <h2 id="instrument-calibration-h">{page?.instrumentCalibrationHeading || 'Calibration'}</h2>
+              {(instrument.calibrationStatus || instrument.calibrationSource || instrument.calibrationDate) && (
+                <dl class="eq-facts eq-detail-facts">
+                  {instrument.calibrationStatus && (
+                    <div><dt>Status</dt><dd>{instrument.calibrationStatus}</dd></div>
+                  )}
+                  {instrument.calibrationSource && (
+                    <div><dt>Calibrated from</dt><dd>{instrument.calibrationSource}</dd></div>
+                  )}
+                  {instrument.calibrationDate && (
+                    <div><dt>Calibration date</dt><dd>{instrument.calibrationDate}</dd></div>
+                  )}
+                </dl>
+              )}
+              {instrument.calibrationDetails && <p class="eq-copy">{instrument.calibrationDetails}</p>}
+            </section>
           )}
-        </dl>
-        {instrument.calibrationDetails && <p class="eq-copy">{instrument.calibrationDetails}</p>}
+
+          {instrument.documents && instrument.documents.length > 0 && (
+            <section class="eq-panel" id="instrument-downloads" aria-labelledby="instrument-downloads-h">
+              <h2 id="instrument-downloads-h">{page?.instrumentDownloadsHeading || 'Downloads'}</h2>
+              <div class="eq-downloads" data-list-pager="instrument-downloads" data-per-page="8" data-pager-label="Download pages">
+                {instrument.documents.map((doc) => <a href={doc.url}><Icon name="file" class="size-4 shrink-0" /><span>{doc.label}</span><Icon name="arrow-right" class="size-4 shrink-0" /></a>)}
+              </div>
+            </section>
+          )}
+        </aside>
       </div>
-    </section>
-  )}
-
-  {instrument.specifications?.length > 0 && (
-    <section class="eq-section">
-      <div class="container-page">
-        <h2>{page?.instrumentSpecsHeading || 'Technical specifications'}</h2>
-        <table class="eq-table">
-          <tbody>
-            {instrument.specifications.map((spec) => <tr><th>{spec.parameter}</th><td>{spec.value}</td></tr>)}
-          </tbody>
-        </table>
-      </div>
-    </section>
-  )}
-
-  {industryTags.length > 0 && (
-    <section class="eq-section"><div class="container-page"><h2>{page?.instrumentIndustriesHeading || 'Industries'}</h2><div class="eq-pills">{industryTags.map((item) => <span>{item}</span>)}</div></div></section>
-  )}
-
-  {instrument.applications && instrument.applications.length > 0 && (
-    <section class="eq-section"><div class="container-page"><h2>{page?.instrumentApplicationsHeading || 'Applications'}</h2><div class="eq-pills">{instrument.applications.map((item) => <span>{item}</span>)}</div></div></section>
-  )}
-
-  {instrument.standards && instrument.standards.length > 0 && (
-    <section class="eq-section"><div class="container-page"><h2>{page?.instrumentStandardsHeading || 'Applicable standards'}</h2><div class="eq-pills">{instrument.standards.map((item) => <span>{item}</span>)}</div></div></section>
-  )}
-
-  {instrument.documents && instrument.documents.length > 0 && (
-    <section class="eq-section">
-      <div class="container-page">
-        <h2>{page?.instrumentDownloadsHeading || 'Downloads'}</h2>
-        <div class="eq-pills">{instrument.documents.map((doc) => <a href={doc.url}>{doc.label}</a>)}</div>
-      </div>
-    </section>
+    </div>
   )}
 
   <EquipmentShowcase

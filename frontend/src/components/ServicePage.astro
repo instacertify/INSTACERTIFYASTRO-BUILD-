@@ -39,6 +39,7 @@ const [service, all, site, home, testimonials, testCategories, { expert }, copy]
 if (!service) throw new Error(`Service not found: ${path}`);
 
 const isBisCrs = service.path === 'certification/india/bis-crs-mark-certification';
+const isTestingHero = service.kind === 'testing' || service.path.startsWith('services/testing/');
 const isTechHero = true;
 const priority = PRIORITY_SERVICE_PATHS.includes(service.path);
 const d = cleanServiceDetail(service.detail && !Array.isArray(service.detail) ? service.detail : {});
@@ -251,8 +252,8 @@ if (d.faqs?.length) {
   <!-- Hero -->
   <section class:list={['page-hero border-b border-slate-200', { 'tech-hero': isTechHero }]} data-tech-hero={isTechHero ? '' : undefined}>
     {isTechHero && <TechHeroBackdrop background={d.heroBackground} />}
-    <div class="container-page grid items-start gap-10 py-8 sm:py-12 lg:grid-cols-[minmax(0,1fr)_23.75rem] lg:gap-12 lg:py-14">
-      <div>
+    <div class:list={['container-page grid items-start gap-10 py-8 sm:py-12 lg:grid-cols-[minmax(0,1fr)_23.75rem] lg:gap-12 lg:py-14', { 'testing-hero': isTestingHero }]}>
+      <div class="service-hero-main">
         <Breadcrumbs items={trail} />
 
         {showEyebrow && <p class="eyebrow mt-6">{d.eyebrow}</p>}
@@ -370,7 +371,7 @@ if (d.faqs?.length) {
             {!!d.includes?.length && (
               <div class="mt-8 border-t border-slate-200 pt-6">
                 <h3 class="text-lg font-bold text-slate-900">{words.whatWeDo}</h3>
-                <ul class="mt-4 grid gap-3 sm:grid-cols-2">
+                <ul class="mt-4 grid gap-3 sm:grid-cols-2" data-list-pager="service-includes" data-per-page="12" data-pager-label="Included services pages">
                   {d.includes.map((item) => (
                     <li class="flex gap-3 text-base leading-[1.5] text-slate-800"><span class="mt-px flex size-[1.375rem] shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white"><Icon name="check" class="size-3.5 [stroke-width:3]" /></span>{item}</li>
                   ))}
@@ -385,7 +386,7 @@ if (d.faqs?.length) {
             {filledText(d.consequences.title) && <h2 id="why-h" class="card-title">{d.consequences.title}</h2>}
             {d.consequences.text && <RichCopy text={d.consequences.text} class="mt-3 leading-[1.65] text-slate-800" />}
             {d.consequences.items.length > 0 && (
-            <ul class="mt-5 divide-y divide-slate-200 border-y border-slate-200">
+            <ul class="mt-5 divide-y divide-slate-200 border-y border-slate-200" data-list-pager="service-consequences" data-per-page="8" data-pager-label="Consequences pages">
               {(d.consequences.items ?? []).map((c) => (
                 <li class="flex gap-4 py-4">
                   <Icon name="alert" class="mt-0.5 size-5 shrink-0 text-accent-600" />
@@ -412,7 +413,7 @@ if (d.faqs?.length) {
               {documentGroups.map((group, i) => (
                 <div class:list={[i === documentGroups.length - 1 && documentGroups.length % 2 === 1 && documentGroups.length > 1 && 'md:col-span-2']}>
                   <h3 class="flex items-center gap-2 text-lg font-bold text-slate-800"><Icon name="file" class="size-5 text-brand-700" />{group.title}</h3>
-                  <ul class="mt-3 space-y-2.5">
+                  <ul class="mt-3 space-y-2.5" data-list-pager={`service-documents-${i+1}`} data-per-page="10" data-pager-label="Document pages">
                     {group.items.map((item) => (
                       <li class="flex gap-3 text-base leading-[1.5] text-slate-800"><span class="mt-px flex size-[1.375rem] shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white"><Icon name="check" class="size-3.5 [stroke-width:3]" /></span>{item}</li>
                     ))}
@@ -432,7 +433,7 @@ if (d.faqs?.length) {
           <article class="content-card" aria-labelledby="process-h">
             <h2 id="process-h" class="card-title">{h.steps ?? fillCopy(words.steps, { title: service.title })}</h2>
             {intro.steps && <RichCopy text={intro.steps} class="mt-3 leading-[1.65] text-slate-800" />}
-            <ol class="relative mt-6 space-y-5 before:absolute before:top-2 before:bottom-2 before:left-5 before:w-px before:bg-slate-200">
+            <ol class="relative mt-6 space-y-5 before:absolute before:top-2 before:bottom-2 before:left-5 before:w-px before:bg-slate-200" data-list-pager="service-process" data-per-page="8" data-pager-label="Process pages">
               {d.steps.map((step, i) => (
                 <li class="relative flex gap-4">
                   <span class="relative z-10 flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 ring-4 ring-white">
@@ -456,7 +457,7 @@ if (d.faqs?.length) {
           <article class="content-card" aria-labelledby="timeline-h">
             <h2 id="timeline-h" class="card-title">{h.timeline ?? words.timeline}</h2>
             {intro.timeline && <RichCopy text={intro.timeline} class="mt-3 leading-[1.65] text-slate-800" />}
-            <ol class="mt-5 divide-y divide-slate-200 border-y border-slate-200">
+            <ol class="mt-5 divide-y divide-slate-200 border-y border-slate-200" data-list-pager="service-timeline" data-per-page="10" data-pager-label="Timeline pages">
               {d.timeline.map((t, i) => (
                 <li class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 py-3.5">
                   <span class="font-semibold text-slate-900"><span class="mr-2 text-slate-500">{i + 1}.</span>{t.phase}</span>
@@ -469,7 +470,7 @@ if (d.faqs?.length) {
           {showHow && (
             <article class="content-card" aria-labelledby="how-h">
               <h2 id="how-h" class="card-title">{fillCopy(words.howWeHandle, { title: service.title })}</h2>
-              <ol class="mt-5 divide-y divide-slate-200 border-y border-slate-200">
+              <ol class="mt-5 divide-y divide-slate-200 border-y border-slate-200" data-list-pager="service-general-process" data-per-page="8" data-pager-label="Process pages">
                 {generalSteps.map((step, i) => (
                   <li class="flex gap-4 py-4">
                     <span class="relative flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
@@ -500,7 +501,7 @@ if (d.faqs?.length) {
                   <tr>{d.table.columns.map((c) => <th scope="col" class="px-4 py-3 font-bold">{c}</th>)}</tr>
                 </thead>
                 )}
-                <tbody class="divide-y divide-slate-100 max-sm:block" data-service-products>
+                <tbody class="divide-y divide-slate-100 max-sm:block" data-service-products data-list-pager={!productsMoreHref && d.table.rows.length > crsProductLimit ? 'service-products' : undefined} data-per-page={crsProductLimit} data-pager-after="[data-service-table]" data-pager-label="Products pages">
                   {d.table.rows.map((row, rowIndex) => (
                     <tr class="max-sm:block max-sm:px-4 max-sm:py-3.5" data-page-hidden={rowIndex >= crsProductLimit ? '' : undefined}>{row.map((cell, i) => (
                       <td
@@ -515,17 +516,11 @@ if (d.faqs?.length) {
                 </tbody>
               </table>
             </div>
-            {d.table.rows.length > crsProductLimit && (
+            {d.table.rows.length > crsProductLimit && productsMoreHref && (
               <div class="mt-5 flex justify-center">
-                {productsMoreHref ? (
-                  <a href={productsMoreHref} class="inline-flex min-h-11 items-center justify-center gap-2 rounded border border-brand-700 px-5 py-2.5 text-sm font-semibold text-brand-700 transition-colors hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cta">
-                    {d.productsMoreLabel?.trim() || sharedHero.productsMoreLabel?.trim() || 'Show more products'}<Icon name="arrow-right" class="size-4" />
-                  </a>
-                ) : (
-                  <button type="button" data-show-service-products aria-expanded="false" class="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded border border-brand-700 px-5 py-2.5 text-sm font-semibold text-brand-700 transition-colors hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cta">
-                    {d.productsMoreLabel?.trim() || sharedHero.productsMoreLabel?.trim() || (service.kind === 'testing' ? 'Show more' : 'Show more products')}<Icon name="chevron-down" class="size-4" />
-                  </button>
-                )}
+                <a href={productsMoreHref} class="inline-flex min-h-11 items-center justify-center gap-2 rounded border border-brand-700 px-5 py-2.5 text-sm font-semibold text-brand-700 transition-colors hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cta">
+                  {d.productsMoreLabel?.trim() || sharedHero.productsMoreLabel?.trim() || 'Show more products'}<Icon name="arrow-right" class="size-4" />
+                </a>
               </div>
             )}
             {d.table.note && <p class="mt-3 text-sm text-slate-500">{d.table.note}</p>}
@@ -563,7 +558,7 @@ if (d.faqs?.length) {
             <h2 id="cost-h" class="card-title">{h.costs ?? words.costs}</h2>
             {(intro.costs || fallback('cost')) && <RichCopy text={intro.costs ?? fallbackCostIntro} class="mt-3 leading-[1.65] text-slate-800" />}
             {costItems.length > 0 && (
-              <ol class="mt-5 divide-y divide-slate-200 border-y border-slate-200">
+              <ol class="mt-5 divide-y divide-slate-200 border-y border-slate-200" data-list-pager="service-costs" data-per-page="8" data-pager-label="Cost pages">
                 {costItems.map((c, i) => (
                   <li class="grid gap-1 py-4 sm:grid-cols-[13rem_1fr] sm:gap-6">
                     <h3 class="font-bold text-slate-900"><span class="mr-2 text-slate-500">{i + 1}.</span>{c.title}</h3>
@@ -588,7 +583,7 @@ if (d.faqs?.length) {
           <article class="content-card" aria-labelledby="validity-h">
             <h2 id="validity-h" class="card-title">{h.validity ?? words.validity}</h2>
             {intro.validity && <RichCopy text={intro.validity} class="mt-3 leading-[1.65] text-slate-800" />}
-            <ul class="mt-5 space-y-3">
+            <ul class="mt-5 space-y-3" data-list-pager="service-validity" data-per-page="10" data-pager-label="Validity pages">
               {validityItems.map((v) => (
                 <li class="flex gap-3 text-base leading-[1.5] text-slate-800"><Icon name="refresh" class="mt-0.5 size-5 shrink-0 text-brand-700" />{v}</li>
               ))}
@@ -623,7 +618,7 @@ if (d.faqs?.length) {
         {related.length > 0 && (
           <nav aria-labelledby="other-h" class="card order-2 rounded-[1.25rem] p-5 lg:order-none">
             <h2 id="other-h" class="text-base font-bold text-slate-950">{words.related}</h2>
-            <ul class="mt-3 divide-y divide-slate-100">
+            <ul class="mt-3 divide-y divide-slate-100" data-list-pager="service-related" data-per-page="6" data-pager-label="Related services pages">
               {related.map((s) => (
                 <li>
                   <a href={s.url} class="group flex items-center justify-between gap-3 py-2.5 text-base text-slate-700 hover:text-brand-700">
@@ -670,20 +665,6 @@ if (d.faqs?.length) {
 </Layout>
 
 <script>
-  document.querySelectorAll<HTMLButtonElement>('[data-show-service-products]').forEach((button) => {
-    button.addEventListener('click', () => {
-      const rows = button.closest('article')?.querySelectorAll<HTMLElement>('[data-service-products] > tr[data-page-hidden]');
-      rows?.forEach((row) => row.removeAttribute('data-page-hidden'));
-      button.setAttribute('aria-expanded', 'true');
-      const first = rows?.[0];
-      if (first) {
-        first.tabIndex = -1;
-        first.focus({ preventScroll: true });
-      }
-      if (button.parentElement) button.parentElement.hidden = true;
-    });
-  });
-
   // Highlights the tab of the section currently in view.
   const tabs = document.querySelector<HTMLElement>('[data-tabs]');
   if (tabs) {

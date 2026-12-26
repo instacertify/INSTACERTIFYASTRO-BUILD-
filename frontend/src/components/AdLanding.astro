@@ -513,7 +513,7 @@ jsonLd.push({
                 <h2 class={h2Class}>{headingOf(row, c.scope.heading) || 'What we handle'}</h2>
                 {c.scope.intro && <RichCopy text={c.scope.intro} class={leadClass} />}
               </div>
-              <ul class="mt-6 grid gap-4 sm:grid-cols-2">
+              <ul class="mt-6 grid gap-4 sm:grid-cols-2" data-list-pager="landing-scope" data-per-page="12" data-pager-label="Scope pages">
                 {c.scope.items.map((item) => (
                   <li class="rounded-2xl border border-slate-200 bg-white p-5">
                     <h3 class={h3Class}>{item.title}</h3>
@@ -532,7 +532,7 @@ jsonLd.push({
                 <h2 class={h2Class}>{headingOf(row, c.options.heading) || 'Which option do you need?'}</h2>
                 {c.options.intro && <RichCopy text={c.options.intro} class={leadClass} />}
               </div>
-              <div class:list={['mt-6 grid items-stretch gap-4 sm:gap-5', c.options.items.length === 1 ? '' : c.options.items.length === 2 || c.options.items.length === 4 ? 'md:grid-cols-2' : 'md:grid-cols-2 lg:grid-cols-3']}>
+              <div class:list={['mt-6 grid items-stretch gap-4 sm:gap-5', c.options.items.length === 1 ? '' : c.options.items.length === 2 || c.options.items.length === 4 ? 'md:grid-cols-2' : 'md:grid-cols-2 lg:grid-cols-3']} data-list-pager="landing-options" data-per-page="6" data-pager-label="Options pages">
                 {c.options.items.map((o) => {
                   const chosen = o.icon_size || c.options?.icon_size;
                   const size = optionIconClass[iconSize(chosen)];
@@ -653,7 +653,7 @@ jsonLd.push({
                 <h2 class={h2Class}>{headingOf(row, work.heading) || 'Recent work by our team'}</h2>
                 <RichCopy text={work.intro ?? 'Factory audits, inspections and certification projects we have handled, in India and abroad.'} class={leadClass} />
               </div>
-              <ul class:list={['-mx-4 mt-6 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:gap-5 sm:overflow-visible sm:px-0', workGridClass[workSize]]}>
+              <ul class:list={['-mx-4 mt-6 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:gap-5 sm:overflow-visible sm:px-0', workGridClass[workSize]]} data-list-pager="landing-work" data-per-page="12" data-pager-label="Work pages">
                 {workItems.map((item) => (
                   <li class="w-[80%] shrink-0 snap-start sm:w-auto">
                     <figure class={photoFrame(item, photos, 'center')}>
@@ -712,7 +712,7 @@ jsonLd.push({
               )}
               <div class:list={[benefitsImage && !benefitsStacked && (benefitsLeft ? 'lg:order-2' : 'lg:order-1'), benefitsStacked && 'w-full']}>
                 <h2 class={h2Class}>{headingOf(row, c.benefits.heading) || 'Why choose Instacertify'}</h2>
-                <ul class:list={['mt-6 grid gap-5 sm:grid-cols-2 sm:gap-6', !benefitsImage && 'lg:grid-cols-4']}>
+                <ul class:list={['mt-6 grid gap-5 sm:grid-cols-2 sm:gap-6', !benefitsImage && 'lg:grid-cols-4']} data-list-pager="landing-benefits" data-per-page="12" data-pager-label="Benefits pages">
                   {c.benefits.items.map((b) => (
                     <li class={textClass[align.benefits]}>
                       <span class:list={['flex size-12 items-center justify-center rounded-xl bg-brand-50 text-brand-700', boxClass[align.benefits]]}><MaterialIcon name={b.icon} src={b.iconImage} class="size-7" /></span>
@@ -799,7 +799,7 @@ jsonLd.push({
                   </div>
                 </div>
               </div>
-              <div class="space-y-3">
+              <div class="space-y-3" data-list-pager="landing-faqs" data-per-page="10" data-pager-label="FAQ pages">
                 {c.faqs.items.map((f, i) => (
                   <details data-faq-item name="lp-faq" open={i === 0} class="group rounded-2xl border border-slate-200 bg-white transition-colors open:border-brand-300 open:shadow-sm">
                     <summary class="flex cursor-pointer list-none items-start gap-3 p-4 leading-snug font-semibold text-slate-950 sm:gap-4 [&::-webkit-details-marker]:hidden">
@@ -822,7 +822,7 @@ jsonLd.push({
                 <h2 id="offices-h" class={h2Class}>{headingOf(row, c.offices?.heading) || 'Our offices'}</h2>
                 <RichCopy text={c.offices?.intro ?? 'Prefer to meet in person? Visit one of our offices, or call and we’ll come to you.'} class={leadClass} />
               </div>
-              <ul class:list={['mt-6 grid gap-4 sm:grid-cols-2', offices.length >= 3 && 'lg:grid-cols-3', offices.length >= 4 && 'xl:grid-cols-4']}>
+              <ul class:list={['mt-6 grid gap-4 sm:grid-cols-2', offices.length >= 3 && 'lg:grid-cols-3', offices.length >= 4 && 'xl:grid-cols-4']} data-list-pager="landing-ad-offices" data-per-page="12" data-pager-label="Office pages">
                 {offices.map((o) => (
                   <li class="flex flex-col rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
                     <p class="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-semibold text-slate-950">
@@ -899,7 +899,7 @@ jsonLd.push({
                   {row.intro && <RichCopy text={row.intro} class={leadClass} />}
                 </div>
               )}
-              <ul class:list={['grid gap-4 sm:grid-cols-2 sm:gap-5', tiles.length > 2 && 'lg:grid-cols-3', (headingOf(row) || row.intro) && 'mt-6']}>
+              <ul class:list={['grid gap-4 sm:grid-cols-2 sm:gap-5', tiles.length > 2 && 'lg:grid-cols-3', (headingOf(row) || row.intro) && 'mt-6']} data-list-pager="landing-tiles" data-per-page="12" data-pager-label="Items pages">
                 {tiles.map(({ item, i }) => {
                   const pic = row.id ? tilePics.get(`${row.id}-${i}`) : null;
                   const href = safeHref(item.href);
@@ -943,7 +943,7 @@ jsonLd.push({
                   {row.intro && <RichCopy text={row.intro} class={leadClass} />}
                 </div>
               )}
-              <ul class:list={['grid gap-4 sm:grid-cols-2 lg:grid-cols-3', (headingOf(row) || row.intro) && 'mt-6']}>
+              <ul class:list={['grid gap-4 sm:grid-cols-2 lg:grid-cols-3', (headingOf(row) || row.intro) && 'mt-6']} data-list-pager="landing-gallery" data-per-page="12" data-pager-label="Gallery pages">
                 {photosInGallery.map((item) => (
                   <li>
                     <figure>
@@ -968,7 +968,7 @@ jsonLd.push({
                   {row.intro && <RichCopy text={row.intro} class={leadClass} />}
                 </div>
               )}
-              <ul class:list={['grid gap-5 sm:grid-cols-2', features.length > 2 && 'lg:grid-cols-3', features.length > 6 && 'lg:grid-cols-4', (headingOf(row) || row.intro) && 'mt-6']}>
+              <ul class:list={['grid gap-5 sm:grid-cols-2', features.length > 2 && 'lg:grid-cols-3', features.length > 6 && 'lg:grid-cols-4', (headingOf(row) || row.intro) && 'mt-6']} data-list-pager="landing-features" data-per-page="12" data-pager-label="Features pages">
                 {features.map((item) => (
                   <li class="rounded-2xl border border-slate-200 bg-white p-5">
                     {(item.icon || item.iconImage) && (

@@ -153,7 +153,7 @@ const jsonLd = faqs.length
               ) : points.length > 0 && (
                 <div class="card p-6">
                   {has(c.fact_heading, c.checklist_heading) && <p class="font-semibold text-slate-900">{txt(c.fact_heading ?? c.checklist_heading)}</p>}
-                  <ul class="mt-4 space-y-3">{points.map((p) => <li class="flex gap-2.5 text-base"><Icon name="check" class="mt-0.5 size-5 shrink-0 text-emerald-600" />{txt(p)}</li>)}</ul>
+                  <ul class="mt-4 space-y-3" data-list-pager="landing-points" data-per-page="12" data-pager-label="Details pages">{points.map((p) => <li class="flex gap-2.5 text-base"><Icon name="check" class="mt-0.5 size-5 shrink-0 text-emerald-600" />{txt(p)}</li>)}</ul>
                 </div>
               )}
             </div>
@@ -173,7 +173,7 @@ const jsonLd = faqs.length
               {has(c.eyebrow) && <p class="eyebrow">{txt(c.eyebrow)}</p>}
               {has(c.heading) && <h2 class="mt-1 page-h2 section-title">{txt(c.heading)}</h2>}
               {has(c.subtitle, c.subtext, c.subheading) && <p class="page-lead mt-3 max-w-3xl text-slate-600">{txt(c.subtitle ?? c.subtext ?? c.subheading)}</p>}
-              <ul class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <ul class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-list-pager="landing-cards" data-per-page="12" data-pager-label="Cards pages">
                 {items.map((i) => {
                   const href = resolve(i.link || i.url);
                   const Tag = href ? 'a' : 'div';
@@ -203,11 +203,11 @@ const jsonLd = faqs.length
               {has(c.eyebrow) && <p class="eyebrow">{txt(c.eyebrow)}</p>}
               {has(c.heading) && <h2 class="mt-1 page-h2 section-title">{txt(c.heading)}</h2>}
               {has(c.subtext) && <p class="page-lead mt-3 max-w-3xl text-slate-600">{txt(c.subtext)}</p>}
-              <div class="mt-8 grid gap-4 md:grid-cols-2">
+              <div class="mt-8 grid gap-4 md:grid-cols-2" data-list-pager="landing-panels" data-per-page="8" data-pager-label="Sections pages">
                 {panels.map((p) => (
                   <div class="card p-5">
                     <h3 class="flex items-center gap-2 font-semibold"><Icon name="file" class="size-5 text-brand-700" />{txt(p.title)}{has(p.tag, p.pill) && <span class="rounded-full bg-brand-50 px-2 py-0.5 text-xs text-brand-700">{txt(p.tag ?? p.pill)}</span>}</h3>
-                    <ul class="mt-3 space-y-2">{list<string>(p.items).map((i) => <li class="flex gap-2.5 text-base"><Icon name="check" class="mt-1 size-4 shrink-0 text-brand-500" />{txt(i)}</li>)}</ul>
+                    <ul class="mt-3 space-y-2" data-list-pager="landing-panel-items" data-per-page="10" data-pager-label="Items pages">{list<string>(p.items).map((i) => <li class="flex gap-2.5 text-base"><Icon name="check" class="mt-1 size-4 shrink-0 text-brand-500" />{txt(i)}</li>)}</ul>
                   </div>
                 ))}
               </div>
@@ -223,7 +223,7 @@ const jsonLd = faqs.length
               {has(c.eyebrow) && <p class="eyebrow">{txt(c.eyebrow)}</p>}
               {has(c.heading) && <h2 class="mt-1 page-h2 section-title">{txt(c.heading)}</h2>}
               {has(c.subtext) && <p class="page-lead mt-3 max-w-3xl text-slate-600">{txt(c.subtext)}</p>}
-              <ol class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <ol class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-list-pager="landing-steps" data-per-page="12" data-pager-label="Process pages">
                 {steps.map((s, n) => (
                   <li class="card p-5">
                     <span class="flex size-8 items-center justify-center rounded-full bg-brand-700 text-sm font-bold text-white">{n + 1}</span>
@@ -244,7 +244,7 @@ const jsonLd = faqs.length
           <section class="section-tight surface-tint">
             <div class="container-page">
               <h2 class="page-h2 section-title">{txt(c.heading) || 'Our offices'}</h2>
-              <ul class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <ul class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-list-pager="landing-offices" data-per-page="12" data-pager-label="Office pages">
                 {offices.map((o) => <li class="card p-5"><p class="flex items-center gap-2 font-semibold"><Icon name="map-pin" class="size-4 text-brand-700" />{txt(o.name)}</p><p class="mt-2 text-sm text-slate-600">{txt(o.address)}</p></li>)}
               </ul>
             </div>

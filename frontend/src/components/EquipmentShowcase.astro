@@ -32,7 +32,7 @@ const { heading, intro, items, showFeatured = false, viewLabel, quoteLabel } = A
     <div class="container-page">
       <h2>{heading}</h2>
       {intro && <p class="eq-copy">{intro}</p>}
-      <div class="eq-grid products">
+      <div class="eq-grid products" data-list-pager="equipment-showcase" data-per-page="12" data-pager-label="Equipment pages">
         {items.map((item) => <EquipmentInstrumentCard item={item} showFeatured={showFeatured} viewLabel={viewLabel} quoteLabel={quoteLabel} />)}
       </div>
     </div>
