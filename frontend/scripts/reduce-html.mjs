@@ -1,0 +1,172 @@
+// Reduce repeated markup, hide later list pages before first paint, and defer offscreen media.
+import { createHash } from 'node:crypto';
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { createRequire } from 'node:module';
+import { pathToFileURL } from 'node:url';
+
+// Astro installs ultrahtml; resolve it from Astro even when npm does not hoist it.
+const require = createRequire(import.meta.url);
+const ultrahtml = createRequire(require.resolve('astro/package.json')).resolve('ultrahtml/package.json');
+const { parse, walkSync } = await import(new URL('./dist/index.js', pathToFileURL(ultrahtml)).href);
+
+const DIST = resolve(process.argv[2] || 'dist');
+const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]));
+const PROTECTED = /(<script\b[^>]*>[\s\S]*?<\/script\s*>|<style\b[^>]*>[\s\S]*?<\/style\s*>|<textarea\b[^>]*>[\s\S]*?<\/textarea\s*>|<!--[\s\S]*?-->)/gi;
+
+const assets = new Map();
+function asset(content) {
+  const name = `/_astro/hero-waves.${createHash('sha256').update(content).digest('hex').slice(0, 12)}.svg`;
+  if (!assets.has(name)) {
+    mkdirSync(join(DIST, '_astro'), { recursive: true });
+    writeFileSync(join(DIST, name), content);
+    assets.set(name, true);
+  }
+  return name;
+}
+
+const waveCache = new Map();
+function externalWaves(svg) {
+  if (waveCache.has(svg)) return waveCache.get(svg);
+  const open = svg.match(/^<svg\b[^>]*>/)?.[0];
+  const inner = open ? svg.slice(open.length, -6) : '';
+  const upper = inner.match(/<g class="tech-hero-upper-waves"[\s\S]*?<\/g>/)?.[0];
+  const defs = [...inner.matchAll(/<defs>[\s\S]*?<\/defs>/g)].map((m) => m[0]).join('');
+  if (!open || !upper) return svg;
+  const lower = inner.replace(/<defs>[\s\S]*?<\/defs>/g, '').replace(upper, '');
+  const file = (body) => asset(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 720" preserveAspectRatio="none">${defs}${body}</svg>`);
+  const image = (href) => `<image href="${href}" x="0" y="0" width="1600" height="720" preserveAspectRatio="none"/>`;
+  const result = `${open}<g class="tech-hero-upper-waves">${image(file(upper))}</g>${image(file(lower))}</svg>`;
+  waveCache.set(svg, result);
+  return result;
+}
+
+const elements = (node) => (node.children ?? []).filter((child) => child.type === 1);
+function descendants(node, predicate, result = []) {
+  for (const child of elements(node)) {
+    if (predicate(child)) result.push(child);
+    descendants(child, predicate, result);
+  }
+  return result;
+}
+const simpleAttr = (selector) => selector?.match(/^\[([\w-]+)\]$/)?.[1];
+const has = (node, name) => Object.prototype.hasOwnProperty.call(node.attributes ?? {}, name);
+
+function applyEdits(html, edits) {
+  edits.sort((a, b) => b.start - a.start);
+  let out = html;
+  let limit = html.length;
+  for (const edit of edits) {
+    if (edit.end > limit) continue;
+    out = out.slice(0, edit.start) + edit.text + out.slice(edit.end);
+    limit = edit.start;
+  }
+  return out;
+}
+
+function addAttributes(html, edits, node, attributes) {
+  const loc = node.loc?.[0];
+  if (!loc) return;
+  const tag = html.slice(loc.start, loc.end);
+  if (!tag.startsWith(`<${node.name}`)) return;
+  edits.set(loc.start, { start: loc.start, end: loc.end, text: tag.replace(/\s*\/?>$/, (end) => `${attributes}${end}`) });
+}
+
+let before = 0;
+let after = 0;
+let hidden = 0;
+let lazy = 0;
+
+for (const file of walk(DIST).filter((f) => f.endsWith('.html'))) {
+  const html = readFileSync(file, 'utf8');
+  if (!html.includes('</head>') || !html.includes('<main')) continue;
+  before += Buffer.byteLength(html);
+  const doc = parse(html);
+  const edits = new Map();
+  const pending = new Map();
+  const queue = (node, attribute, value = '') => {
+    if (has(node, attribute)) return false;
+    if (!pending.has(node)) pending.set(node, '');
+    if (pending.get(node).includes(` ${attribute}`)) return false;
+    pending.set(node, pending.get(node) + ` ${attribute}="${value}"`);
+    return true;
+  };
+
+  walkSync(doc, (node) => {
+    if (node.type !== 1 || !has(node, 'data-list-pager')) return;
+    const a = node.attributes;
+    let items;
+    if (a['data-pager-items']) {
+      const name = simpleAttr(a['data-pager-items']);
+      if (!name) return;
+      items = descendants(node, (n) => has(n, name));
+    } else {
+      items = elements(node);
+    }
+    items = items.filter((n) => !(n.attributes.class ?? '').split(/\s+/).includes('list-pager'));
+    const matches = items.filter((n) => !has(n, 'hidden'));
+    const per = Number(a['data-per-page']) || 12;
+    const visible = new Set(matches.slice(0, per));
+    for (const item of matches.slice(per)) {
+      if (queue(item, 'data-page-hidden')) hidden++;
+    }
+    const groupName = simpleAttr(a['data-pager-groups']);
+    if (groupName) {
+      for (const group of descendants(node, (n) => has(n, groupName))) {
+        const contains = (parent) => [...visible].some((item) => {
+          for (let p = item; p; p = p.parent) if (p === parent) return true;
+          return false;
+        });
+        if (!contains(group)) queue(group, 'data-page-hidden');
+      }
+    }
+  });
+
+  let mainImages = 0;
+  walkSync(doc, (node) => {
+    if (node.type !== 1) return;
+    if (node.name === 'iframe' && !has(node, 'loading')) {
+      if (queue(node, 'loading', 'lazy')) lazy++;
+      return;
+    }
+    if (node.name !== 'img') return;
+    let inMain = false;
+    let inFooter = false;
+    let inert = false;
+    let hiddenItem = false;
+    for (let p = node.parent; p; p = p.parent) {
+      if (p.name === 'main') inMain = true;
+      if (p.name === 'footer') inFooter = true;
+      if (p.name === 'template' || p.name === 'dialog' || p.name === 'noscript') inert = true;
+      if (has(p, 'data-page-hidden') || pending.get(p)?.includes('data-page-hidden')) hiddenItem = true;
+    }
+    if (inMain && !inert) mainImages++;
+    const a = node.attributes;
+    if (a.fetchpriority === 'high' || a.loading === 'eager') return;
+    if (!has(node, 'loading') && (inFooter || hiddenItem || (inMain && !inert && mainImages > 3))) {
+      if (queue(node, 'loading', 'lazy')) lazy++;
+    }
+    if (!has(node, 'decoding') && (inMain || inFooter)) queue(node, 'decoding', 'async');
+  });
+
+  for (const [node, attributes] of pending) addAttributes(html, edits, node, attributes);
+  let out = applyEdits(html, [...edits.values()]);
+
+  const parts = out.split(PROTECTED);
+  for (let i = 0; i < parts.length; i += 2) {
+    parts[i] = parts[i].replace(/<svg class="tech-hero-waves"[^>]*>[\s\S]*?<\/svg>/g, externalWaves);
+  }
+  out = parts.join('');
+
+  if (out.includes('data-page-hidden') && !out.includes('data-pagination-fallback')) {
+    out = out.replace('</head>', '<noscript data-pagination-fallback><style>[data-page-hidden]{display:revert!important}</style></noscript></head>');
+  }
+
+  after += Buffer.byteLength(out);
+  if (out !== html) {
+    writeFileSync(file, out);
+    for (const ext of ['.br', '.gz']) rmSync(file + ext, { force: true });
+  }
+}
+
+console.log(`reduce-html: ${Math.round((before - after) / 1024)} KB removed, ${hidden} later list items hidden before first paint, ${lazy} media elements lazy-loaded`);

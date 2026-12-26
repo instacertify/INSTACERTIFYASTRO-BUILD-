@@ -17,9 +17,10 @@ import RichCopy from './RichCopy.astro';
 import CtaBand from './CtaBand.astro';
 import LogoMarquee from './LogoMarquee.astro';
 import ServiceSection from './ServiceSection.astro';
-import { fillCopy, formatDate, getContactBoxes, getHome, getPageCopy, getService, getServices, getSite, getStandardCategories, getTestCategories, getTestimonials, servicesByPaths } from '../lib/content';
+import { fillCopy, formatDate, getContactBoxes, getHome, getPageCopy, getPosts, getService, getServices, getSite, getStandardCategories, getTestCategories, getTestimonials, servicesByPaths } from '../lib/content';
+import { isCanonicalIndexable, officialSources, relatedGuides } from '../lib/relatedContent';
 import { breadcrumbSchema, trailFor } from '../lib/breadcrumbs';
-import { faqSchema, howToSchema, reviewerPerson } from '../lib/schema';
+import { faqSchema, howToSchema, reviewerPerson, schemaText } from '../lib/schema';
 import { createAutolinker } from '../lib/autolink';
 import { fixHeadings } from '../lib/outline';
 import { responsiveHtml } from '../lib/images';
@@ -77,6 +78,12 @@ const related = (
           (!service.testCategories?.length || s.testCategories?.some((c) => service.testCategories!.includes(c))),
       )
 ).slice(0, 8);
+
+const relatedServices = related.length ? related : all.filter((s) =>
+  s.path !== service.path && s.kind === service.kind && isCanonicalIndexable(s.url, s.seo) && !/fmcs/i.test(`${s.title} ${s.path}`),
+).slice(0, 4);
+const guides = relatedGuides(service, await getPosts('blog'));
+const sources = officialSources(service);
 
 const trail = trailFor(service.path, service.title, copy).map((item) => {
   const category = item.href?.startsWith('/services/testing/') && testCategories.find((c) => item.href === `/services/testing/${c.slug}`);
@@ -213,6 +220,23 @@ const documentGroups = d.documents?.length ? d.documents : fallback('documents')
 const costItems = d.costs?.length ? d.costs : fallback('cost') ? fallbackCosts : [];
 const validityItems = d.validity?.length ? d.validity : fallback('validity') ? fallbackValidity : [];
 const faqItems = d.faqs?.length ? d.faqs : fallback('faq') ? fallbackFaqs : [];
+const definition = (d.faqs ?? []).find((f) => /^what (?:is|are)\b/i.test(f.q.trim()) && !/\b(?:cost|fee|price|timeline|penalty|penalties)\b/i.test(f.q));
+const firstSentences = (value: string): string => {
+  const plain = schemaText(value).replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'");
+  const sentences = plain.match(/[^.!?]+(?:[.!?]+(?=\s|$)|$)/g)?.map((s) => s.trim()).filter(Boolean) ?? [];
+  let result = '';
+  for (const sentence of sentences.slice(0, 2)) {
+    const next = result ? `${result} ${sentence}` : sentence;
+    if (next.length > 420) break;
+    result = next;
+  }
+  return result;
+};
+const answer = !directAnswer
+  ? (definition ? firstSentences(definition.a) : '') || firstSentences(service.summary ?? '')
+  : '';
+const showAnswer = Boolean(answer && answer.length >= 35 && /[.!?]$/.test(answer) && answer !== schemaText(d.lead || service.summary));
+const hasMistakes = (d.sections ?? []).some((s) => /common mistakes|common errors|mistakes to avoid/i.test(`${s.label ?? ''} ${s.heading}`));
 
 const present = (key: TabKey) => own[key] || fallback(key) || (key === 'process' && showHow);
 const toc = d.sectionTabsVisible === false ? [] : TABS.flatMap(([key, label]) => {
@@ -345,6 +369,12 @@ if (d.faqs?.length) {
   <div class="surface-tint pt-4 pb-16 lg:pb-20">
     <div class="container-page grid gap-9 lg:grid-cols-[minmax(0,1fr)_23.75rem]">
       <div class="min-w-0 space-y-6">
+        {showAnswer && (
+          <article id="quick-answer" class="content-card scroll-mt-20" aria-labelledby="quick-answer-h">
+            <h2 id="quick-answer-h" class="card-title">{service.title} at a glance</h2>
+            <p class="mt-3 text-base leading-relaxed text-slate-700">{answer}</p>
+          </article>
+        )}
         {present('overview') && (
           <div id="overview" class="scroll-mt-20 space-y-6">
           {(hasOverview || fallback('overview')) && (
@@ -597,6 +627,27 @@ if (d.faqs?.length) {
         <ServiceProject summary={summary} />
         <SampleCertificate path={service.path} title={service.title} kind={service.kind} />
 
+        {!hasMistakes && (
+          <article id="before-you-apply" class="content-card scroll-mt-20" aria-labelledby="before-you-apply-h">
+            <h2 id="before-you-apply-h" class="card-title">Checks before you apply</h2>
+            <ul class="mt-4 list-disc space-y-2 pl-5 text-base leading-relaxed text-slate-700">
+              <li>Confirm that the requirements apply to your product or business and the market where you plan to sell.</li>
+              <li>Check that names, model numbers and other details match across your documents.</li>
+              <li>Confirm the full document list and the scope of any testing before sending samples or submitting an application.</li>
+            </ul>
+          </article>
+        )}
+        {sources.length > 0 && (
+          <article class="content-card" aria-labelledby="official-sources-h">
+            <h2 id="official-sources-h" class="card-title">Official references</h2>
+            <ul class="mt-4 space-y-2">
+              {sources.map((source) => (
+                <li><a href={source.url} class="font-medium text-brand-700 underline hover:no-underline" rel="noopener noreferrer">{source.label}</a></li>
+              ))}
+            </ul>
+          </article>
+        )}
+
         {faqItems.length > 0 && (
           <article id="faq" class="content-card scroll-mt-20 service-faq" aria-labelledby="faq-h">
             <h2 id="faq-h" class="card-title">{h.faqs ?? words.faqs}</h2>
@@ -615,11 +666,11 @@ if (d.faqs?.length) {
       </div>
 
       <aside class="flex flex-col gap-5">
-        {related.length > 0 && (
+        {relatedServices.length > 0 && (
           <nav aria-labelledby="other-h" class="card order-2 rounded-[1.25rem] p-5 lg:order-none">
             <h2 id="other-h" class="text-base font-bold text-slate-950">{words.related}</h2>
             <ul class="mt-3 divide-y divide-slate-100" data-list-pager="service-related" data-per-page="6" data-pager-label="Related services pages">
-              {related.map((s) => (
+              {relatedServices.map((s) => (
                 <li>
                   <a href={s.url} class="group flex items-center justify-between gap-3 py-2.5 text-base text-slate-700 hover:text-brand-700">
                     {s.title}<Icon name="chevron-right" class="size-4 shrink-0 text-slate-300 group-hover:text-brand-700" />
@@ -629,6 +680,18 @@ if (d.faqs?.length) {
             </ul>
           </nav>
         )}
+
+        <nav aria-labelledby="service-guides-h" class="card order-2 rounded-[1.25rem] p-5 lg:order-none">
+          <h2 id="service-guides-h" class="text-base font-bold text-slate-950">Related guides</h2>
+          <ul class="mt-3 divide-y divide-slate-100">
+            {guides.map((guide) => (
+              <li><a href={guide.url} class="block py-3 text-base text-slate-700 hover:text-brand-700 hover:underline">{guide.title}</a></li>
+            ))}
+            {guides.length === 0 && (
+              <li><a href="/resources/standards" class="block py-3 text-base text-slate-700 hover:text-brand-700 hover:underline">Browse the standards library</a></li>
+            )}
+          </ul>
+        </nav>
 
         <div id={priority ? undefined : 'enquire'} class="scroll-mt-36 space-y-5 lg:sticky lg:top-36">
           {!priority && <LeadForm id={`svc-${service.slug}`} servicePath={service.path} />}

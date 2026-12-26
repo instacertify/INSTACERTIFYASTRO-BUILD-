@@ -121,7 +121,14 @@ http://:2020 {
 # One host for the site: www sends visitors and crawlers to the same path on the bare domain.
 www.{$SITE_DOMAIN:localhost} {
 	import security
-	redir https://{$SITE_DOMAIN:localhost}{uri} permanent
+	route {
+		redir /index.html https://{$SITE_DOMAIN:localhost}/{?query} permanent
+		@wwwHtml path_regexp wwwhtml ^/(.+)\.html$
+		redir @wwwHtml https://{$SITE_DOMAIN:localhost}/{re.wwwhtml.1}{?query} permanent
+		@wwwTrailing path_regexp wwwtrailing ^/(.+)/$
+		redir @wwwTrailing https://{$SITE_DOMAIN:localhost}/{re.wwwtrailing.1}{?query} permanent
+		redir https://{$SITE_DOMAIN:localhost}{uri} permanent
+	}
 }
 
 # Laravel API + Filament admin. Its robots.txt blocks crawling; uploaded media stays indexable for image search and link previews.

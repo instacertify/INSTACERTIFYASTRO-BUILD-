@@ -52,7 +52,7 @@ export default defineConfig({
     sitemap({
       // Only pages that are their own canonical URL: duplicates such as the old root-level industry pages are left out.
       filter: (url) => {
-        if (/\/(404|gone|redirects\.caddy)$|\/page\/\d+$|\.(html|txt|xml|json)$/.test(url)) return false;
+        if (/\/(404|gone|redirects\.caddy)$|\.(html|txt|xml|json)$/.test(url)) return false;
         const head = builtHead(url);
         const canonicals = [...head.matchAll(/<link rel="canonical" href="([^"]+)"/g)].map((m) => m[1]);
         const robots = [...head.matchAll(/<meta name="(?:robots|googlebot)" content="([^"]*)"/gi)].map((m) => m[1]).join(',');

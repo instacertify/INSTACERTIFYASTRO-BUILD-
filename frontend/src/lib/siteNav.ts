@@ -353,8 +353,8 @@ export function headerNav(items: NavItem[]): NavItem[] {
     .map((item) => ({
       ...item,
       groups: item.groups.map((g) => {
-        if (g.label === 'Wireless & Telecom' && g.href === '/certification/india/wpc-eta-approval') return { ...g, href: '/services' };
-        if (g.label === 'Fieldwork and events' && g.href === '/resources/audits') return { ...g, href: '/resources' };
+        if (g.label === 'Wireless & Telecom' && ['/certification/india/wpc-eta-approval', '/services'].includes(g.href)) return { ...g, href: '/services#wireless-telecom' };
+        if (g.label === 'Fieldwork and events' && ['/resources/audits', '/resources'].includes(g.href)) return { ...g, href: '/resources#fieldwork-events' };
         return g;
       }),
     }));

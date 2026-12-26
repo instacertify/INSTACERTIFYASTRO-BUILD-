@@ -137,7 +137,7 @@
   background: var(--orange);
 }
 
-.home-ref .ref-hero h1 {
+.home-ref .ref-hero h1:not(.ref-kicker), .home-ref .ref-hero .ref-hero-slogan {
   margin: 0;
   font-size: clamp(2.15rem, 5.4vw, 4.15rem);
   font-weight: 700;
@@ -145,11 +145,11 @@
   letter-spacing: -0.035em;
 }
 
-.home-ref .ref-hero h1 span {
+.home-ref .ref-hero h1:not(.ref-kicker) span, .home-ref .ref-hero .ref-hero-slogan span {
   display: block;
 }
 
-.home-ref .ref-hero h1 span:last-child {
+.home-ref .ref-hero h1:not(.ref-kicker) span:last-child, .home-ref .ref-hero .ref-hero-slogan span:last-child {
   color: var(--orange);
 }
 
@@ -951,7 +951,7 @@
     overflow: hidden;
   }
 
-  .home-ref .ref-hero h1 {
+.home-ref .ref-hero h1:not(.ref-kicker), .home-ref .ref-hero .ref-hero-slogan {
     font-size: clamp(2.5rem, 3.15vw, 3.75rem);
     text-wrap: pretty;
   }
@@ -1214,7 +1214,7 @@
     --hero-copy: max(18rem, min(48vw, 26rem));
   }
 
-  .home-ref .ref-hero h1 {
+.home-ref .ref-hero h1:not(.ref-kicker), .home-ref .ref-hero .ref-hero-slogan {
     font-size: clamp(1.85rem, 3.4vw, 2.35rem);
   }
 
@@ -1256,7 +1256,7 @@
   font-weight: 800;
   line-height: calc(1.5 * 1.1 / 1.12);
 }
-.home-ref .ref-hero .ref-hero-copy h1 {
+.home-ref .ref-hero .ref-hero-copy h1:not(.ref-kicker), .home-ref .ref-hero .ref-hero-copy .ref-hero-slogan {
   font-size: calc(clamp(2.15rem, 5.4vw, 4.15rem) * 1.12);
   font-weight: 749;
   line-height: calc(1.08 * 1.1 / 1.12);
@@ -1300,7 +1300,7 @@
   .home-ref .ref-hero .ref-hero-copy {
     min-height: calc(40.5rem * 1.1);
   }
-  .home-ref .ref-hero .ref-hero-copy h1 {
+.home-ref .ref-hero .ref-hero-copy h1:not(.ref-kicker), .home-ref .ref-hero .ref-hero-copy .ref-hero-slogan {
     font-size: calc(clamp(2.5rem, 3.15vw, 3.75rem) * 1.12);
   }
   .home-ref .ref-hero-copy .ref-lead {
@@ -1321,7 +1321,7 @@
   .home-ref .ref-hero .ref-hero-copy {
     min-height: calc(32rem * 1.1);
   }
-  .home-ref .ref-hero .ref-hero-copy h1 {
+.home-ref .ref-hero .ref-hero-copy h1:not(.ref-kicker), .home-ref .ref-hero .ref-hero-copy .ref-hero-slogan {
     font-size: calc(clamp(1.85rem, 3.4vw, 2.35rem) * 1.12);
   }
   .home-ref .ref-hero-copy .ref-lead {
@@ -2152,7 +2152,7 @@ body main article.service-faq details[data-faq-item] > :not(summary) {
     margin-bottom: calc(1.15rem * 1.1 * 0.92);
     line-height: calc(1.5 * 1.1 / 1.12 * 0.92);
   }
-  .home-ref .ref-hero .ref-hero-copy h1 {
+.home-ref .ref-hero .ref-hero-copy h1:not(.ref-kicker), .home-ref .ref-hero .ref-hero-copy .ref-hero-slogan {
     line-height: calc(1.08 * 1.1 / 1.12 * 0.92);
   }
   .home-ref .ref-hero .ref-hero-copy .ref-lead {
@@ -2189,7 +2189,7 @@ body main article.service-faq details[data-faq-item] > :not(summary) {
     margin-bottom: calc(1.15rem * 1.1 * 0.92);
     line-height: calc(1.5 * 1.1 / 1.12 * 0.92);
   }
-  .home-ref .ref-hero .ref-hero-copy h1 {
+.home-ref .ref-hero .ref-hero-copy h1:not(.ref-kicker), .home-ref .ref-hero .ref-hero-copy .ref-hero-slogan {
     line-height: calc(1.08 * 1.1 / 1.12 * 0.92);
   }
   .home-ref .ref-hero .ref-hero-copy .ref-lead {

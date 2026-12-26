@@ -2,7 +2,7 @@
 import TechHeroBackdrop from './TechHeroBackdrop.astro';
 import Layout from '../layouts/Layout.astro';
 import Breadcrumbs from './Breadcrumbs.astro';
-import { POST_TYPES, getEquipment, getEvents, getIndustries, getPageCopy, getPages, getPosts, getServices, getSite, getStandardCategories, kinds, linkResolver, listings, postTypes } from '../lib/content';
+import { POST_TYPES, getEquipment, getLandingPages, getEvents, getIndustries, getPageCopy, getPages, getPosts, getServices, getSite, getStandardCategories, kinds, linkResolver, listings, postTypes } from '../lib/content';
 import { breadcrumbSchema } from '../lib/breadcrumbs';
 import type { PostType, Seo } from '../lib/types';
 
@@ -79,6 +79,21 @@ const groups: { title: string; links: Link[] }[] = [
   })),
   { title: 'Events', links: [{ href: '/resources/events', label: 'All events' }, ...events.map((e) => ({ href: e.url, label: e.title }))] },
 ].filter((g) => g.links.length);
+
+const orphanCandidates = [
+  { href: '/emi-emc-testing', label: 'EMI/EMC Testing Services' },
+  { href: '/msds-certification', label: 'MSDS and Safety Data Sheet Authoring' },
+];
+const landingPages = await getLandingPages();
+const additionalLinks = orphanCandidates.filter((link) => {
+  const slug = link.href.slice(1);
+  const exists = landingPages.some((p) =>
+    p.path === slug || p.path === `lp/${slug}` ||
+    (slug === 'emi-emc-testing' && (p.path === 'emi-emc-testingi' || p.path === 'lp/emi-emc-testingi')),
+  ) || pages.some((p) => p.url === link.href);
+  return exists && !groups.some((g) => g.links.some((l) => pathOf(l.href) === link.href));
+});
+if (additionalLinks.length) groups.push({ title: 'Additional testing and compliance services', links: additionalLinks });
 
 const total = groups.reduce((n, g) => n + g.links.length, 0);
 const site = await getSite();

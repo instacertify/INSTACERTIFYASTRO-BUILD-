@@ -55,6 +55,20 @@ const sections = [
   </div>
   </section>
 
+  <section id="fieldwork-events" class="container-page scroll-mt-24 py-10" aria-labelledby="fieldwork-events-h">
+    <h2 id="fieldwork-events-h" class="page-h2 section-title">Fieldwork and events</h2>
+    <ul class="mt-6 grid gap-5 sm:grid-cols-2">
+      {sections.filter((s) => s.href === '/resources/audits' || s.href === '/resources/events').map((s) => (
+        <li>
+          <a href={s.href} class="card-hover group flex h-full flex-col p-6">
+            <h3 class="text-lg font-bold text-slate-900 group-hover:text-brand-700">{s.title}</h3>
+            <p class="mt-2 text-slate-600">{s.text}</p>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </section>
+
   {sections.filter((s) => s.posts.length > 0).map((s) => (
     <section class="container-page py-10" aria-label={s.title}>
       <div class="flex items-end justify-between gap-4">

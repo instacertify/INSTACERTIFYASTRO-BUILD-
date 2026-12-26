@@ -114,7 +114,7 @@ const calibrations = unique(instruments.map((item) => item.calibrationStatus));
       <h2>{page?.searchHeading || 'Search instruments'}</h2>
       <p class="eq-copy">{withName(page?.categorySearchCopy, 'Search by instrument name, brand, model number or application in {name}.', category.name)}</p>
       <form class="eq-search" data-eq-category-search>
-        <input type="search" name="q" placeholder={`Search ${category.name}`} data-eq-filter="q" />
+        <input type="search" name="q" placeholder={`Search ${category.name}`} aria-label={`Search ${category.name}`} data-eq-filter="q" />
         <button class="btn-primary" type="submit">{page?.searchButton || 'Search'}</button>
       </form>
     </div>

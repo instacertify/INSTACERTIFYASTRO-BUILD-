@@ -34,6 +34,21 @@ const detailFiles = import.meta.glob<{ default: ServiceDetail & { path: string }
   { eager: true },
 );
 
+/** Correct known spelling and spacing errors in displayed CMS text without changing stored content. */
+function correctText<T>(data: T): T {
+  if (typeof data === 'string') {
+    return data
+      .replace(/\bIpv6\b/g, 'IPv6')
+      .replace(/\b(choices|roaming|landscape|transition)\.(Mandatory|Radio|Note)\b/g, '$1. $2')
+      .replace(/product’sImmunity/g, 'product’s Immunity') as T;
+  }
+  if (Array.isArray(data)) return data.map((item) => correctText(item)) as T;
+  if (data && typeof data === 'object') {
+    return Object.fromEntries(Object.entries(data).map(([key, value]) => [key, correctText(value)])) as T;
+  }
+  return data;
+}
+
 const cache = new Map<string, { at: number; data: Promise<unknown> }>();
 // Memoised for the whole build. In dev and preview, keep a short cache so one page render
 // does not stampede the local API, while a reload still picks up admin edits.
@@ -79,7 +94,7 @@ async function fetchWithRetry<T>(endpoint: string, attempt = 1): Promise<T | nul
     if (r.ok) {
       const data = (await r.json()).data as T;
       // Redirect sources must keep the old address; redirects.caddy.ts resolves their destinations.
-      return endpoint === 'redirects' ? data : withPublicPaths(data);
+      return endpoint === 'redirects' ? data : withPublicPaths(correctText(data));
     }
     if (r.status < 500 && r.status !== 429) return null;
     reason = `HTTP ${r.status}`;

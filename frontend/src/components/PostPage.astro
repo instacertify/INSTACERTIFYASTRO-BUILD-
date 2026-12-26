@@ -8,7 +8,8 @@ import Faq from './Faq.astro';
 import PostCard from './PostCard.astro';
 import LeadForm from './LeadForm.astro';
 import CtaBand from './CtaBand.astro';
-import { fillCopy, formatDate, getPageCopy, getPosts, getSite, postTypes } from '../lib/content';
+import { fillCopy, formatDate, getPageCopy, getPosts, getServiceIndex, getSite, postTypes } from '../lib/content';
+import { servicesForPost } from '../lib/relatedContent';
 import { breadcrumbSchema } from '../lib/breadcrumbs';
 import { reviewerPerson } from '../lib/schema';
 import { createAutolinker } from '../lib/autolink';
@@ -30,6 +31,9 @@ const trail = [{ label: 'Resources', href: '/resources' }, { label: meta.plural,
 
 const sameCategory = all.filter((p) => p.slug !== post.slug && post.category && p.category?.slug === post.category.slug);
 const related = [...sameCategory, ...all.filter((p) => p.slug !== post.slug && !sameCategory.includes(p))].slice(0, 3);
+const articleServices = post.relatedServices?.length
+  ? post.relatedServices
+  : post.type === 'blog' ? servicesForPost(post, await getServiceIndex()) : [];
 const content = await responsiveHtml(fixHeadings(createAutolinker(site, post.url)(post.content)), '(min-width: 1024px) min(100vw - 4rem, 90rem), 100vw');
 const [hero, authorPhoto] = await Promise.all([responsive(post.image, [480, 760, 1140], 66), responsive(post.author?.photo, [64, 128])]);
 const updated = post.updatedAt && post.publishedAt && post.updatedAt.slice(0, 10) > post.publishedAt.slice(0, 10) ? post.updatedAt : null;
@@ -162,11 +166,11 @@ if (post.faqs?.length) {
           </section>
         )}
 
-        {!!post.relatedServices?.length && (
+        {articleServices.length > 0 && (
           <section class="article-block mt-10" aria-labelledby="related-services-h">
             <h2 id="related-services-h" class="page-h2 section-title">{words.relatedServices}</h2>
             <ul class="mt-4 divide-y divide-slate-200 border-y border-slate-200" data-list-pager="post-services" data-per-page="8" data-pager-label="Related services pages">
-              {post.relatedServices.map((service) => (
+              {articleServices.map((service) => (
                 <li>
                   <a href={service.url} class="flex min-h-11 items-center justify-between gap-3 py-3 font-semibold text-brand-700 hover:underline">
                     {service.title}

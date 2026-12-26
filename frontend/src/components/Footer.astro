@@ -33,6 +33,9 @@ const columns = (site.footer.columns ?? [])
   .map((c) => ({ ...c, links: c.links.filter(unseen) }))
   .filter((c) => c.links.length > 0);
 const bottomLinks = (site.footer.bottomLinks ?? [{ label: 'Privacy', href: '/privacy-policy' }, { label: 'Sitemap', href: '/html-sitemap' }]).filter(unseen);
+if (!seen.has('/html-sitemap') && !seen.has('/sitemap')) {
+  bottomLinks.push({ label: 'Sitemap', href: '/html-sitemap' });
+}
 ---
 
 <footer class="panel-logo border-t border-white/15 bg-brand-700 text-brand-100">

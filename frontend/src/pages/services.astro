@@ -11,6 +11,12 @@ import { breadcrumbSchema } from '../lib/breadcrumbs';
 
 const [services, site, copy] = await Promise.all([getServices(), getSite(), getPageCopy()]);
 const trail = [{ label: 'Services' }];
+const wireless = services.filter((s) =>
+  !/fmcs/i.test(`${s.title} ${s.path}`) &&
+  /wpc|wireless|telecom|tec-approval|fcc-certification|mic-certificate|imei-registration|anatel|ipv6/i.test(s.path) &&
+  (!s.seo?.canonical || s.seo.canonical.replace(/^https?:\/\/[^/]+/, '').replace(/\/$/, '') === `/${s.path}`) &&
+  !/noindex/i.test(s.seo?.robots ?? ''),
+);
 const sections = Object.entries(kinds(copy)).map(([kind, meta]) => ({
   kind,
   ...meta,
@@ -57,6 +63,17 @@ const sections = Object.entries(kinds(copy)).map(([kind, meta]) => ({
         </div>
       </section>
     ))}
+    {wireless.length > 0 && (
+      <section id="wireless-telecom" class="scroll-mt-24" aria-labelledby="wireless-telecom-h">
+        <h2 id="wireless-telecom-h" class="page-h2 section-title">Wireless &amp; Telecom</h2>
+        <p class="mt-3 text-slate-600">Wireless approvals, telecom requirements and testing for connected devices.</p>
+        <ul class="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-list-pager="services-wireless" data-per-page="12" data-pager-label="Wireless and telecom pages">
+          {wireless.map((s) => (
+            <li><a href={s.url} class="card-hover block h-full p-4 font-semibold text-brand-700 hover:underline">{s.title}</a></li>
+          ))}
+        </ul>
+      </section>
+    )}
     <p id="no-results" hidden class="rounded-2xl border border-dashed border-slate-300 p-10 text-center text-slate-600">
       {copy.services.noResults} <a href="/contact" class="font-semibold text-brand-700">{copy.services.tellProduct}</a> {copy.services.noResultsTail}
     </p>
@@ -98,6 +115,8 @@ const sections = Object.entries(kinds(copy)).map(([kind, meta]) => ({
       visible += count;
     });
     empty.hidden = visible > 0;
+    const wirelessSection = document.getElementById('wireless-telecom');
+    if (wirelessSection) wirelessSection.hidden = Boolean(kind || input.value.trim());
     const url = new URL(location.href);
     for (const [key, value] of [['q', input.value.trim()], ['type', kind]]) {
       if (value) url.searchParams.set(key, value);

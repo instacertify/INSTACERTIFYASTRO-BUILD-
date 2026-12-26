@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { getPosts, getRedirects, getServiceIndex } from './content';
+import { getIndustries, getLandingPages, getPosts, getRedirects, getServiceIndex } from './content';
 import { publicQualityPaths } from './publicPaths';
 
 export interface SiteRedirect {
@@ -105,13 +105,29 @@ function resolveChains(list: SiteRedirect[]): SiteRedirect[] {
 
 /** Admin redirects plus the site's permanent legacy addresses, each resolved to its final destination. */
 export async function getSiteRedirects(): Promise<SiteRedirect[]> {
-  const [admin, posts, services] = await Promise.all([getRedirects(), getPosts('blog'), getServiceIndex()]);
+  const [admin, posts, services, industries, landingPages] = await Promise.all([
+    getRedirects(), getPosts('blog'), getServiceIndex(), getIndustries(), getLandingPages(),
+  ]);
+  // Keep industry roots pending an approved redirect map, and preserve advertising landing pages.
+  const protectedPaths = new Set<string>(['/', '/emi-emc-testing', '/emi-emc-testingi']);
+  for (const industry of industries) protectedPaths.add(`/${industry.slug}`.toLowerCase());
+  for (const page of landingPages) {
+    protectedPaths.add(`/${page.path}`.toLowerCase());
+    if (page.path.startsWith('lp/')) protectedPaths.add(`/${page.path.slice(3)}`.toLowerCase());
+  }
+  const protectedPath = (path: string) => protectedPaths.has(path.toLowerCase()) || path.toLowerCase().startsWith('/lp/');
   const map = new Map<string, SiteRedirect>();
   for (const r of admin) {
     if (!validFrom(r.from)) continue;
     if (r.status !== 410 && (r.from === r.to || !validTo(r.to))) continue;
     if (r.status === 200 && !r.to.startsWith('/')) continue;
-    map.set(r.from.toLowerCase(), r);
+    // Legacy aliases serve the same content as their destination; consolidate them with a permanent redirect.
+    const target = canonicalTarget(r.to ?? '');
+    if (r.status === 200 && !protectedPath(r.from) && target !== '/' && target.toLowerCase() !== r.from.toLowerCase()) {
+      map.set(r.from.toLowerCase(), { ...r, status: 301 });
+    } else {
+      map.set(r.from.toLowerCase(), r);
+    }
   }
   const add = (from: string, to: string) => {
     if (validFrom(from)) map.set(from.toLowerCase(), { from, to, status: 301 });
@@ -130,6 +146,22 @@ export async function getSiteRedirects(): Promise<SiteRedirect[]> {
     if (service.path.startsWith('services/quality/')) {
       add(`/${service.path.replace(/^services\/quality\//, 'services/qualitiy/')}`, `/${service.path}`);
     }
+  }
+  const addIfAbsent = (from: string, to: string) => {
+    if (!map.has(from.toLowerCase()) && !protectedPath(from)) add(from, to);
+  };
+  const aliases: [string, string][] = [
+    ['/certification/india/imei-icdr-registration', '/certification/global-certifications/imei-registration'],
+    ['/resources/blogs/how-to-get-bee-certificate-in-india', '/resources/blogs/how-to-get-bee-certification-in-india'],
+    ['/sitemap', '/html-sitemap'],
+  ];
+  const known = new Set([
+    '/html-sitemap',
+    ...services.map((s) => `/${s.path}`),
+    ...posts.map((p) => p.url),
+  ]);
+  for (const [from, to] of aliases) {
+    if (known.has(to)) addIfAbsent(from, to);
   }
   return resolveChains([...map.values()]);
 }

@@ -6,7 +6,7 @@ import MaterialIcon from './MaterialIcon.astro';
 import Breadcrumbs from './Breadcrumbs.astro';
 import CtaBand from './CtaBand.astro';
 import SampleCertificate from './SampleCertificate.astro';
-import { fillCopy, getPageCopy, getServices, getSite, getTestCategories } from '../lib/content';
+import { fillCopy, getLandingPages, getPageCopy, getServices, getSite, getTestCategories } from '../lib/content';
 import { breadcrumbSchema, trailFor } from '../lib/breadcrumbs';
 import { iconAlign, stackClass } from '../lib/iconAlign';
 import type { Service } from '../lib/types';
@@ -50,13 +50,30 @@ const tileTitle = (s: Service, grouped: boolean) => {
   return short.length >= 4 ? short : s.title;
 };
 
-const title = category ? named(category.label) : copy.testing.overviewTitle;
+const categoryTitle = category ? named(category.label) : copy.testing.overviewTitle;
+const title = /^rohs$/i.test(categoryTitle.trim()) ? 'RoHS Testing' : categoryTitle;
 const description = category
   ? fillCopy(copy.testing.categoryDescription, { blurb: category.blurb })
   : copy.testing.overviewDescription;
 
+const landingPages = category ? [] : await getLandingPages();
+const additional = [
+  ...(landingPages.some((p) => ['emi-emc-testing', 'emi-emc-testingi', 'lp/emi-emc-testingi'].includes(p.path))
+    ? [{ href: '/emi-emc-testing', label: 'EMI/EMC testing services' }] : []),
+  ...(landingPages.some((p) => ['msds-certification', 'lp/msds-certification'].includes(p.path))
+    ? [{ href: '/msds-certification', label: 'MSDS and safety data sheet authoring' }] : []),
+];
+
 const jsonLd = [
   breadcrumbSchema(site.url, trail, path),
+  ...(category ? [{
+    '@context': 'https://schema.org',
+    '@type': 'Service',
+    name: title,
+    description,
+    provider: { '@id': `${site.url}/#organization` },
+    url: `${site.url}/${path}`,
+  }] : []),
   {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
@@ -152,6 +169,16 @@ const jsonLd = [
       </nav>
     </div>
     </div>
+  )}
+
+  {!category && additional.length > 0 && (
+    <nav class="container-page py-8" aria-label="Additional testing and compliance services">
+      <ul class="flex flex-wrap gap-x-8 gap-y-3">
+        {additional.map((link) => (
+          <li><a href={link.href} class="font-semibold text-brand-700 underline hover:no-underline">{link.label}</a></li>
+        ))}
+      </ul>
+    </nav>
   )}
 
   <SampleCertificate path={path} title={title} kind="testing" standalone />

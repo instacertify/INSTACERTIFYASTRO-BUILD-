@@ -49,7 +49,7 @@
   min-height: 2.85rem;
   text-align: center;
 }
-.eq-hero-grid > img {
+.eq-hero-grid > img, .eq-hero-grid > picture > img {
   display: block;
   width: 100%;
   height: auto;
@@ -69,7 +69,7 @@
     gap: 2rem;
     padding-block: 2.5rem;
   }
-  .eq-hero-grid > img { aspect-ratio: 4 / 3; }
+  .eq-hero-grid > img, .eq-hero-grid > picture > img { aspect-ratio: 4 / 3; }
 }
 @media (min-width: 48rem) {
   .eq-hero-grid {
@@ -77,19 +77,17 @@
     gap: 1.25rem 2rem;
     padding-block: 1.75rem 2rem;
   }
-  .eq-hero-content { display: contents; }
-  .eq-hero-content > nav { grid-column: 1 / -1; grid-row: 1; }
-  .eq-hero-heading { grid-column: 1; grid-row: 2; align-self: end; margin: 0; }
-  .eq-hero-content > .eq-lead { grid-column: 1; grid-row: 3; margin: 0; }
-  .eq-hero-content > .eq-actions { grid-column: 1; grid-row: 4; align-self: start; margin: 0.25rem 0 0; }
-  .eq-hero-grid > img {
+  .eq-hero-content { display: block; grid-column: 1; grid-row: 1; align-self: center; }
+  .eq-hero-heading { margin: 1.25rem 0 0; }
+  .eq-hero-content > .eq-lead { margin: 1rem 0 0; }
+  .eq-hero-content > .eq-actions { margin: 1.5rem 0 0; }
+  .eq-hero-grid > img, .eq-hero-grid > picture > img {
     grid-column: 2;
-    grid-row: 2 / span 2;
+    grid-row: 1;
     align-self: center;
     aspect-ratio: 16 / 10;
     max-height: 22rem;
   }
-  .eq-hero-grid:has(.eq-actions) > img { grid-row: 2 / span 3; }
 }
 @media (min-width: 64rem) {
   .eq-hero-grid {

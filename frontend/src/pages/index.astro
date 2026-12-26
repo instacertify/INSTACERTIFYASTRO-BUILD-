@@ -53,6 +53,7 @@ const word = (value: string | null | undefined, fallback: string) => value?.trim
 const heroKicker = copySaved ? word(copyWords.heroKicker, 'TIC, regulatory consultancy & quality solutions') : word(hero.badge, 'Making Certification Simple');
 const heroTitle = copySaved ? word(copyWords.heroTitle, 'Taking products further.') : word(hero.title, 'Be tested. Be certified.');
 const heroTitleLine2 = copySaved ? word(copyWords.heroTitleLine2, 'Across borders.') : (hero.highlight?.trim() || '');
+const heroIsSlogan = `${heroTitle} ${heroTitleLine2}`.trim() === 'Be tested. Be certified. Be unstoppable.';
 const heroIntro = copySaved ? word(copyWords.heroIntro, 'We bring together testing, inspection, certification and regulatory support through partner laboratories and certification bodies, so products can reach the market with confidence.') : word(hero.intro, 'Tell us your product and where you want to sell it. We handle the testing, the paperwork and the regulator for BIS, WPC, TEC, BEE, CE and 120+ more approvals.');
 const heroPrimaryLabel = copySaved ? word(copyWords.heroPrimaryLabel, 'Explore Our Services') : word(hero.buttonLabel, 'Get a free assessment');
 const heroPrimaryLink = copySaved ? (safeHref(copyWords.heroPrimaryLink) || '/services') : (safeHref(hero.buttonLink) || '/contact');
@@ -85,7 +86,12 @@ async function heroSlide(src: string | null | undefined, alt: string, animated =
       console.warn(`Hero image skipped (${resolved}): ${error}`);
     }
   }
-  return { src: kind === 'image' ? image?.src ?? resolved : resolved, kind, alt, image };
+  // Correct the known mismatched description only for this uploaded image.
+  const knownRods = /(?:^|\/)54068(?:jpg)?\.(?:jpe?g|webp|avif)(?:[?#]|$)/i.test(src ?? '') || /(?:^|\/)54068(?:jpg)?\./i.test(image?.src ?? '');
+  const correctedAlt = knownRods && alt === 'Container ship and port cranes moving products to international markets'
+    ? 'Close-up of polished metal rods in a manufacturing facility'
+    : alt;
+  return { src: kind === 'image' ? image?.src ?? resolved : resolved, kind, alt: correctedAlt, image };
 }
 
 const uploadedSlides = (hero.slides ?? []).filter((slide) => slide.image);
@@ -355,11 +361,23 @@ const eventName = (title: string) => {
   <section class:list={['ref-hero', 'tech-hero', !showHeroImage && 'ref-hero-copy-only']} aria-labelledby="home-hero-h" data-tech-hero>
     <TechHeroBackdrop />
     <div class="ref-hero-copy">
-      <p class="ref-kicker">{heroKicker}</p>
-      <h1 id="home-hero-h">
-        <span class:list={[copySaved && 'ref-h1-line']}>{heroTitle}</span>
-        {heroTitleLine2 && <>{' '}<span>{heroTitleLine2}</span></>}
-      </h1>
+      {heroIsSlogan ? (
+        <>
+          <h1 id="home-hero-h" class="ref-kicker">Product Certification &amp; Compliance Consultancy</h1>
+          <p class="ref-hero-slogan">
+            <span class:list={[copySaved && 'ref-h1-line']}>{heroTitle}</span>
+            {heroTitleLine2 && <>{' '}<span>{heroTitleLine2}</span></>}
+          </p>
+        </>
+      ) : (
+        <>
+          <p class="ref-kicker">{heroKicker}</p>
+          <h1 id="home-hero-h">
+            <span class:list={[copySaved && 'ref-h1-line']}>{heroTitle}</span>
+            {heroTitleLine2 && <>{' '}<span>{heroTitleLine2}</span></>}
+          </h1>
+        </>
+      )}
       <RichCopy text={heroIntro} class="ref-lead" />
       <div class="ref-actions">
         <a href={heroPrimaryLink} class="ref-btn ref-btn-primary" {...(heroPrimaryLink === '/contact' ? { 'data-track': 'quote', 'data-open-lead': '' } : {})}>{heroPrimaryLabel} <Icon name="arrow-right" class="size-4" /></a>
