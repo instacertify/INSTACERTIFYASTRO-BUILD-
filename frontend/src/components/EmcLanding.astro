@@ -1,0 +1,1179 @@
+---
+import Layout from '../layouts/Layout.astro';
+import BisFeeFinder from './BisFeeFinder.astro';
+import Icon from './Icon.astro';
+import LeadForm from './LeadForm.astro';
+import LogoMarquee from './LogoMarquee.astro';
+import Testimonials from './Testimonials.astro';
+import RichCopy from './RichCopy.astro';
+import LandingImageShowcase from './LandingImageShowcase.astro';
+import EmcWaves from './EmcWaves.astro';
+import { getHome, getLandingPage, getSite, getTestimonials } from '../lib/content';
+import { mainEntity } from '../lib/entities';
+import { faqSchema } from '../lib/schema';
+import { emcMarkets as defaultMarkets, emcProducts as defaultProducts, emcTests as defaultTests } from '../lib/emcLanding';
+import { interactiveEdits } from '../lib/landingInteractiveEdits';
+import { emcLandingPaths } from '../lib/landingTemplates';
+
+interface Props { path: string; canonical?: string }
+const [page, site, home, testimonials] = await Promise.all([
+  getLandingPage(Astro.props.path), getSite(), getHome(), getTestimonials(),
+]);
+if (!page) return Astro.redirect('/404');
+
+const c = page.content ?? {};
+const hero = c.hero ?? {};
+const seo = page.seo ?? {};
+const emcTests = interactiveEdits(defaultTests, page, 'emc', 'tests', ['title', 'standard', 'description', 'keywords']);
+const emcProducts = interactiveEdits(defaultProducts, page, 'emc', 'products', ['label', 'short', 'examples', 'standards', 'note', 'keywords']);
+const emcMarkets = interactiveEdits(defaultMarkets, page, 'emc', 'markets', ['label', 'note']);
+const headline = 'EMI/EMC Testing Services in India';
+const requestedPath = Astro.url.pathname.replace(/\.html$/, '').replace(/\/index$/, '').replace(/\/$/, '');
+const previewPath = page?.path ? `/${page.path === 'emi-emc-testingi' || page.path === 'lp/emi-emc-testingi' ? 'emi-emc-testing' : page.path}` : page?.url;
+const publicPath = (Astro.locals.preview || requestedPath.startsWith('/preview/')) && previewPath
+  ? previewPath
+  : requestedPath || page.url;
+const redirect = `/thank-you?for=${encodeURIComponent('EMI/EMC testing')}`;
+const waText = 'Hi Instacertify, I need help with EMI/EMC testing for my product.';
+const waHref = `https://wa.me/${site.contact.whatsapp}?text=${encodeURIComponent(waText)}`;
+const telHref = `tel:${site.contact.phoneE164}`;
+const logos = c.trust?.hide_logos ? [] : (home.clientLogos ?? []).filter((l) => l.image);
+const reviews = c.reviews?.hidden ? [] : testimonials;
+const disclaimer = c.disclaimer ?? `${mainEntity(site).name} is a private TIC and regulatory consultancy for quality-related solutions. We are not a government body, laboratory or certification body, and we are not affiliated with, endorsed by or acting for any government department, regulator or certification authority. Testing is carried out by independent accredited partner laboratories; we coordinate it on your behalf. Certificates, registrations and licences are issued only by the relevant authority or certification body. Government and laboratory fees are charged at actuals unless your quote says they are included.`;
+
+const faqs = [
+  { q: 'Which EMI/EMC tests does my product need?', a: 'The tests depend on your product type, power supply, ports, wireless functions, operating environment and target market. Most electrical and electronic products need emission and immunity testing. Use the guide above to get a suggested test plan, and our team will confirm the applicable standards before testing.' },
+  { q: 'What is the difference between EMI and EMC testing?', a: 'EMI (electromagnetic interference) testing usually refers to measuring the interference your product generates. EMC (electromagnetic compatibility) covers both emissions and immunity: your product should avoid disturbing other equipment and should continue to work correctly when exposed to interference.' },
+  { q: 'Which EMC standard applies to medical devices?', a: 'IEC 60601-1-2 is the main EMC collateral standard for medical electrical equipment and systems. It covers emissions and immunity, including ESD, radiated and conducted RF immunity, EFT, surge and voltage dips. The applicable tests depend on the device and its intended environment. Basic electrical safety is covered separately by IEC 60601-1.' },
+  { q: 'What is the difference between CISPR 11, CISPR 15, CISPR 25 and CISPR 32?', a: 'CISPR 11 covers industrial, scientific and medical equipment within its scope. CISPR 15 covers electrical lighting and similar equipment. CISPR 25 covers emissions from components used in vehicles to protect onboard receivers. CISPR 32 covers multimedia equipment, including many IT and audio/video products.' },
+  { q: 'When are harmonic and flicker tests required?', a: 'Harmonic current tests, such as IEC 61000-3-2, and voltage fluctuation and flicker tests, such as IEC 61000-3-3, commonly apply to equipment connected to public low-voltage AC supplies. Applicability depends on the product, input current and any exclusions in the relevant standard.' },
+  { q: 'How much does EMI/EMC testing cost?', a: 'We aim to offer the best costing in the market for your required tests. The cost depends on the product, standards, number of models, test duration and whether pre-compliance or retesting is needed. Share your product details for a free quotation showing the testing scope and charges before you book.' },
+  { q: 'How long will testing take?', a: 'The timeline depends on the tests required, laboratory availability and sample readiness. A straightforward EMC campaign is typically three to five weeks from sample logistics to the final report. Tell us your deadline and we will agree a schedule with the partner laboratory and coordinate delivery of your report on time.' },
+  { q: 'Who performs the testing and issues the report?', a: 'Instacertify coordinates testing with independent NABL-accredited partner laboratories across India. The laboratory issues the test report. Before booking, we confirm that its accredited scope covers the tests you need. Acceptance of a report also depends on the requirements of your buyer, tender authority or destination market.' },
+  { q: 'What is the difference between pre-compliance and full compliance testing?', a: 'Pre-compliance testing helps you find emission or immunity problems during development, when changes are usually easier to make. Full compliance testing follows the agreed standard and produces the formal test report. We can help you decide whether a pre-compliance check is useful for your product.' },
+  { q: 'What happens if my product fails an EMC test?', a: 'We review the results with you and help identify possible corrective actions, such as changes to filtering, shielding, grounding or cable routing. Once changes are made, we can arrange retesting of the affected tests as agreed with the laboratory.' },
+  { q: 'Can you arrange testing for tenders and export markets?', a: 'Yes. Send us the tender specification or tell us your export markets, such as the European Union, United Kingdom or United States. We will check the required standards, laboratory scope and report details before preparing your quotation.' },
+];
+
+const jsonLd: Record<string, unknown>[] = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Service',
+    name: 'EMI/EMC Testing',
+    description: seo.description ?? 'EMI/EMC testing coordinated through independent NABL-accredited partner laboratories across India.',
+    serviceType: 'EMI/EMC testing',
+    provider: { '@id': `${site.url}/#organization` },
+    areaServed: 'IN',
+    url: `${site.url}${publicPath}`,
+  },
+  faqSchema(faqs),
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: `${site.url}/` },
+      { '@type': 'ListItem', position: 2, name: 'EMI/EMC Testing', item: `${site.url}${publicPath}` },
+    ],
+  },
+];
+
+const steps = [
+  { title: 'Share your product details', text: 'Tell us what you make, where it will be used and why you need the report. A datasheet or tender specification is enough to start.' },
+  { title: 'Confirm the test plan and quote', text: 'We confirm the standards, suitable partner laboratory, cost and delivery schedule before you send your sample.' },
+  { title: 'Send your sample for testing', text: 'We coordinate sample submission and keep you informed while the laboratory carries out the agreed tests.' },
+  { title: 'Receive and review your report', text: 'We check the report against the agreed scope and explain the results. If changes are needed, we help arrange retesting.' },
+];
+const data = JSON.stringify({ products: emcProducts, tests: emcTests, markets: emcMarkets }).replace(/</g, '\\u003c');
+---
+
+<Layout
+  title={seo.title ?? `${headline} | Instacertify`}
+  description={seo.description ?? 'EMI/EMC testing through NABL-accredited partner laboratories across India.'}
+  image={seo.image ?? hero.image ?? c.intro?.image}
+  jsonLd={jsonLd}
+  canonical={seo.canonical ?? Astro.props.canonical}
+  seo={seo}
+  modified={page.updatedAt}
+  ogTitle={seo.ogTitle}
+  ogDescription={seo.ogDescription}
+  minimal
+  bodyClass="ad-landing-enhanced emc-landing"
+  sections={[
+    { href: '#emc-test-finder', label: 'Find your tests' },
+    { href: '#emc-standards', label: 'Standards' },
+    { href: '#emc-cost', label: 'Cost & timeline' },
+    { href: '#how-it-works', label: 'Process' },
+    { href: '#faq', label: 'FAQs' },
+  ]}
+  landingHeader={{ quote: 'Get a free quote', menuQuote: c.header?.menu_quote, showPhone: c.header?.show_phone !== false, call: c.header?.call, whatsapp: c.header?.whatsapp }}
+  landingFooterNote={c.footer_note}
+  whatsappText={waText}
+>
+  <section class="ec-hero ec-wave-section">
+    <EmcWaves id="hero" variant="hero" />
+    <div class="container-page ec-hero-grid">
+      <div class="ec-hero-copy">
+        <h1>{headline}</h1>
+        <p class="ec-lead">Tell us about your product and we’ll help you work out which EMI/EMC tests you need. We arrange testing with NABL-accredited partner laboratories across India and help you understand your report.</p>
+        <ul class="ec-benefits">
+          <li><span><Icon name="shield" class="size-5" /></span><div><strong>NABL-accredited partner labs</strong><small>Testing arranged with independent laboratories across India</small></div></li>
+          <li><span><Icon name="badge" class="size-5" /></span><div><strong>Best costing in the market</strong><small>A clear quotation for the tests your product requires</small></div></li>
+          <li><span><Icon name="clock" class="size-5" /></span><div><strong>Test reports delivered on time</strong><small>A schedule agreed before testing begins</small></div></li>
+        </ul>
+        <form class="ec-hero-search" data-hero-search role="search" aria-label="Find EMI/EMC tests">
+          <label for="ec-hero-search">Search by product, test or standard</label>
+          <div>
+            <Icon name="search" class="size-5" />
+            <input id="ec-hero-search" type="search" placeholder="Medical device, CISPR 32, ESD, harmonics…" autocomplete="off" />
+            <button type="submit" class="ec-primary">Search</button>
+          </div>
+        </form>
+        <div class="ec-quick">
+          <span>Popular:</span>
+          <a href="#emc-test-finder" data-pick-product="medical">Medical devices</a>
+          <a href="#emc-standards" data-search-term="CISPR">CISPR</a>
+          <a href="#emc-standards" data-search-term="ESD">ESD</a>
+          <a href="#emc-standards" data-search-term="harmonics">Harmonics</a>
+          <a href="#emc-standards" data-search-term="flicker">Flicker</a>
+        </div>
+      </div>
+      <div id="quote" class="ec-hero-form">
+        <EmcWaves id="hero-form" variant="form" />
+        <LeadForm
+          id="landing-quote"
+          hero
+          compact
+          servicePath={page.servicePath || (!c.experience?.duplicate && emcLandingPaths.includes(page.path) ? 'services/testing/electronics-electricals-testing' : undefined)}
+          title="Get your EMC test plan and quote"
+          subtitle="Tell us about your product. We’ll confirm the tests, cost and timeline."
+          button="Get my free EMC quote"
+          emailOptional={!hero.email_required}
+          redirect={redirect}
+          showCompany={!!hero.show_company}
+          companyRequired={!!hero.company_required}
+          fields={{ product: 'Product or testing requirement', productPlaceholder: 'For example, patient monitor or LED driver' }}
+          successText="Our team will contact you about your EMI/EMC testing requirements."
+        />
+        <a class="ec-whatsapp" href={waHref} target="_blank" rel="noopener" data-track="whatsapp"><Icon name="whatsapp" class="size-4" /> Discuss your requirements on WhatsApp</a>
+      </div>
+    </div>
+  </section>
+
+  {logos.length > 0 && (
+    <section id="trust" class="ec-trust" data-emc-logos>
+      <LogoMarquee logos={logos} title={c.trust?.logos_title ?? home.clientLogosTitle ?? 'Trusted by leading brands across the globe'} />
+      <div class="container-page ec-logo-controls">
+        <button type="button" class="ec-text-button" data-logo-toggle aria-pressed="false">Pause moving logos</button>
+      </div>
+    </section>
+  )}
+
+  {c.finder?.enabled && c.experience?.edited_fields?.includes('finder') && !(c.layout ?? []).some((r) => r.type === 'finder' && r.enabled === false) && (
+    <BisFeeFinder finder={c.finder} site={site} servicePath={page.servicePath} />
+  )}
+  <LandingImageShowcase page={page} emc position="top" />
+
+  <section id="emc-test-finder" class="ec-section ec-wave-section" aria-labelledby="ec-finder-heading">
+    <EmcWaves id="finder" flip />
+    <div class="container-page">
+      <div class="ec-heading">
+        <h2 id="ec-finder-heading">Which EMI/EMC tests does your product need?</h2>
+        <p>Start with your product and where you’ll use it. We’ll suggest some tests, and you can adjust the list before asking for a quote.</p>
+      </div>
+      <div class="ec-guide">
+        <fieldset class="ec-questions">
+          <legend class="sr-only">Your product and testing requirements</legend>
+          <div class="ec-field">
+            <label for="ec-product"><span aria-hidden="true">1</span> What product do you need to test?</label>
+            <select id="ec-product" data-guide-product>
+              <option value="">Choose your product category</option>
+              {emcProducts.map((p) => <option value={p.id}>{p.label}</option>)}
+            </select>
+          </div>
+          <div class="ec-field">
+            <label for="ec-power"><span aria-hidden="true">2</span> How is your product powered?</label>
+            <select id="ec-power" data-guide-power>
+              <option value="ac">AC mains power</option>
+              <option value="dc">DC power supply</option>
+              <option value="battery">Battery only</option>
+              <option value="unsure">Not sure</option>
+            </select>
+          </div>
+          <div class="ec-field">
+            <label for="ec-market"><span aria-hidden="true">3</span> Where will it be sold or used?</label>
+            <select id="ec-market" data-guide-market>
+              {Object.entries(emcMarkets).map(([id, m]) => <option value={id}>{m.label}</option>)}
+            </select>
+          </div>
+          <div class="ec-field">
+            <label for="ec-purpose"><span aria-hidden="true">4</span> Why do you need testing?</label>
+            <select id="ec-purpose" data-guide-purpose>
+              <option>Full compliance testing</option>
+              <option>Pre-compliance testing during development</option>
+              <option>Tender or buyer requirement</option>
+              <option>Product certification or approval</option>
+              <option>Retesting after a failed test</option>
+              <option>Not sure — need guidance</option>
+            </select>
+          </div>
+          <label class="ec-wireless"><input type="checkbox" data-guide-wireless /> My product has Wi-Fi, Bluetooth, cellular or another radio</label>
+          <div class="ec-field">
+            <label for="ec-model">Product name or model <small>(optional)</small></label>
+            <input id="ec-model" type="text" maxlength="80" placeholder="For example, patient monitor PM-100" data-guide-model />
+          </div>
+        </fieldset>
+
+        <div class="ec-plan ec-wave-section">
+          <EmcWaves id="plan" variant="panel" />
+          <div class="ec-plan-head ec-wave-section">
+            <EmcWaves id="plan-head" variant="dark" />
+            <div>
+              <p class="ec-kicker">Your suggested test plan</p>
+              <h3 data-plan-title aria-live="polite" tabindex="-1">Tell us what you make</h3>
+            </div>
+            <button type="button" class="ec-text-button" data-guide-reset hidden>Reset</button>
+          </div>
+          <div data-plan-initial class="ec-plan-initial">
+            <p>Choose one of these common products, or use the product list to see all categories.</p>
+            <div class="ec-product-buttons">
+              {emcProducts.slice(0, 8).map((p) => <button type="button" data-pick-product={p.id}>{p.short}<Icon name="arrow-right" class="size-4" /></button>)}
+            </div>
+          </div>
+          <div data-plan-content hidden>
+            <p class="ec-small-label">Standards to consider</p>
+            <ul class="ec-tags" data-plan-standards></ul>
+            <p class="ec-plan-note" data-plan-note></p>
+            <div class="ec-test-heading">
+              <p class="ec-small-label">Suggested tests</p>
+              <span data-plan-count aria-live="polite"></span>
+            </div>
+            <ul class="ec-plan-tests" data-plan-tests></ul>
+            <p class="ec-plan-note" data-plan-market></p>
+            <p class="ec-disclaimer-small">This is an initial guide. Our team and the partner laboratory confirm the applicable standards, test levels and accredited scope.</p>
+            <button type="button" class="ec-primary ec-full" data-plan-quote>Get a quote for this test plan <Icon name="arrow-right" class="size-4" /></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <LandingImageShowcase page={page} emc position="middle" />
+
+  <section id="emc-standards" class="ec-section ec-wave-section">
+    <EmcWaves id="standards" />
+    <EmcWaves id="tests" variant="panel" flip />
+    <div class="container-page">
+      <div class="ec-heading ec-heading-row">
+        <div>
+          <h2>EMI/EMC testing standards by product</h2>
+          <p>If you already know your product or standard, search for it here. We’ll find a partner laboratory whose accredited scope covers your tests.</p>
+        </div>
+        <div class="ec-directory-search">
+          <label for="ec-directory-search">Search products, standards and tests</label>
+          <div><Icon name="search" class="size-5" /><input id="ec-directory-search" type="search" placeholder="Search CISPR, IEC 60601, automotive…" autocomplete="off" data-directory-search /><button type="button" data-directory-clear aria-label="Clear search" hidden><Icon name="x" class="size-4" /></button></div>
+        </div>
+      </div>
+      <p class="ec-search-status" data-directory-status role="status" aria-live="polite"></p>
+      <div class="ec-directory" id="ec-product-directory">
+        {emcProducts.map((p) => (
+          <details class="ec-directory-item" data-directory-product={p.id} data-search={`${p.label} ${p.short} ${p.examples} ${p.standards.join(' ')} ${p.keywords} ${p.note} ${(p.specialist ?? []).map((s) => `${s.title} ${s.standard}`).join(' ')}`}>
+            <summary>
+              <span><strong>{p.label}</strong><small>{p.standards.slice(0, 3).join(' · ')}</small></span>
+              <Icon name="chevron-down" class="size-5" />
+            </summary>
+            <div class="ec-directory-body">
+              <p><strong>Examples:</strong> {p.examples}.</p>
+              <ul class="ec-tags">{p.standards.map((s) => <li>{s}</li>)}</ul>
+              <p>{p.note}</p>
+              <a href="#emc-test-finder" data-pick-product={p.id}>See tests for {p.short.toLowerCase()} <Icon name="arrow-right" class="size-4" /></a>
+            </div>
+          </details>
+        ))}
+      </div>
+      <button type="button" class="ec-secondary ec-more" data-directory-more aria-expanded="false" aria-controls="ec-product-directory">Show all {emcProducts.length} product categories</button>
+
+      <div id="emc-tests" class="ec-test-directory">
+        <div class="ec-heading">
+          <h2>Emission, immunity, harmonics and flicker tests</h2>
+          <p>EMI testing measures the interference your product produces. EMC testing also checks that your product continues to operate when it is exposed to interference.</p>
+        </div>
+        <div class="ec-filters" role="group" aria-label="Filter tests">
+          {['All', 'Emissions', 'Immunity', 'Power quality', 'Specialist'].map((g, i) => <button type="button" data-test-filter={g} aria-pressed={i === 0 ? 'true' : 'false'}>{g === 'All' ? 'All tests' : g}</button>)}
+        </div>
+        <p class="sr-only" role="status" aria-live="polite" data-selection-status></p>
+        <div class="ec-tests" id="ec-test-list">
+          {emcTests.map((t) => (
+            <article data-directory-test={t.id} data-group={t.group} data-search={`${t.title} ${t.group} ${t.standard} ${t.description} ${t.keywords}`}>
+              <p class="ec-test-group">{t.group}</p>
+              <h3>{t.title}</h3>
+              <p class="ec-test-standard">{t.standard}</p>
+              <p>{t.description}</p>
+              <button type="button" class="ec-text-button" data-add-test={t.id}>Add to my enquiry <Icon name="arrow-right" class="size-4" /><span class="sr-only">: {t.title}</span></button>
+            </article>
+          ))}
+        </div>
+        <button type="button" class="ec-secondary ec-more" data-tests-more aria-expanded="false" aria-controls="ec-test-list">Show all {emcTests.length} tests</button>
+      </div>
+      <div class="ec-no-results" data-directory-empty hidden>
+        <h3>No matching results</h3>
+        <p>Try a different product or standard, or send us your requirement and we’ll help identify the tests.</p>
+        <a href="#emc-enquiry" class="ec-primary">Ask about my product</a>
+      </div>
+    </div>
+  </section>
+
+  <section id="emc-cost" class="ec-section">
+    <div class="container-page">
+      <div class="ec-heading">
+        <h2>Help at every stage of testing</h2>
+        <p>We offer the best costing in the market and deliver on time. Before you send your product, we’ll explain which tests you need, what they cost and when to expect your report.</p>
+      </div>
+      <div class="ec-services">
+        <article>
+          <h3>Pre-compliance testing</h3>
+          <p>For prototypes and products still in development.</p>
+          <ul><li>Find emission and immunity issues early</li><li>Identify changes before formal testing</li><li>Reduce the risk of repeated compliance tests</li></ul>
+          <a href="#emc-enquiry" data-purpose-link="Pre-compliance testing during development">Ask about pre-compliance <Icon name="arrow-right" class="size-4" /></a>
+        </article>
+        <article class="ec-service-highlight ec-wave-section">
+          <EmcWaves id="compliance" variant="dark" />
+          <h3>Full compliance testing</h3>
+          <p>For product launches, certifications, tenders and exports.</p>
+          <ul><li>Testing against the agreed product standards</li><li>Reports from independent partner laboratories</li><li>Testing for India and export markets</li></ul>
+          <a href="#emc-enquiry" data-purpose-link="Full compliance testing">Get a compliance testing quote <Icon name="arrow-right" class="size-4" /></a>
+        </article>
+        <article>
+          <h3>Failure support and retesting</h3>
+          <p>For products that did not pass an earlier EMC test.</p>
+          <ul><li>Review of previous results and reports</li><li>Guidance on possible corrective actions</li><li>Retesting arranged with a suitable laboratory</li></ul>
+          <a href="#emc-enquiry" data-purpose-link="Retesting after a failed test">Get help with retesting <Icon name="arrow-right" class="size-4" /></a>
+        </article>
+      </div>
+      <div class="ec-cost ec-wave-section">
+        <EmcWaves id="cost" variant="panel" flip />
+        <div>
+          <h3>What affects your EMC testing cost and timeline?</h3>
+          <p>Send us your product details and required delivery date. We’ll prepare a quotation based on the tests you actually need.</p>
+        </div>
+        <ul>
+          <li><strong>Product and models</strong><span>Size, number of models, operating modes and sample availability.</span></li>
+          <li><strong>Standards and tests</strong><span>The required standards, number of tests and target markets.</span></li>
+          <li><strong>Laboratory schedule</strong><span>Lab location, availability and your required report date.</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="how-it-works" class="ec-section ec-wave-section">
+    <EmcWaves id="process" flip />
+    <div class="container-page">
+      <div class="ec-heading"><h2>From your enquiry to your EMC test report</h2></div>
+      <ol class="ec-steps">
+        {steps.map((s, i) => <li><span>{i + 1}</span><h3>{s.title}</h3><p>{s.text}</p></li>)}
+      </ol>
+    </div>
+  </section>
+
+  <section id="documents" class="ec-section">
+    <div class="container-page ec-prepare">
+      <div class="ec-heading">
+        <h2>What to prepare before EMI/EMC testing</h2>
+        <p>You can request a quote even if some details are still missing. Having these ready helps the laboratory test your product without delays.</p>
+        <a href="#emc-enquiry" class="ec-text-button">Ask what you need to send <Icon name="arrow-right" class="size-4" /></a>
+      </div>
+      <ul>
+        <li><Icon name="file" class="size-5" /><div><strong>Product specifications</strong><p>Product name, model, datasheet, power rating and a list of ports and cables.</p></div></li>
+        <li><Icon name="flask" class="size-5" /><div><strong>A working sample</strong><p>Your product with its power supply, accessories, cables and any software needed to operate it.</p></div></li>
+        <li><Icon name="check-circle" class="size-5" /><div><strong>Operating and monitoring details</strong><p>Normal operating modes and the functions to monitor during immunity tests. For medical devices, include essential performance information.</p></div></li>
+        <li><Icon name="globe" class="size-5" /><div><strong>Your compliance requirements</strong><p>Target markets, tender or buyer specifications, required report date and any previous test reports.</p></div></li>
+      </ul>
+    </div>
+  </section>
+
+  <LandingImageShowcase page={page} emc position="bottom" />
+
+  {reviews.length > 0 && (
+    <section id="reviews" class="ec-section">
+      <div class="container-page">
+        <div class="ec-heading"><h2>What our clients say</h2></div>
+        <Testimonials items={reviews} terms={['emc', 'emi', 'testing']} limit={3} large />
+      </div>
+    </section>
+  )}
+
+  <section id="faq" class="ec-section ec-wave-section">
+    <EmcWaves id="faq" flip />
+    <div class="container-page ec-faq-layout">
+      <div class="ec-heading">
+        <h2>EMI/EMC testing questions</h2>
+        <p>Have a question about your product? <a href={telHref}>{site.contact.phone}</a></p>
+      </div>
+      <div class="ec-faqs">
+        {faqs.map((f, i) => <details open={i === 0}><summary>{f.q}<Icon name="chevron-down" class="size-5" /></summary><p>{f.a}</p></details>)}
+      </div>
+    </div>
+  </section>
+
+  <section id="emc-enquiry" class="ec-section">
+    <div class="container-page">
+    <div class="ec-closing ec-wave-section">
+      <EmcWaves id="enquiry" variant="dark" />
+      <div class="ec-closing-copy">
+        <h2>Get a quote for your EMI/EMC testing</h2>
+        <p>Share your product and target market. We’ll recommend the tests, arrange a suitable NABL-accredited partner laboratory and confirm the cost and delivery schedule.</p>
+        <div class="ec-enquiry-summary" data-enquiry-summary hidden></div>
+        <div class="ec-contact">
+          <a href={telHref}><Icon name="phone" class="size-5" />{site.contact.phone}</a>
+          <a href={waHref} target="_blank" rel="noopener"><Icon name="whatsapp" class="size-5" />WhatsApp us</a>
+        </div>
+      </div>
+      <div>
+        <LeadForm
+          id="emc-finder-enquiry"
+          servicePath={page.servicePath || (!c.experience?.duplicate && emcLandingPaths.includes(page.path) ? 'services/testing/electronics-electricals-testing' : undefined)}
+          title="Request your EMI/EMC test plan"
+          subtitle="Our team will help you confirm your testing requirements."
+          button="Send my testing enquiry"
+          emailOptional={!hero.email_required}
+          redirect={redirect}
+          fields={{ product: 'Product or testing requirement', productPlaceholder: 'For example, medical device EMC testing' }}
+          successText="Our team will contact you about your EMI/EMC testing requirements."
+        />
+      </div>
+    </div>
+    </div>
+  </section>
+
+  <section class="ec-declaration">
+    <div class="container-page">
+      <h2>{c.disclaimer_heading || 'Declaration'}</h2>
+      <RichCopy text={disclaimer} />
+    </div>
+  </section>
+  <script type="application/json" id="ec-data" set:html={data} />
+</Layout>
+
+<script>
+  import type { EmcProduct, EmcTest, emcMarkets } from '../lib/emcLanding';
+  import { openLandingDisclosures } from '../scripts/landing-disclosures';
+
+  const dataEl = document.getElementById('ec-data');
+  if (dataEl) {
+    const data = JSON.parse(dataEl.textContent || '{}') as {
+      products: EmcProduct[];
+      tests: EmcTest[];
+      markets: typeof emcMarkets;
+    };
+    const $ = <T extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
+    const product = $<HTMLSelectElement>('[data-guide-product]');
+    const power = $<HTMLSelectElement>('[data-guide-power]');
+    const market = $<HTMLSelectElement>('[data-guide-market]');
+    const purpose = $<HTMLSelectElement>('[data-guide-purpose]');
+    const wireless = $<HTMLInputElement>('[data-guide-wireless]');
+    const model = $<HTMLInputElement>('[data-guide-model]');
+    const directorySearch = $<HTMLInputElement>('[data-directory-search]');
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    type PlanTest = { id: string; title: string; standard: string; description: string };
+    let plan: PlanTest[] = [];
+    let selected = new Set<string>();
+    let extras = new Set<string>();
+    let purposeTouched = false;
+
+    const forms = [...document.querySelectorAll<HTMLFormElement>('.emc-landing form[data-lead-form="landing-quote"], .emc-landing form[data-lead-form="emc-finder-enquiry"]')];
+    const formState = forms.map((form) => {
+      let message = form.querySelector<HTMLInputElement>('input[name="message"]');
+      if (!message) {
+        message = document.createElement('input');
+        message.type = 'hidden';
+        message.name = 'message';
+        form.appendChild(message);
+      }
+      const field = form.querySelector<HTMLInputElement>('input[name="product"]')!;
+      const note = document.createElement('p');
+      note.className = 'ec-form-note';
+      note.hidden = true;
+      note.id = `${form.dataset.leadForm}-selection-note`;
+      field.insertAdjacentElement('afterend', note);
+      field.setAttribute('aria-describedby', [field.getAttribute('aria-describedby'), note.id].filter(Boolean).join(' '));
+      return { form, field, message, note, last: '' };
+    });
+
+    const scrollTo = (id: string, focus?: string) => {
+      const target = document.getElementById(id);
+      openLandingDisclosures(target);
+      target?.scrollIntoView({ behavior: reduced.matches ? 'instant' : 'smooth', block: 'start' });
+      if (focus) target?.querySelector<HTMLElement>(focus)?.focus({ preventScroll: true });
+    };
+
+    const normalize = (value: string) => value.toLowerCase()
+      .replace(/fliker/g, 'flicker')
+      .replace(/wi-fi/g, 'wifi')
+      .replace(/[^a-z0-9]+/g, ' ')
+      .trim();
+    const compact = (value: string) => normalize(value).replace(/ /g, '');
+
+    function matches(text: string, query: string) {
+      const q = normalize(query);
+      if (!q) return true;
+      const normalized = normalize(text);
+      const words = normalized.split(' ');
+      const ignored = new Set(['emi', 'emc', 'test', 'tests', 'testing', 'for', 'and', 'the', 'of', 'in', 'india']);
+      const terms = q.split(' ').filter((t) => !ignored.has(t));
+      if (!terms.length) return true;
+      const all = terms.every((term) => {
+        if (/^\d+$/.test(term)) return words.includes(term);
+        if (term.length <= 3) return words.some((w) => w === term || w === `${term}s`);
+        const singular = term.endsWith('s') ? term.slice(0, -1) : term;
+        return words.some((w) => w.startsWith(term) || w.startsWith(singular));
+      });
+      if (all) return true;
+      if (/\d/.test(q) && compact(q).length >= 4) {
+        const candidates = text.match(/(?:IEC|EN|CISPR|ISO|IS|ETSI|MIL-STD|IEEE|AIS|RTCA)[\s-]*(?:EN\s*)?[\d][\d.-]*(?:-\d+)*/gi) || [];
+        return candidates.some((candidate) => compact(candidate) === compact(q));
+      }
+      return false;
+    }
+
+    function syncForms() {
+      const p = data.products.find((item) => item.id === product.value);
+      const chosen = plan.filter((t) => selected.has(t.id));
+      const hasPlan = !!(p || chosen.length || model.value.trim() || purposeTouched);
+      const name = model.value.trim() || p?.short || '';
+      const lines = [
+        'EMI/EMC testing enquiry',
+        p && `Product category: ${p.label}`,
+        model.value.trim() && `Product name or model: ${model.value.trim()}`,
+        p && !p.specialist && `Power supply: ${power.selectedOptions[0].text}`,
+        `Target market: ${data.markets[market.value].label}`,
+        `Purpose: ${purpose.value}`,
+        (wireless.checked || p?.id === 'telecom') && 'Wireless connectivity: Yes',
+        p && `Standards to review: ${p.standards.join(', ')}`,
+        chosen.length && `Tests: ${chosen.map((t) => t.title).join('; ')}`,
+      ].filter(Boolean);
+      const message = hasPlan ? lines.join('\n').slice(0, 3000) : '';
+      let value = '';
+      if (hasPlan) {
+        value = name ? `${name} — EMI/EMC testing` : `EMI/EMC testing — ${chosen.length ? chosen.map((t) => t.title).join(', ') : purpose.value}`;
+        if (name && chosen.length && chosen.length <= 2) value = `${name} — ${chosen.map((t) => t.title).join(', ')}`;
+        value = value.slice(0, 190);
+      }
+      formState.forEach((state) => {
+        if (!state.field.value || state.field.value === state.last) {
+          state.field.value = value;
+          state.last = value;
+        }
+        state.message.value = message;
+        state.note.hidden = !hasPlan;
+        state.note.textContent = hasPlan
+          ? `Your enquiry includes ${chosen.length ? `${chosen.length} selected ${chosen.length === 1 ? 'test' : 'tests'}` : 'your testing requirements'} for ${data.markets[market.value].label}.`
+          : '';
+      });
+      const summary = $('[data-enquiry-summary]');
+      summary.hidden = !hasPlan;
+      summary.replaceChildren();
+      if (hasPlan) {
+        const title = document.createElement('strong');
+        title.textContent = name || 'Your testing enquiry';
+        const detail = document.createElement('p');
+        detail.textContent = [
+          data.markets[market.value].label,
+          purpose.value,
+          chosen.length ? `${chosen.length} selected ${chosen.length === 1 ? 'test' : 'tests'}` : '',
+        ].filter(Boolean).join(' · ');
+        summary.append(title, detail);
+      }
+      document.querySelectorAll<HTMLButtonElement>('[data-add-test]').forEach((button) => {
+        const added = selected.has(button.dataset.addTest!);
+        button.firstChild!.textContent = added ? 'Added to enquiry ' : 'Add to my enquiry ';
+        button.setAttribute('aria-pressed', String(added));
+      });
+    }
+
+    function renderPlan() {
+      const p = data.products.find((item) => item.id === product.value);
+      const active = !!(p || plan.length);
+      $('[data-plan-initial]').hidden = active;
+      $('[data-plan-content]').hidden = !active;
+      $('[data-guide-reset]').hidden = !active;
+      $('[data-plan-title]').textContent = p ? p.label : plan.length ? 'Your selected tests' : 'Tell us what you make';
+      $('[data-plan-standards]').replaceChildren(...(p?.standards ?? []).map((s) => {
+        const li = document.createElement('li');
+        li.textContent = s;
+        return li;
+      }));
+      $('[data-plan-standards]').hidden = !p;
+      ($('[data-plan-standards]').previousElementSibling as HTMLElement).hidden = !p;
+      $('[data-plan-note]').textContent = p?.note ?? 'Choose a product category to add the relevant standards to your enquiry.';
+      $('[data-plan-tests]').replaceChildren(...plan.map((t) => {
+        const li = document.createElement('li');
+        const label = document.createElement('label');
+        const input = document.createElement('input');
+        input.type = 'checkbox';
+        input.checked = selected.has(t.id);
+        input.addEventListener('change', () => {
+          if (input.checked) selected.add(t.id);
+          else selected.delete(t.id);
+          updateCount();
+          syncForms();
+        });
+        const span = document.createElement('span');
+        const title = document.createElement('strong');
+        title.textContent = t.title;
+        const standard = document.createElement('small');
+        standard.textContent = t.standard;
+        span.append(title, standard);
+        label.append(input, span);
+        li.append(label);
+        return li;
+      }));
+      let marketNote = data.markets[market.value].note;
+      if (p && !p.specialist && power.value === 'battery') {
+        marketNote += ' For battery-only products, additional tests depend on charging connections and external ports.';
+      } else if (p && !p.specialist && power.value === 'unsure') {
+        marketNote += ' We will confirm which power-related tests apply once your power supply is known.';
+      }
+      $('[data-plan-market]').textContent = marketNote;
+      updateCount();
+      syncForms();
+    }
+
+    function updateCount() {
+      const count = plan.filter((t) => selected.has(t.id)).length;
+      $('[data-plan-count]').textContent = `${count} of ${plan.length} selected`;
+    }
+
+    function buildPlan() {
+      const p = data.products.find((item) => item.id === product.value);
+      const previouslyUnchecked = new Set(plan.filter((t) => !selected.has(t.id)).map((t) => t.id));
+      let ids: string[] = [];
+      if (p && !p.specialist) {
+        ids = ['re', 'ce', 'esd', 'rs', 'cs', 'eft', 'surge', 'magnetic'];
+        if (power.value === 'ac' || power.value === 'unsure') ids.push('dips', 'harmonics', 'flicker');
+        if (power.value === 'dc') ids.push('ripple');
+        if (power.value === 'battery') ids = ['re', 'esd', 'rs'];
+      }
+      if ((wireless.checked || p?.id === 'telecom') && p?.id !== 'shielding') ids.push('wireless');
+      ids.push(...extras);
+      plan = p?.specialist
+        ? p.specialist.map((t, i) => ({ ...t, id: `${p.id}-${i}` }))
+        : [];
+      [...new Set(ids)].forEach((id) => {
+        const t = data.tests.find((test) => test.id === id);
+        if (!t) return;
+        const emissionStandards: Record<string, string> = {
+          medical: 'IEC 60601-1-2',
+          multimedia: 'CISPR 32',
+          lighting: 'CISPR 15',
+          household: 'CISPR 14-1',
+          industrial: 'CISPR 11',
+          telecom: 'ETSI EN 301 489-1',
+          ev: 'IEC 61851-21-2',
+          power: 'CISPR 11, CISPR 32 or IEC 62040-2',
+          railway: 'EN 50121 series',
+          control: 'IEC 62052-11, IEC 60255-26 or IEC 61326-1',
+          generic: 'IEC 61000-6-3 or IEC 61000-6-4',
+        };
+        let standard = t.standard;
+        if (p && (id === 're' || id === 'ce') && emissionStandards[p.id]) standard = emissionStandards[p.id];
+        plan.push({ ...t, standard });
+      });
+      selected = new Set(plan.filter((t) => !previouslyUnchecked.has(t.id)).map((t) => t.id));
+      renderPlan();
+    }
+
+    function chooseProduct(id: string) {
+      product.value = id;
+      plan = [];
+      selected.clear();
+      extras.clear();
+      const specialized = !!data.products.find((p) => p.id === id)?.specialist;
+      power.disabled = specialized;
+      if (id === 'automotive') power.value = 'dc';
+      else if (id && power.value === 'dc' && previousProduct === 'automotive') power.value = 'ac';
+      previousProduct = id;
+      buildPlan();
+    }
+    let previousProduct = '';
+
+    product.addEventListener('change', () => chooseProduct(product.value));
+    power.addEventListener('change', buildPlan);
+    wireless.addEventListener('change', buildPlan);
+    market.addEventListener('change', renderPlan);
+    purpose.addEventListener('change', () => { purposeTouched = true; syncForms(); });
+    model.addEventListener('input', syncForms);
+
+    $('[data-guide-reset]').addEventListener('click', () => {
+      product.value = '';
+      power.value = 'ac';
+      power.disabled = false;
+      market.value = 'india';
+      purpose.selectedIndex = 0;
+      wireless.checked = false;
+      model.value = '';
+      plan = [];
+      selected.clear();
+      extras.clear();
+      purposeTouched = false;
+      previousProduct = '';
+      renderPlan();
+      product.focus({ preventScroll: true });
+    });
+
+    document.querySelectorAll<HTMLElement>('[data-pick-product]').forEach((el) => {
+      el.addEventListener('click', (event) => {
+        event.preventDefault();
+        chooseProduct(el.dataset.pickProduct!);
+        const title = $('[data-plan-title]');
+        if (window.matchMedia('(max-width: 63.99rem)').matches) {
+          $('.ec-plan').scrollIntoView({ behavior: reduced.matches ? 'instant' : 'smooth', block: 'start' });
+        } else {
+          scrollTo('emc-test-finder');
+        }
+        title.focus({ preventScroll: true });
+      });
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('[data-add-test]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const id = button.dataset.addTest!;
+        if (selected.has(id)) {
+          selected.delete(id);
+          extras.delete(id);
+          if (!product.value) plan = plan.filter((t) => t.id !== id);
+        } else {
+          extras.add(id);
+          selected.add(id);
+          if (!plan.some((t) => t.id === id)) {
+            const t = data.tests.find((test) => test.id === id);
+            if (t) plan.push(t);
+          }
+        }
+        renderPlan();
+        const test = data.tests.find((t) => t.id === id);
+        if (test) $('[data-selection-status]').textContent = `${test.title} ${selected.has(id) ? 'added to' : 'removed from'} your enquiry.`;
+      });
+    });
+
+    $('[data-plan-quote]').addEventListener('click', () => {
+      syncForms();
+      scrollTo('emc-enquiry', 'input[name="name"]');
+    });
+
+    document.querySelectorAll<HTMLAnchorElement>('[data-purpose-link]').forEach((link) => {
+      link.addEventListener('click', (event) => {
+        event.preventDefault();
+        purpose.value = link.dataset.purposeLink!;
+        purposeTouched = true;
+        syncForms();
+        scrollTo('emc-enquiry', 'input[name="name"]');
+      });
+    });
+
+    let directoryExpanded = false;
+    let testsExpanded = false;
+    let testFilter = 'All';
+    const directoryItems = [...document.querySelectorAll<HTMLDetailsElement>('[data-directory-product]')];
+    const testItems = [...document.querySelectorAll<HTMLElement>('[data-directory-test]')];
+
+    function renderDirectory(openMatches = false) {
+      const query = directorySearch.value.trim();
+      let productCount = 0;
+      let testCount = 0;
+      directoryItems.forEach((item) => {
+        const match = matches(item.dataset.search || '', query);
+        if (match) productCount++;
+        item.hidden = !match || (!query && !directoryExpanded && productCount > 6);
+        if (query && match && openMatches) item.open = true;
+      });
+      testItems.forEach((item) => {
+        const match = matches(item.dataset.search || '', query) && (testFilter === 'All' || item.dataset.group === testFilter);
+        if (match) testCount++;
+        item.hidden = !match || (!query && !testsExpanded && testFilter === 'All' && testCount > 6);
+      });
+      const directoryMore = $<HTMLButtonElement>('[data-directory-more]');
+      const testsMore = $<HTMLButtonElement>('[data-tests-more]');
+      directoryMore.hidden = !!query;
+      directoryMore.textContent = directoryExpanded ? 'Show fewer product categories' : `Show all ${directoryItems.length} product categories`;
+      directoryMore.setAttribute('aria-expanded', String(directoryExpanded));
+      testsMore.hidden = !!query || testFilter !== 'All';
+      testsMore.textContent = testsExpanded ? 'Show fewer tests' : `Show all ${testItems.length} tests`;
+      testsMore.setAttribute('aria-expanded', String(testsExpanded));
+      $('[data-directory-clear]').hidden = !query;
+      $('[data-directory-status]').textContent = query
+        ? `${productCount} product ${productCount === 1 ? 'category' : 'categories'} and ${testCount} ${testCount === 1 ? 'test' : 'tests'} found for “${query}”`
+        : '';
+      $('[data-directory-empty]').hidden = !query || productCount + testCount > 0;
+      $('.ec-directory').hidden = !!query && productCount === 0;
+      $('#emc-tests').hidden = !!query && testCount === 0 && testFilter === 'All';
+      document.querySelectorAll<HTMLButtonElement>('[data-test-filter]').forEach((button) => {
+        button.setAttribute('aria-pressed', String(button.dataset.testFilter === testFilter));
+      });
+    }
+
+    function searchDirectory(query: string) {
+      directorySearch.value = query;
+      testFilter = 'All';
+      directoryItems.forEach((item) => { item.open = false; });
+      renderDirectory(true);
+      const productCount = directoryItems.filter((item) => !item.hidden).length;
+      const firstTest = testItems.some((item) => !item.hidden);
+      scrollTo(productCount === 0 && firstTest ? 'emc-tests' : 'emc-standards');
+    }
+
+    $<HTMLFormElement>('[data-hero-search]').addEventListener('submit', (event) => {
+      event.preventDefault();
+      searchDirectory($<HTMLInputElement>('#ec-hero-search').value);
+    });
+    document.querySelectorAll<HTMLAnchorElement>('[data-search-term]').forEach((link) => {
+      link.addEventListener('click', (event) => {
+        event.preventDefault();
+        searchDirectory(link.dataset.searchTerm!);
+      });
+    });
+    directorySearch.addEventListener('input', () => renderDirectory(true));
+    $('[data-directory-clear]').addEventListener('click', () => {
+      directorySearch.value = '';
+      directoryItems.forEach((item) => { item.open = false; });
+      renderDirectory();
+      directorySearch.focus();
+    });
+    $('[data-directory-more]').addEventListener('click', () => {
+      directoryExpanded = !directoryExpanded;
+      renderDirectory();
+    });
+    $('[data-tests-more]').addEventListener('click', () => {
+      testsExpanded = !testsExpanded;
+      renderDirectory();
+    });
+    document.querySelectorAll<HTMLButtonElement>('[data-test-filter]').forEach((button) => {
+      button.addEventListener('click', () => {
+        testFilter = button.dataset.testFilter || 'All';
+        renderDirectory();
+      });
+    });
+
+    const logoSection = document.querySelector<HTMLElement>('[data-emc-logos]');
+    const logoToggle = document.querySelector<HTMLButtonElement>('[data-logo-toggle]');
+    logoToggle?.addEventListener('click', () => {
+      const paused = logoToggle.getAttribute('aria-pressed') !== 'true';
+      logoToggle.setAttribute('aria-pressed', String(paused));
+      logoSection?.classList.toggle('ec-logos-paused', paused);
+    });
+
+    renderPlan();
+    renderDirectory();
+  }
+</script>
+
+<style>
+  .ec-hero { padding: 3rem 0 2.5rem; background: var(--color-tint, #f6f5f0); }
+  .ec-hero-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(20rem, .85fr); gap: 3rem; align-items: center; }
+  .ec-hero-copy { min-width: 0; }
+  .ec-kicker { margin: 0 0 .8rem; color: #075477; font-size: .95rem; font-weight: 600; }
+  h1 { margin: 0; color: #063b55; font-size: clamp(2.3rem, 3.6vw, 3.35rem); line-height: 1.12; letter-spacing: -.025em; font-weight: 650; text-wrap: balance; }
+  h2 { margin: 0; color: #063b55; font-size: clamp(1.65rem, 2.5vw, 2.15rem); line-height: 1.22; letter-spacing: -.02em; font-weight: 650; text-wrap: balance; }
+  h3 { margin: 0; color: #063b55; font-size: 1.15rem; line-height: 1.4; font-weight: 650; }
+  p { line-height: 1.65; }
+  .ec-lead { margin: 1.25rem 0 1.75rem; max-width: 43rem; color: #46545c; font-size: 1.1rem; }
+  .ec-benefits { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; margin: 0 0 1.75rem; padding: 1.25rem 0; border-block: 1px solid #deddd2; list-style: none; }
+  .ec-benefits li { display: flex; flex-direction: row; align-items: flex-start; gap: .65rem; }
+  .ec-benefits li > span { display: flex; flex: none; align-items: center; justify-content: center; width: 1.5rem; height: 1.5rem; color: #075477; }
+  .ec-benefits strong { display: block; color: #063b55; font-size: .95rem; line-height: 1.4; }
+  .ec-benefits small { display: block; margin-top: .25rem; color: #46545c; font-size: .9rem; line-height: 1.5; }
+  .ec-hero-search > label, .ec-directory-search > label { display: block; margin-bottom: .5rem; color: #28333b; font-size: .9rem; font-weight: 600; }
+  .ec-hero-search > div { display: flex; align-items: center; gap: .65rem; padding: .35rem .35rem .35rem 1rem; border: 1px solid #7f8177; border-radius: .8rem; background: #fcfbf7; color: #075477; }
+  .ec-hero-search > div > :global(svg), .ec-directory-search svg { flex: none; }
+  input, select { color: #28333b; font: inherit; }
+  .ec-hero-search input { flex: 1; width: 100%; min-width: 0; padding: .65rem 0; border: 0; outline: 0; background: transparent; }
+  .ec-hero-search > div:focus-within, .ec-directory-search > div:focus-within { outline: 2px solid #075477; outline-offset: 2px; }
+  .ec-primary, .ec-secondary { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 2.9rem; padding: .65rem 1.2rem; border-radius: .6rem; font-weight: 650; text-decoration: none; cursor: pointer; text-align: center; }
+  .ec-primary { border: 1px solid #b8460c; background: #b8460c; color: #fff; }
+  .ec-primary:hover { background: #a93f0a; border-color: #a93f0a; color: #fff; }
+  .ec-secondary { border: 1px solid #7f8177; background: transparent; color: #075477; }
+  .ec-secondary:hover { background: #ebe9df; }
+  .ec-quick { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; margin-top: .9rem; font-size: .88rem; color: #46545c; }
+  .ec-quick a { color: #075477; text-decoration: underline; text-underline-offset: 3px; padding-block: .25rem; }
+  .ec-hero-form { min-width: 0; scroll-margin-top: 6rem; }
+  :global(.emc-landing.ad-landing-enhanced #quote > .card),
+  :global(.emc-landing #emc-enquiry .card) { background: #fcfbf7; border: 1px solid #dcdbd0; box-shadow: none; border-radius: 1rem; }
+  .ec-whatsapp { display: flex; justify-content: center; align-items: center; gap: .5rem; min-height: 2.75rem; margin-top: .6rem; color: #075477; font-size: .9rem; font-weight: 600; }
+  .ec-trust { position: relative; padding: 1.25rem 0; background: var(--color-tint, #f6f5f0); }
+  .ec-logo-controls { position: absolute; inset: .6rem 0 auto; display: flex; justify-content: flex-end; pointer-events: none; }
+  .ec-logo-controls button { font-size: .875rem; font-weight: 500; pointer-events: auto; }
+  .ec-logos-paused :global(.marquee-list) { animation-play-state: paused !important; }
+  .ec-section { padding: 3rem 0; background: var(--color-tint, #f6f5f0); scroll-margin-top: 5rem; color: #28333b; }
+  .ec-heading { max-width: 52rem; margin-bottom: 1.5rem; }
+  .ec-heading p { margin: .75rem 0 0; color: #46545c; font-size: 1.02rem; }
+  .ec-heading a { color: #075477; }
+  .ec-guide { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; align-items: stretch; }
+  .ec-questions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; gap: 1.1rem 1rem; min-width: 0; margin: 0; border: 0; padding: 1.5rem 0 0; }
+  .ec-questions > .ec-field { grid-column: 1 / -1; }
+  .ec-questions > .ec-field:has([data-guide-power]),
+  .ec-questions > .ec-field:has([data-guide-market]) { grid-column: auto; }
+  .ec-questions > .ec-wireless { grid-column: 1 / -1; }
+  .ec-field { display: grid; gap: .45rem; min-width: 0; }
+  .ec-field > label { display: flex; align-items: center; gap: .6rem; color: #28333b; font-size: .95rem; font-weight: 600; }
+  .ec-field > label > span { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 1.5rem; color: #075477; font-size: .9rem; }
+  .ec-field label small { font-weight: 400; color: #46545c; }
+  .ec-field select, .ec-field input { width: 100%; min-width: 0; min-height: 3rem; padding: .65rem .8rem; border: 1px solid #7f8177; border-radius: .6rem; background: #fcfbf7; }
+  .ec-field select:disabled { background: #efeee6; color: #46545c; cursor: not-allowed; }
+  .ec-wireless { display: flex; align-items: flex-start; gap: .65rem; color: #28333b; line-height: 1.5; cursor: pointer; }
+  .ec-wireless input, .ec-plan-tests :global(input) { width: 1.1rem; height: 1.1rem; margin-top: .2rem; flex: none; accent-color: #075477; }
+  .ec-plan { min-width: 0; padding: 1.5rem; border-radius: 1rem; background: #efeee6; scroll-margin-top: 5rem; }
+  .ec-plan-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 1.25rem; }
+  .ec-plan-head .ec-kicker { margin-bottom: .35rem; font-size: .9rem; }
+  .ec-plan-head h3 { font-size: 1.5rem; }
+  .ec-plan-initial > p { color: #46545c; margin-bottom: 1rem; }
+  .ec-product-buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
+  .ec-product-buttons button { display: flex; justify-content: space-between; align-items: center; gap: .5rem; min-height: 3.5rem; padding: .75rem .9rem; border: 0; border-bottom: 1px solid #d5d4c8; border-radius: 0; background: transparent; color: #075477; font-size: 1rem; font-weight: 500; text-align: left; cursor: pointer; }
+  .ec-product-buttons button:hover { background: #f0efe7; border-color: #075477; }
+  .ec-small-label { margin: 0 0 .65rem; color: #063b55; font-size: .9rem; font-weight: 650; }
+  .ec-tags { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0; padding: 0; list-style: none; }
+  .ec-tags :global(li) { padding: .3rem .6rem; border-radius: .4rem; background: #efeee6; color: #075477; font-size: .9rem; line-height: 1.5; }
+  .ec-plan .ec-tags :global(li) { background: #fcfbf7; }
+  .ec-plan-note { margin: 1rem 0; color: #46545c; font-size: .9rem; }
+  .ec-test-heading { display: flex; justify-content: space-between; gap: 1rem; align-items: baseline; margin-top: 1.25rem; }
+  .ec-test-heading span { color: #46545c; font-size: .9rem; }
+  .ec-plan-tests { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1rem; margin: 0; padding: 0; list-style: none; }
+  .ec-plan-tests :global(li) { border-top: 1px solid #e5e3d9; }
+  .ec-plan-tests :global(label) { display: flex; align-items: flex-start; gap: .6rem; padding: .75rem 0; cursor: pointer; }
+  .ec-plan-tests :global(strong) { display: block; color: #28333b; font-size: .95rem; font-weight: 600; line-height: 1.4; }
+  .ec-plan-tests :global(small) { display: block; margin-top: .2rem; color: #46545c; font-size: .875rem; line-height: 1.45; overflow-wrap: anywhere; }
+  .ec-disclaimer-small { margin: 1rem 0; color: #46545c; font-size: .875rem; }
+  .ec-full { width: 100%; }
+  .ec-text-button { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.75rem; padding: 0; border: 0; background: transparent; color: #075477; font-size: .9rem; font-weight: 650; text-align: left; cursor: pointer; }
+  .ec-text-button:hover { text-decoration: underline; }
+  .ec-heading-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: 1.5rem; max-width: none; }
+  .ec-heading-row > div:first-child { max-width: 45rem; }
+  .ec-directory-search { min-width: 0; width: 100%; }
+  .ec-directory-search > div { display: flex; align-items: center; gap: .6rem; padding: 0 .8rem; border: 1px solid #7f8177; border-radius: .65rem; background: #fcfbf7; color: #075477; }
+  .ec-directory-search input { width: 100%; min-width: 0; min-height: 3rem; border: 0; outline: 0; background: transparent; }
+  .ec-directory-search input::-webkit-search-cancel-button, .ec-hero-search input::-webkit-search-cancel-button { display: none; }
+  .ec-directory-search button { display: flex; align-items: center; justify-content: center; min-width: 2.75rem; min-height: 2.75rem; padding: .3rem; cursor: pointer; }
+  .ec-search-status { margin: 0 0 .75rem; color: #46545c; font-size: .9rem; }
+  .ec-search-status:empty { display: none; }
+  .ec-directory { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1.5rem; align-items: stretch; border-bottom: 1px solid #dcdbd0; }
+  .ec-directory-item { border-top: 1px solid #dcdbd0; min-width: 0; }
+  summary { cursor: pointer; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  .ec-directory-item summary { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1.1rem 0; }
+  .ec-directory-item summary strong { display: block; color: #063b55; font-size: 1.05rem; }
+  .ec-directory-item summary small { display: block; margin-top: .3rem; color: #46545c; font-size: .9rem; }
+  .ec-directory-item summary :global(svg), .ec-faqs summary :global(svg) { flex: none; transition: transform .15s; }
+  details[open] > summary :global(svg) { transform: rotate(180deg); }
+  .ec-directory-body { padding-bottom: 1.2rem; color: #46545c; font-size: .92rem; }
+  .ec-directory-body p { margin: 0 0 .8rem; }
+  .ec-directory-body .ec-tags { margin-bottom: .8rem; }
+  .ec-directory-body a { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.5rem; color: #075477; font-weight: 650; }
+  .ec-more { display: flex; margin: 1.25rem auto 0; }
+  .ec-test-directory { margin-top: 3.5rem; scroll-margin-top: 5rem; }
+  .ec-filters { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1.25rem; }
+  .ec-filters button { min-height: 2.75rem; padding: .45rem 1rem; border: 1px solid #7f8177; border-radius: 999px; background: transparent; color: #075477; font-size: .9rem; font-weight: 600; cursor: pointer; }
+  .ec-filters button[aria-pressed="true"] { background: #075477; border-color: #075477; color: #fff; }
+  .ec-tests { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem 2.5rem; }
+  .ec-tests article { display: flex; flex-direction: column; align-items: flex-start; padding-top: 1.2rem; border-top: 1px solid #dcdbd0; }
+  .ec-tests article > p { margin: .5rem 0 0; color: #46545c; font-size: .92rem; }
+  .ec-tests article > .ec-test-group { margin: 0 0 .4rem; color: #46545c; font-size: .875rem; }
+  .ec-tests article > .ec-test-standard { color: #075477; font-weight: 600; font-size: .85rem; }
+  .ec-tests article > button { margin-top: auto; padding-top: .75rem; }
+  .ec-no-results { margin-top: 1.5rem; padding: 2rem 1rem; text-align: center; border-top: 1px solid #dcdbd0; }
+  .ec-no-results p { color: #46545c; margin: .5rem 0 1rem; }
+  .ec-services { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.5rem; }
+  .ec-services article { display: flex; flex-direction: column; padding-top: 1.25rem; border-top: 1px solid #d5d4c8; }
+  .ec-services article > p { color: #46545c; margin: .5rem 0 1rem; }
+  .ec-services ul { flex: 1; margin: 0 0 1rem; padding-left: 1.2rem; list-style: disc; color: #46545c; line-height: 1.6; }
+  .ec-services li + li { margin-top: .5rem; }
+  .ec-services a { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.75rem; color: #075477; font-weight: 650; }
+  .ec-cost { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 2.5rem; align-items: center; margin-top: 2.5rem; padding: 1.5rem; border-radius: 1rem; background: #efeee6; }
+  .ec-cost p { margin: .6rem 0 0; color: #46545c; }
+  .ec-cost ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; margin: 0; padding: 0; list-style: none; }
+  .ec-cost strong { display: block; color: #063b55; font-size: .93rem; }
+  .ec-cost li span { display: block; margin-top: .4rem; color: #46545c; font-size: .88rem; line-height: 1.6; }
+  .ec-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2rem; margin: 0; padding: 0; list-style: none; }
+  .ec-steps li { padding-top: 1.25rem; border-top: 1px solid #d5d4c8; }
+  .ec-steps li > span { display: flex; align-items: center; justify-content: center; width: 2.5rem; height: 2.5rem; margin-bottom: 1rem; border-radius: 50%; background: #ebe9df; color: #075477; font-weight: 650; }
+  .ec-steps p { margin: .6rem 0 0; color: #46545c; font-size: .93rem; }
+  .ec-prepare { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 3rem; align-items: start; }
+  .ec-prepare .ec-heading { margin-bottom: 0; }
+  .ec-prepare .ec-text-button { margin-top: 1rem; }
+  .ec-prepare ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.75rem 2rem; margin: 0; padding: 0; list-style: none; }
+  .ec-prepare li { display: flex; gap: .75rem; padding-top: 1.2rem; border-top: 1px solid #dcdbd0; }
+  .ec-prepare li > :global(svg) { flex: none; margin-top: .15rem; color: #075477; }
+  .ec-prepare strong { color: #063b55; }
+  .ec-prepare li p { margin: .4rem 0 0; color: #46545c; font-size: .92rem; }
+  #reviews :global(figure.card) { padding: 1.25rem 0 .5rem; padding-inline: 0; border: 0; border-top: 1px solid #d5d4c8; border-radius: 0; background: transparent; box-shadow: none; }
+  #reviews :global(figcaption) { border-top: 0; padding-top: 0; }
+  .ec-faq-layout { display: grid; grid-template-columns: minmax(0, .65fr) minmax(0, 1.35fr); gap: 3rem; align-items: start; }
+  .ec-faqs details { border-bottom: 1px solid #dcdbd0; }
+  .ec-faqs details:first-child { border-top: 1px solid #dcdbd0; }
+  .ec-faqs summary { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1.1rem 0; color: #063b55; font-weight: 600; }
+  .ec-faqs details > p { margin: 0; padding: 0 1.5rem 1.2rem 0; color: #46545c; }
+  .ec-closing { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3rem; align-items: start; padding-top: 3rem; border-top: 1px solid #dcdbd0; }
+  .ec-closing p { color: #46545c; }
+  .ec-closing h2 + p { margin-top: 1rem; }
+  .ec-enquiry-summary { margin-top: 1.5rem; padding: 1rem 0; border-block: 1px solid #dcdbd0; color: #063b55; }
+  .ec-enquiry-summary :global(p) { margin: .3rem 0 0; color: #46545c; font-size: .9rem; }
+  .ec-contact { display: flex; flex-wrap: wrap; gap: 1rem 1.5rem; margin-top: 1.5rem; }
+  .ec-contact a { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; color: #075477; font-weight: 600; }
+  :global(.emc-landing .ec-form-note) { margin: .4rem 0 0; color: #176c63; font-size: .875rem; line-height: 1.5; }
+  .ec-declaration { padding: 1.5rem 0 2.5rem; background: var(--color-tint, #f6f5f0); color: #46545c; font-size: .85rem; }
+  .ec-declaration > div { padding-top: 1.5rem; border-top: 1px solid #dcdbd0; }
+  .ec-declaration h2 { margin-bottom: .6rem; font-size: .95rem; letter-spacing: 0; }
+  [hidden] { display: none !important; }
+  :global(.emc-landing [hidden]) { display: none !important; }
+  :is(button, a, input, select, summary):focus-visible { outline: 2px solid #075477; outline-offset: 3px; }
+  .ec-hero-search input:focus-visible, .ec-directory-search input:focus-visible { outline: none; }
+
+
+  :global(.emc-landing .ec-hero-form .field),
+  :global(.emc-landing #emc-enquiry .field) { border-color: #7f8177; background-color: #fffefa; min-height: 3rem; }
+  :global(.emc-landing form[data-lead-form] button[type="submit"]) { background: #b8460c; border-color: #b8460c; color: #fff; min-height: 3rem; }
+  :global(.emc-landing form[data-lead-form] button[type="submit"]:hover) { background: #a93f0a; border-color: #a93f0a; }
+  :global(.emc-landing form[data-lead-form] input[type="checkbox"]) { width: 1.15rem; height: 1.15rem; accent-color: #075477; }
+  :global(.emc-landing form[data-lead-form] label:has(input[type="checkbox"])) { min-height: 2rem; align-items: center; }
+  :global(.emc-landing form[data-lead-form] :is(input, select, button, a):focus-visible) { outline: 3px solid #075477; outline-offset: 3px; }
+  .ec-hero-search input::placeholder, .ec-directory-search input::placeholder, .ec-field input::placeholder { color: #52606a; opacity: 1; }
+  .ec-wireless { min-height: 2.75rem; align-items: center; }
+  .ec-wireless input { margin-top: 0; }
+  .ec-plan-head h3:focus { outline: none; }
+  .ec-plan-head h3:focus-visible { outline: 3px solid #075477; outline-offset: 4px; }
+  .ec-quick a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+  summary:focus-visible { border-radius: .25rem; }
+  [data-add-test][aria-pressed="true"] { color: #176c63; }
+  #reviews :global([data-context]) { color: #46545c; }
+  .ec-declaration { font-size: .9rem; }
+  @media (min-width: 64rem) {
+    .ec-guide:has([data-plan-content]:not([hidden])) { align-items: start; }
+    .ec-guide:has([data-plan-content]:not([hidden])) .ec-questions { position: sticky; top: 6rem; }
+    .ec-plan { display: flex; flex-direction: column; }
+    .ec-plan-initial { display: flex; flex: 1; flex-direction: column; }
+    .ec-plan-initial .ec-product-buttons { flex: 1; grid-auto-rows: 1fr; }
+  }
+  @media (min-width: 48rem) and (max-width: 63.99rem) {
+    .ec-services { gap: 1.5rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ec-logo-controls { display: none; }
+    :global(html:has(.emc-landing)) { scroll-behavior: auto; }
+  }
+  @media (forced-colors: active) {
+    :is(button, a, input, select, summary):focus-visible { outline: 3px solid Highlight; }
+  }
+
+  @media (max-width: 63.99rem) {
+    .ec-hero-grid { grid-template-columns: minmax(0, 1fr); gap: 2rem; }
+    .ec-hero-form { max-width: 38rem; width: 100%; margin-inline: auto; }
+    .ec-guide { grid-template-columns: minmax(0, 1fr); }
+    .ec-heading-row { grid-template-columns: minmax(0, 1fr); align-items: stretch; gap: 1.25rem; }
+    .ec-questions { padding-top: 0; }
+    .ec-directory-search { flex: auto; }
+    .ec-tests { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ec-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ec-cost, .ec-prepare, .ec-faq-layout, .ec-closing { grid-template-columns: minmax(0, 1fr); gap: 1.75rem; }
+  }
+  @media (max-width: 47.99rem) {
+    .ec-hero { padding: 1.75rem 0 2rem; }
+    .ec-section { padding: 2.5rem 0; }
+    h1 { font-size: 2.25rem; }
+    .ec-lead { font-size: 1rem; margin-bottom: 1.25rem; }
+    .ec-benefits { grid-template-columns: minmax(0, 1fr); gap: .8rem; }
+    .ec-benefits li { flex-direction: row; align-items: center; gap: .75rem; }
+    .ec-benefits li > span { flex: none; justify-content: center; width: 1.75rem; }
+    .ec-hero-search > div { gap: .5rem; padding: .3rem .3rem .3rem .75rem; }
+    .ec-hero-search > div > :global(svg) { display: none; }
+    .ec-quick { column-gap: .75rem; }
+    .ec-hero-search input { width: 100%; flex: 1 1 0; }
+    .ec-hero-search button { flex: none; min-height: 2.75rem; padding-inline: .85rem; }
+    .ec-plan { padding: 1.1rem; }
+    .ec-questions { grid-template-columns: minmax(0, 1fr); padding: 0; }
+    .ec-logo-controls { position: static; justify-content: center; }
+    #reviews :global([data-reviews] > div) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; margin: 0; padding: 0; overflow: visible; }
+    .ec-plan-head h3 { font-size: 1.3rem; }
+    .ec-plan-tests, .ec-directory, .ec-tests, .ec-services, .ec-cost ul, .ec-prepare ul { grid-template-columns: minmax(0, 1fr); }
+    .ec-product-buttons { gap: .5rem; }
+    .ec-product-buttons button { padding: .65rem .25rem; font-size: .95rem; }
+    .ec-closing { padding-top: 2rem; }
+    .ec-steps { gap: 1.5rem 1rem; }
+  }
+  .ec-wave-section { position: relative; isolation: isolate; overflow: clip; }
+  .ec-plan { background: linear-gradient(145deg, #eaf1f2 0%, #f3f4f1 65%, #e8eaeb 100%); }
+  .ec-plan-tests :global(li), .ec-product-buttons button { border-color: #cbd3d4; }
+  .ec-product-buttons button:hover { background: rgb(255 255 255 / .7); border-color: #075477; }
+  .ec-cost { background: linear-gradient(120deg, #e9f0f1, #f0f1ef); }
+
+  .ec-services { gap: 1.5rem; }
+  .ec-services article { padding: 1.5rem; border: 0; border-top: 1px solid #d5d4c8; }
+  @media (min-width: 48rem) {
+    .ec-services article:first-child { padding-left: 0; }
+    .ec-services article:last-child { padding-right: 0; }
+  }
+  .ec-hero-form { position: relative; isolation: isolate; }
+  @media (min-width: 64rem) {
+    .ec-hero-grid { gap: 4.5rem; }
+    .ec-hero .ec-whatsapp { color: #fff; }
+    .ec-hero .ec-whatsapp:focus-visible { outline-color: #fff; }
+  }
+
+  .ec-plan { padding-top: 0; }
+  .ec-plan .ec-plan-head {
+    position: relative;
+    margin: 0 -1.5rem 1.25rem;
+    padding: 1.5rem;
+    background: linear-gradient(120deg, #075477, #064560);
+  }
+  .ec-plan .ec-plan-head :is(h3, .ec-kicker, button) { color: #fff; }
+  .ec-plan .ec-plan-head :is(h3, button):focus-visible { outline-color: #fff; outline-offset: -3px; }
+
+  @media (max-width: 47.99rem) {
+    .ec-plan .ec-plan-head { margin: 0 -1.1rem 1.25rem; padding: 1.1rem; }
+  }
+  #emc-standards > :global(.ec-waves-soft) { bottom: auto; height: 48rem; }
+  #emc-standards > :global(.ec-waves-panel) {
+    top: auto;
+    height: 48rem;
+    mask-image: linear-gradient(180deg, transparent 0%, #000 15%, #000 85%, transparent 100%);
+  }
+  .ec-cost > :global(.ec-waves) { opacity: .4; }
+  .ec-plan > :global(.ec-waves-panel) { opacity: .4; }
+  .ec-services article.ec-service-highlight {
+    border: 0;
+    border-radius: 1rem;
+    background: linear-gradient(145deg, #075477, #063b55);
+    color: #fff;
+  }
+  .ec-services .ec-service-highlight h3,
+  .ec-services .ec-service-highlight > p,
+  .ec-services .ec-service-highlight ul,
+  .ec-services .ec-service-highlight a { color: #fff; }
+  .ec-services .ec-service-highlight a { text-decoration: underline; text-underline-offset: .25em; }
+
+  .ec-steps li > span { background: #075477; color: #fff; }
+
+  .ec-closing {
+    padding: 2.5rem;
+    border: 0;
+    border-radius: 1.25rem;
+    background: linear-gradient(125deg, #075477 0%, #064560 55%, #063b55 100%);
+    align-items: center;
+  }
+  .ec-closing h2,
+  .ec-closing-copy > p,
+  .ec-closing .ec-enquiry-summary,
+  .ec-closing .ec-enquiry-summary :global(p),
+  .ec-closing .ec-contact a { color: #fff; }
+  .ec-closing .ec-enquiry-summary { border-color: rgb(255 255 255 / .4); }
+  .ec-service-highlight a:focus-visible,
+  .ec-closing-copy a:focus-visible { outline-color: #fff; }
+
+  @media (max-width: 47.99rem) {
+    #emc-standards > :global(.ec-waves-soft),
+    #emc-standards > :global(.ec-waves-panel) { height: min(100%, 24rem); }
+    .ec-services article { padding: 1.25rem 0; }
+    .ec-services article.ec-service-highlight { padding: 1.25rem; }
+    .ec-closing { padding: 1.25rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    summary :global(svg) { transition: none; }
+  }
+</style>

@@ -24,8 +24,16 @@ const [page, site, resolve] = await Promise.all([getPage(Astro.props.path), getS
 if (!page) throw new Error(`Page not found: ${Astro.props.path}`);
 const seo = page.seo ?? {};
 const isHub = page.template === 'hub';
+const isResource = /^\/?resources(?:\/|$)/.test(page.path);
 const { html: body, headings } = outline(fixHeadings(page.template === 'policy' ? structureHeadings(page.content ?? '') : createAutolinker(site, page.path)(page.content)));
-const content = await responsiveHtml(body, '(min-width: 1024px) 760px, 100vw');
+// Hide standalone update-date labels at render time while keeping the stored content.
+const visibleBody = isResource
+  ? body
+  : body.replace(/<p\b[^>]*>[\s\S]*?<\/p>/gi, (paragraph) => {
+      const text = paragraph.replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').trim();
+      return /^Last\s+(?:updated|modified|reviewed)\s*:?\s*(?:\d{1,2}\s+[A-Za-z]+\s+\d{4}|[A-Za-z]+\s+\d{1,2},?\s+\d{4}|\d{4}-\d{2}-\d{2}|\d{1,2}[.\/-]\d{1,2}[.\/-]\d{4})\.?$/i.test(text) ? '' : paragraph;
+    });
+const content = await responsiveHtml(visibleBody, '(min-width: 1024px) 760px, 100vw');
 const toc = !isHub && headings.length >= 3;
 const href = `/${page.path.replace(/^\//, '')}`;
 const dpdpPages = new Set(['privacy-policy', 'data-protection', 'cookie-policy', 'security']);
@@ -47,7 +55,7 @@ const description = [seo.description, page.excerpt].find((d) => d && d.length >=
       <Breadcrumbs items={trail} />
       <h1 class="mt-5 max-w-3xl page-title">{page.title}</h1>
       {page.excerpt && <p class="page-lead mt-4 max-w-2xl text-slate-600">{page.excerpt}</p>}
-      {page.template === 'policy' && page.updatedAt && <p class="mt-3 text-sm text-slate-500">Last updated {formatDate(page.updatedAt, { day: 'numeric', month: 'long', year: 'numeric' })}</p>}
+      {isResource && page.template === 'policy' && page.updatedAt && <p class="mt-3 text-sm text-slate-500">Last updated {formatDate(page.updatedAt, { day: 'numeric', month: 'long', year: 'numeric' })}</p>}
       <ReviewedBy seo={seo} class="mt-3" />
     </div>
   </section>

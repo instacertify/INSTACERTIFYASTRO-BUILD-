@@ -100,6 +100,7 @@ export function officialSources(service: Pick<Service, 'title' | 'path'>): Offic
   const sources: [RegExp, OfficialSource][] = [
     [/\bbis\b|\bisi\b|\bcrs\b|\bis \d/i, { label: 'Bureau of Indian Standards (BIS)', url: 'https://www.bis.gov.in/' }],
     [/\bwpc\b/i, { label: 'Wireless Planning and Coordination Wing (WPC)', url: 'https://www.wpc.gov.in/' }],
+    [/\bemi\b|\bemc\b|\bcispr\b|electromagnetic/i, { label: 'International Electrotechnical Commission (IEC)', url: 'https://www.iec.ch/' }],
     [/\btec\b|\bmtcte\b/i, { label: 'Telecommunication Engineering Centre (TEC)', url: 'https://www.tec.gov.in/' }],
     [/\blmpc\b|legal metrology/i, { label: 'Department of Consumer Affairs', url: 'https://consumeraffairs.nic.in/' }],
     [/\bepr\b|extended producer|plastic waste|e waste/i, { label: 'Central Pollution Control Board (CPCB)', url: 'https://cpcb.nic.in/' }],
@@ -118,5 +119,6 @@ export function officialSources(service: Pick<Service, 'title' | 'path'>): Offic
     [/\biec\b/i, { label: 'International Electrotechnical Commission (IEC)', url: 'https://www.iec.ch/' }],
     [/\biso\b/i, { label: 'International Organization for Standardization (ISO)', url: 'https://www.iso.org/' }],
   ];
-  return sources.filter(([re]) => re.test(text)).map(([, source]) => source).slice(0, 3);
+  const matched = sources.filter(([re]) => re.test(text)).map(([, source]) => source);
+  return matched.filter((source, i) => matched.findIndex((s) => s.url === source.url) === i).slice(0, 3);
 }

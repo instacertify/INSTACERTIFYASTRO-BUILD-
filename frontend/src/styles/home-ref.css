@@ -18,8 +18,8 @@
   --color-brand-800: #064560;
   --color-accent-500: #f36b21;
   --color-accent-600: #d85c18;
-  --color-cta: #f36b21;
-  --color-cta-hover: #d85c18;
+  --color-cta: #b8460c;
+  --color-cta-hover: #963a0a;
   --color-heading: #075477;
   --color-body: #28333b;
   --color-muted: #4d5b64;
@@ -60,7 +60,7 @@
   align-items: center;
   gap: 0.4rem;
   border-radius: 0.25rem;
-  background: var(--orange);
+  background: #b8460c;
   padding: 0.45rem 0.95rem;
   color: #fff;
   font-size: 0.9375rem;
@@ -87,7 +87,7 @@
 }
 
 .home-ref .home-talk:hover {
-  background: #d85c18;
+  background: #963a0a;
 }
 
 .home-ref .home-search {
@@ -360,7 +360,7 @@
   align-items: center;
   min-height: 1.35rem;
   padding: 0 0.45rem;
-  background: var(--orange);
+  background: #b8460c;
   color: #fff;
   font-size: 0.72rem;
   letter-spacing: 0.06em;
@@ -526,7 +526,7 @@
   align-items: center;
   gap: 0.4rem;
   margin-top: 1.35rem;
-  color: var(--orange);
+  color: #b8460c;
   font-weight: 600;
 }
 
@@ -577,7 +577,7 @@
 }
 
 .home-ref .ref-service-rows span {
-  color: var(--orange);
+  color: #b8460c;
   font-size: 0.9rem;
   font-weight: 600;
 }
@@ -610,7 +610,7 @@
 }
 
 .home-ref .ref-industry-list a.is-active strong {
-  color: var(--teal);
+  color: #176c63;
 }
 
 .home-ref .ref-industry-list {
@@ -679,7 +679,7 @@
   position: absolute;
   left: 0;
   top: 0.1rem;
-  color: var(--orange);
+  color: #b8460c;
   font-family: var(--font-display);
   font-size: 0.95rem;
   font-weight: 700;
@@ -867,11 +867,11 @@
 
 .home-ref .ref-cta .ref-btn-primary {
   margin-top: 1.5rem;
-  background: var(--orange);
+  background: #b8460c;
 }
 
 .home-ref .ref-cta .ref-btn-primary:hover {
-  background: #d85c18;
+  background: #963a0a;
 }
 
 .home-ref .section-tight {

@@ -67,6 +67,7 @@ const jsonLd: Record<string, unknown>[] = [
     name: visibleHeading,
     ...(visibleDescription ? { description: visibleDescription } : {}),
     provider: { '@id': `${site.url}/#organization` },
+    areaServed: ['IN', 'Worldwide'],
     url: `${site.url}/${page.path}`,
   }] : []),
   ...(faqs.length

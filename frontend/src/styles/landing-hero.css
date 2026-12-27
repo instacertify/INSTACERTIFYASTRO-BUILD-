@@ -1,0 +1,262 @@
+/* One continuous hero and enquiry form design for every landing page. */
+body.ad-landing-enhanced.ad-landing-enhanced main#main section:is(.ul-hero, .ec-hero, .ms-hero, .lm-hero, .wp-hero) {
+  position: relative;
+  isolation: isolate;
+  padding-block: 2.5rem 2rem;
+  border-bottom: 0;
+  background:
+    linear-gradient(180deg, rgb(246 245 240 / 0) 55%, #f6f5f0 100%),
+    linear-gradient(100deg, #f6f5f0 0%, #f4f4ee 38%, #edf1ed 72%, #e9eff0 100%);
+}
+
+body.ad-landing-enhanced main#main section:is(.ul-hero, .ec-hero, .ms-hero, .lm-hero, .wp-hero) > .ec-waves-hero {
+  opacity: .32;
+  mask-image: linear-gradient(180deg, transparent 0%, #000 15%, #000 72%, transparent 100%);
+}
+
+body.ad-landing-enhanced main#main #quote#quote > .ec-waves-form {
+  display: none;
+}
+
+body.ad-landing-enhanced main#main :is(.ul-hero-copy, .ec-hero-copy, .ms-hero-copy, .lm-hero-copy, .wp-hero-copy) > h1 {
+  margin: 0;
+  color: #063b55;
+}
+body.ad-landing-enhanced main#main :is(.ul-hero-copy, .ec-hero-copy, .ms-hero-copy, .lm-hero-copy, .wp-hero-copy) > :is(.ul-kicker, .ec-kicker, .ms-eyebrow, .lm-eyebrow, .wp-eyebrow) {
+  margin: 0 0 .75rem;
+  color: #075477;
+}
+body.ad-landing-enhanced main#main :is(.ul-hero-copy, .ec-hero-copy, .ms-hero-copy, .lm-hero-copy, .wp-hero-copy) > :is(.ul-lead, .ec-lead, .ms-lead, .lm-lead, .wp-lead) {
+  margin: 1rem 0 1.5rem;
+  color: #243640;
+  font-size: 1.1rem;
+  line-height: 1.65;
+}
+body.ad-landing-enhanced main#main :is(.ul-hero-copy, .ec-hero-copy, .ms-hero-copy, .lm-hero-copy) > :is(.ul-hero-points, .ec-benefits, .ms-benefits, .lm-benefits) {
+  margin: 0 0 1.5rem;
+  padding: 1.25rem 0;
+  border: 0;
+  border-top: 1px solid rgb(7 84 119 / .14);
+  background: transparent;
+  align-content: space-evenly;
+}
+body.ad-landing-enhanced main#main :is(.ms-hero-copy, .lm-hero-copy) > :is(.ms-benefits, .lm-benefits) li > span {
+  width: 1.5rem;
+  height: 1.5rem;
+  background: transparent;
+  color: #075477;
+  border-radius: 0;
+}
+
+/* The form and its WhatsApp link share one soft surface. */
+body.ad-landing-enhanced main#main #quote#quote {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0;
+  background: rgb(255 254 250 / .78);
+  border: 0;
+  border-radius: 1rem;
+  box-shadow: none;
+}
+body.ad-landing-enhanced main#main #quote#quote > .lf-card {
+  --lf-pad: 1.5rem;
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  padding: var(--lf-pad);
+  background: transparent;
+  border: 0;
+  border-radius: 1rem;
+  box-shadow: none;
+}
+body.ad-landing-enhanced main#main #quote#quote > .lf-card > form[data-landing-form]:not([hidden]) {
+  gap: 1rem;
+}
+body.ad-landing-enhanced main#main #quote#quote form[data-landing-form] > .lf-header {
+  margin: 0 0 .1rem;
+  padding: 0 0 1rem;
+  border: 0;
+  border-bottom: 1px solid rgb(7 84 119 / .14);
+  border-radius: 0;
+  background: transparent;
+  color: #063b55;
+}
+body.ad-landing-enhanced main#main #quote#quote form[data-landing-form] > .lf-header > p:first-child {
+  color: #063b55;
+  font-size: 1.5rem;
+}
+body.ad-landing-enhanced main#main #quote#quote form[data-landing-form] > .lf-header > p:nth-child(2) {
+  color: #243640;
+}
+body.ad-landing-enhanced main#main #quote#quote form[data-landing-form] > .lf-next {
+  padding: .85rem 0 0;
+  border-top: 1px solid rgb(7 84 119 / .14);
+  border-radius: 0;
+  background: transparent;
+  justify-content: center;
+}
+body.ad-landing-enhanced main#main #quote#quote > :is(a, p) {
+  margin: 0 1.5rem;
+  padding: .55rem 0;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid rgb(7 84 119 / .14);
+  color: #075477;
+  text-align: center;
+}
+body.ad-landing-enhanced main#main #quote#quote > a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  min-height: 3.25rem;
+  text-decoration: none;
+}
+body.ad-landing-enhanced main#main #quote#quote > a:hover {
+  color: #063b55;
+  text-decoration: underline;
+  text-underline-offset: .25em;
+}
+body.ad-landing-enhanced main#main #quote#quote > a:focus-visible {
+  outline: 2px solid #075477;
+  outline-offset: -2px;
+}
+
+@media (min-width: 64rem) {
+  body.ad-landing-enhanced main#main :is(.ul-hero-grid, .ec-hero-grid, .ms-hero-grid, .lm-hero-grid, .wp-hero-grid, .lx-hero-grid) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(20rem, .85fr);
+    column-gap: 3rem;
+    align-items: stretch;
+  }
+  body.ad-landing-enhanced main#main :is(.ul-hero-copy, .ec-hero-copy, .ms-hero-copy, .lm-hero-copy, .wp-hero-copy) {
+    justify-content: flex-start;
+  }
+}
+
+/* WPC product selection shares the same light hero surface. */
+body.ad-landing-enhanced.wpc-landing main#main .wp-hero .wp-hero-connect {
+  padding: 1.25rem 0 1.25rem;
+  border: 0;
+  border-top: 1px solid rgb(7 84 119 / .14);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: #243640;
+}
+body.ad-landing-enhanced.wpc-landing main#main .wp-hero .wp-hero-connect > .ec-waves {
+  display: none;
+}
+body.ad-landing-enhanced.wpc-landing main#main .wp-hero .wp-connect-top small {
+  color: #243640;
+}
+body.ad-landing-enhanced.wpc-landing main#main .wp-hero .wp-connect-top p {
+  color: #063b55;
+}
+body.ad-landing-enhanced.wpc-landing main#main .wp-hero .wp-orbit-core {
+  background: #e8f0f2;
+  color: #075477;
+  box-shadow: none;
+}
+body.ad-landing-enhanced.wpc-landing main#main .wp-hero .wp-orbit-ring {
+  border-color: rgb(7 84 119 / .2);
+}
+body.ad-landing-enhanced.wpc-landing main#main .wp-hero .wp-finder > label {
+  color: #28333b;
+}
+body.ad-landing-enhanced.wpc-landing main#main .wp-hero .wp-finder-input {
+  border-color: #7f8987;
+  background: rgb(255 254 250 / .85);
+}
+body.ad-landing-enhanced.wpc-landing main#main .wp-hero .wp-finder-input:focus-within {
+  outline-color: #075477;
+}
+body.ad-landing-enhanced.wpc-landing main#main .wp-hero .wp-hero-devices button {
+  background: rgb(255 254 250 / .65);
+  border-color: #cbd5d4;
+  color: #063b55;
+}
+body.ad-landing-enhanced.wpc-landing main#main .wp-hero .wp-hero-devices button:hover {
+  background: #e8f0f2;
+  border-color: #075477;
+  color: #063b55;
+}
+body.ad-landing-enhanced.wpc-landing main#main .wp-hero .wp-hero-devices button[aria-pressed="true"],
+body.ad-landing-enhanced.wpc-landing main#main .wp-hero .wp-hero-devices button[aria-pressed="true"]:hover {
+  background: #075477;
+  border-color: #075477;
+  color: #fff;
+}
+body.ad-landing-enhanced.wpc-landing main#main .wp-hero .wp-connect-bottom {
+  border-top-color: rgb(7 84 119 / .14);
+  color: #063b55;
+}
+body.ad-landing-enhanced.wpc-landing main#main .wp-hero .wp-connect-bottom p,
+body.ad-landing-enhanced.wpc-landing main#main .wp-hero .wp-connect-bottom strong,
+body.ad-landing-enhanced.wpc-landing main#main .wp-hero .wp-connect-bottom p > span,
+body.ad-landing-enhanced.wpc-landing main#main .wp-hero .wp-connect-bottom .wp-hero-route {
+  color: #243640;
+}
+body.ad-landing-enhanced.wpc-landing main#main .wp-hero .wp-connect-bottom button:not(.wp-hero-quote) {
+  background: transparent;
+  border-color: #075477;
+  color: #075477;
+}
+body.ad-landing-enhanced.wpc-landing main#main .wp-hero .wp-connect-bottom button:not(.wp-hero-quote):hover {
+  background: #e8f0f2;
+}
+body.ad-landing-enhanced.wpc-landing main#main .wp-hero .wp-hero-connect :focus-visible {
+  outline-color: #075477;
+}
+
+@media (max-width: 63.99rem) {
+  body.ad-landing-enhanced main#main :is(.ul-hero-grid, .ec-hero-grid, .ms-hero-grid, .lm-hero-grid, .wp-hero-grid, .lx-hero-grid) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 2rem;
+  }
+  body.ad-landing-enhanced main#main section:is(.ul-hero, .ec-hero, .ms-hero, .lm-hero, .wp-hero) > .ec-waves-hero {
+    height: 100%;
+    bottom: 0;
+  }
+  body.ad-landing-enhanced main#main section:is(.ul-hero, .ec-hero, .ms-hero, .lm-hero, .wp-hero) {
+    background: linear-gradient(180deg, #f6f5f0 0%, #eff2ed 65%, #f6f5f0 100%);
+  }
+}
+@media (max-width: 47.99rem) {
+  body.ad-landing-enhanced.ad-landing-enhanced main#main section:is(.ul-hero, .ec-hero, .ms-hero, .lm-hero, .wp-hero) {
+    padding-block: 1.5rem;
+  }
+  body.ad-landing-enhanced main#main :is(.ul-hero-copy, .ec-hero-copy, .ms-hero-copy, .lm-hero-copy, .wp-hero-copy) > :is(.ul-lead, .ec-lead, .ms-lead, .lm-lead, .wp-lead) {
+    font-size: 1rem;
+  }
+  body.ad-landing-enhanced main#main #quote#quote > .lf-card {
+    --lf-pad: 1.1rem;
+  }
+  body.ad-landing-enhanced main#main #quote#quote > :is(a, p) {
+    margin-inline: 1.1rem;
+  }
+  body.ad-landing-enhanced main#main #quote#quote form[data-landing-form] > .lf-header > p:first-child {
+    font-size: 1.35rem;
+  }
+  body.ad-landing-enhanced.wpc-landing main#main .wp-hero .wp-hero-connect {
+    padding: 1rem 0 0;
+  }
+}
+@media (max-width: 22rem) {
+  body.ad-landing-enhanced main#main #quote#quote > .lf-card {
+    --lf-pad: .9rem;
+  }
+  body.ad-landing-enhanced main#main #quote#quote > :is(a, p) {
+    margin-inline: .9rem;
+  }
+}
+
+@media (forced-colors: active) {
+  body.ad-landing-enhanced main#main #quote#quote {
+    border: 1px solid CanvasText;
+  }
+}

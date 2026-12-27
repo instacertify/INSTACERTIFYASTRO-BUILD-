@@ -752,6 +752,7 @@ export interface LandingPageRecord {
   servicePath?: string | null;
   content?: {
     /** Section order for this page. Missing means the original order. */
+    interactive_layout?: boolean;
     layout?: ({
       type: string;
       enabled?: boolean;
@@ -779,8 +780,32 @@ export interface LandingPageRecord {
     } & PhotoLayout)[];
     header?: { quote?: string; menu_quote?: string; whatsapp?: string; call?: string; show_phone?: boolean };
     images?: { align?: PhotoAlign | null; size?: PhotoSize | null; focus?: PhotoFocus | null };
+    showcase?: {
+      hidden?: boolean;
+      heading?: string;
+      intro?: string;
+      mode?: 'append' | 'replace';
+      position?: 'top' | 'middle' | 'bottom';
+      points?: { title?: string; text?: string }[];
+      button?: string;
+      photos?: { image?: string; alt?: string; caption?: string; image_focus?: string }[];
+    };
+    msds_regulations?: {
+      hidden?: boolean;
+      heading?: string;
+      intro?: string;
+    } & Partial<Record<'ghs' | 'reach' | 'transport', {
+      heading?: string;
+      text?: string;
+      points?: string[];
+      image?: string;
+      image_alt?: string;
+      image_focus?: PhotoFocus;
+    }>>;
     disclaimer_heading?: string;
+    experience?: import('./unifiedLanding').LandingExperience;
     hero?: {
+      photo_display?: string;
       headline?: string;
       subheadline?: string;
       points?: string[];
@@ -836,7 +861,7 @@ export interface LandingPageRecord {
       items?: ({ title: string; audience?: string; timeline?: string; price?: string; button?: string; link?: string; link_label?: string; points?: string[]; icon?: string; iconImage?: string; icon_size?: IconSize; image?: string; image_alt?: string; image_caption?: string } & PhotoLayout)[];
     };
     compare?: { heading?: string; intro?: string; bad_title?: string; bad?: string[]; good_title?: string; good?: string[] };
-    checklist?: { heading?: string; intro?: string; groups?: { title?: string; items?: string[] }[]; note?: string; image?: string; image_alt?: string } & PhotoLayout;
+    checklist?: { heading?: string; intro?: string; groups?: { title?: string; items?: string[] }[]; note?: string; image?: string; image_alt?: string; image_caption?: string } & PhotoLayout;
     disclaimer?: string;
     steps?: { heading?: string; icon_align?: IconAlign; items?: { title: string; text?: string; icon?: string; iconImage?: string }[] };
     benefits?: { heading?: string; image?: string; image_alt?: string; icon_align?: IconAlign; items?: { icon?: string; iconImage?: string; title: string; text?: string }[] } & PhotoLayout;

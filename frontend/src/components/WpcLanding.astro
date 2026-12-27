@@ -1,0 +1,1769 @@
+---
+import Layout from '../layouts/Layout.astro';
+import BisFeeFinder from './BisFeeFinder.astro';
+import Icon from './Icon.astro';
+import LeadForm from './LeadForm.astro';
+import LogoMarquee from './LogoMarquee.astro';
+import Testimonials from './Testimonials.astro';
+import RichCopy from './RichCopy.astro';
+import LandingImageShowcase from './LandingImageShowcase.astro';
+import EmcWaves from './EmcWaves.astro';
+import LiteYouTube from './LiteYouTube.astro';
+import WpcRfDeclaration from './WpcRfDeclaration.astro';
+import { wpcBands as defaultBands } from '../lib/wpcRf';
+import { getHome, getLandingPage, getLatestPosts, getSite, getTestimonials } from '../lib/content';
+import { mainEntity } from '../lib/entities';
+import { faqSchema } from '../lib/schema';
+import { responsive } from '../lib/images';
+import { safeHref } from '../lib/safeHref';
+import { dedicatedContent } from '../lib/landingExtra';
+import type { LandingPageRecord } from '../lib/types';
+import { wpcDevices as defaultDevices, wpcRadios as defaultRadios, wpcApplicants as defaultApplicants, wpcBlockers as defaultBlockers, wpcProducts as defaultProducts } from '../lib/wpcLanding';
+import { interactiveEdits, wpcProductEdits } from '../lib/landingInteractiveEdits';
+
+interface Props { path: string; canonical?: string }
+const [stored, site, home, testimonials, blogs] = await Promise.all([
+  getLandingPage(Astro.props.path), getSite(), getHome(), getTestimonials(), getLatestPosts('blog', 500),
+]);
+const guidePosts = blogs.filter((p) => /wpc|wireless-device-testing/i.test(`${p.slug} ${p.title}`) && !/fmcs/i.test(`${p.slug} ${p.title}`)).slice(0, 3);
+const guides = await Promise.all(guidePosts.map(async (p) => ({ ...p, img: p.image ? await responsive(p.image, [400, 760]) : null })));
+const page: LandingPageRecord = stored ?? {
+  path: 'wpc-certification',
+  url: '/wpc-certification',
+  updatedAt: null,
+  servicePath: 'certification/india/wpc-eta-approval',
+  content: {},
+};
+const c = dedicatedContent(page, 'wpc');
+const hero = c.hero ?? {};
+const wpcDevices = interactiveEdits(defaultDevices, page, 'wpc', 'devices', ['label', 'short', 'note', 'related']);
+const wpcRadios = interactiveEdits(defaultRadios, page, 'wpc', 'radios', ['label', 'band']);
+const wpcApplicants = interactiveEdits(defaultApplicants, page, 'wpc', 'applicants', ['label', 'text']);
+const wpcBlockers = interactiveEdits(defaultBlockers, page, 'wpc', 'blockers', ['label', 'title', 'text', 'points', 'action']);
+const wpcProducts = wpcProductEdits(defaultProducts, page, wpcDevices, wpcRadios);
+const wpcBands = interactiveEdits(defaultBands, page, 'wpc', 'bands', ['label', 'band', 'gsr', 'date', 'standard', 'note']);
+const seo = stored?.seo ?? { robots: 'noindex,follow' };
+const cleanHero = (value: string | undefined, fallback: string) => value?.trim() && !/₹|\bRs\.?\s*\d|fmcs/i.test(value) ? value.trim() : fallback;
+const defaultHeadline = 'One WPC Declaration, Based on the Right RF Report';
+const headline = cleanHero(hero.headline, defaultHeadline);
+const lead = cleanHero(hero.subheadline, 'For eligible wireless products, WPC ETA is made once through a self-declaration. We check your RF report from an accredited laboratory, identify the correct GSR number for each frequency and prepare your declaration.');
+const requestedPath = Astro.url.pathname.replace(/\.html$/, '').replace(/\/index$/, '').replace(/\/$/, '');
+const previewPath = page?.path ? `/${page.path === 'emi-emc-testingi' || page.path === 'lp/emi-emc-testingi' ? 'emi-emc-testing' : page.path}` : page?.url;
+const publicPath = (Astro.locals.preview || requestedPath.startsWith('/preview/')) && previewPath
+  ? previewPath
+  : requestedPath || page.url;
+const waText = 'Hi Instacertify, I need help with the WPC declaration for my wireless product.';
+const waHref = `https://wa.me/${site.contact.whatsapp}?text=${encodeURIComponent(waText)}`;
+const telHref = `tel:${site.contact.phoneE164}`;
+const logos = c.trust?.hide_logos ? [] : (home.clientLogos ?? []).filter((l) => l.image);
+const reviews = c.reviews?.hidden ? [] : testimonials;
+const offices = c.offices?.hidden ? [] : (site.offices ?? []).filter((o) => o.address);
+const disclaimer = c.disclaimer ?? `${mainEntity(site).name} is a private regulatory consultancy. We are not a government body, laboratory or certification body, and we are not affiliated with, endorsed by or acting for any government department or regulator. Testing is carried out by independent accredited partner laboratories. Approvals and licences are issued only through the relevant authority or official process.`;
+const safeText = (value: string | undefined, fallback: string) => value?.trim() && !/₹|\bRs\.?\s*\d|fmcs/i.test(value) ? value.trim() : fallback;
+
+const deviceIcons: Record<keyof typeof wpcDevices, string> = {
+  audio: '<path d="M4 14v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="13" width="4" height="7" rx="2"/><rect x="17" y="13" width="4" height="7" rx="2"/>',
+  router: '<rect x="3" y="13" width="18" height="7" rx="2"/><path d="M6 13V8m12 5V8M7 16.5h.01M11 16.5h.01M9 7a4 4 0 0 1 6 0M7 4a7 7 0 0 1 10 0"/>',
+  wearable: '<rect x="6" y="6" width="12" height="12" rx="3"/><path d="m9 6 1-4h4l1 4M9 18l1 4h4l1-4m-3-9v3l2 1"/>',
+  iot: '<path d="m3 11 9-8 9 8M5 10v10h14V10"/><path d="M9 14a4 4 0 0 1 6 0m-4 3a1.5 1.5 0 0 1 2 0"/>',
+  computing: '<rect x="4" y="4" width="16" height="12" rx="2"/><path d="M2 20h20"/>',
+  module: '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4"/><rect x="10" y="10" width="4" height="4"/>',
+  drone: '<circle cx="5" cy="5" r="3"/><circle cx="19" cy="5" r="3"/><circle cx="5" cy="19" r="3"/><circle cx="19" cy="19" r="3"/><path d="m7 7 3 3m7-3-3 3m-3 4-3 3m7 0-3-3"/><rect x="10" y="10" width="4" height="4" rx="1"/>',
+  other: '<path d="M5 5a10 10 0 0 0 0 14m14-14a10 10 0 0 1 0 14M8 8a6 6 0 0 0 0 8m8-8a6 6 0 0 1 0 8"/><circle cx="12" cy="12" r="1.5"/>',
+};
+
+const journeys = {
+  own: [
+    { title: 'Find the applicable GSR', text: 'Identify each frequency and search the gazette notifications for the GSR number that applies.', tag: 'You research' },
+    { title: 'Check the laboratory and report', text: 'Verify the laboratory’s accreditation and confirm that the RF tests cover your product.', tag: 'You verify' },
+    { title: 'Compare the RF results', text: 'Compare frequencies, power levels and bandwidth with the limits of each notification.', tag: 'You compare' },
+    { title: 'Make the declaration', text: 'Enter the product details and GSR numbers on Saral Sanchar and upload the complete reports.', tag: 'You declare' },
+  ],
+  us: [
+    { title: 'We identify the RF tests', text: 'Send us your product details. We’ll identify every wireless function and the RF standard that applies to it.', tag: 'Clear starting point' },
+    { title: 'We check or arrange RF testing', text: 'We review reports from accredited laboratories. If testing is needed, we coordinate it with an independent accredited partner laboratory.', tag: 'Accredited RF testing' },
+    { title: 'We match the correct GSR numbers', text: 'We compare your RF results with the Indian limits and prepare the declaration with the appropriate GSR number for each band.', tag: 'Checked before filing' },
+    { title: 'We help you declare once', text: 'You review the details before submission on Saral Sanchar. Keep your ETA and RF reports together for future shipments of the same product.', tag: 'One-time declaration' },
+  ],
+};
+
+const defaultSteps = [
+  { title: 'Identify every wireless function', text: 'Share the product name, model number and datasheet. We’ll list the frequencies your product uses and check whether it qualifies for self-declaration.', you: 'Send your product details', us: 'Identify the frequencies, RF standards and applicable GSR numbers.' },
+  { title: 'Check the accredited RF report', text: 'We’ll review your RF test report before recommending new tests. If you need a report, we’ll coordinate testing with an independent accredited partner laboratory.', you: 'Share existing RF reports or samples', us: 'Verify the laboratory’s accreditation and its scope for the RF standards used.' },
+  { title: 'Match the report to the GSR', text: 'We compare the reported frequency, output power, radiated power and bandwidth with the limits and conditions of the relevant GSR notifications.', you: 'Confirm the model and enabled frequencies', us: 'Select the correct GSR number for each frequency band and resolve any gaps.' },
+  { title: 'Make your one-time declaration', text: 'You review the product details, RF reports and GSR numbers before submitting your self-declaration on Saral Sanchar.', you: 'Review and confirm the declaration', us: 'Help submit the declaration and supporting documents.' },
+  { title: 'Keep your ETA for future use', text: 'Download your ETA and keep it with your RF reports. The ETA needs no periodic renewal. Check with us if you change the model, wireless module, antenna or frequencies.', you: 'Keep the ETA and RF reports together', us: 'Check the ETA details and advise on import documents.' },
+];
+
+const steps = interactiveEdits(defaultSteps, page, 'wpc', 'process', ['you', 'us']);
+
+const defaultApprovals = [
+  { id: 'wpc', title: 'WPC ETA', subtitle: 'Wireless frequencies', text: 'For licence-exempt wireless equipment, the applicant makes a one-time Equipment Type Approval (ETA) self-declaration, supported by an accredited RF test report and the applicable GSR numbers.', href: '/certification/india/wpc-eta-approval' },
+  { id: 'bis', title: 'BIS CRS', subtitle: 'Product safety', text: 'Many electronic products need separate registration under the Bureau of Indian Standards Compulsory Registration Scheme. We’ll check whether your product category is covered.', href: '/certification/india/bis-crs-mark-certification' },
+  { id: 'tec', title: 'TEC / MTCTE', subtitle: 'Telecom equipment', text: 'Certain telecom products need testing and certification against Telecom Engineering Centre requirements. We’ll help identify whether this applies to your device.', href: '/certification/india/tec-approval' },
+  { id: 'lmpc', title: 'LMPC', subtitle: 'Retail packaging', text: 'Pre-packaged products sold in India may need Legal Metrology registration and specific information on the package label.', href: '/services/indian-registration-compliances/business-licenses/lmpc-for-packaging' },
+];
+
+const approvals = interactiveEdits(defaultApprovals, page, 'wpc', 'approvals', ['title', 'subtitle', 'text', 'href']);
+
+const defaultFaqs = [
+  { q: 'What is WPC ETA?', a: 'WPC stands for Wireless Planning and Coordination, the wing of India’s Department of Telecommunications that manages radio frequencies. For eligible wireless products in licence-exempt bands, the applicant makes a one-time Equipment Type Approval (ETA) self-declaration on Saral Sanchar and downloads the ETA.' },
+  { q: 'Do I need to renew my WPC declaration?', a: 'No. WPC states that an ETA has no fixed validity period and needs no renewal. Keep the ETA with your RF reports. If you change the model, wireless module, antenna, frequencies or output power, ask us to check whether the product needs a new declaration.' },
+  { q: 'Which RF test report do I need for WPC?', a: 'You need a complete RF test report for your product from an accredited laboratory. The laboratory’s accreditation should cover the RF tests performed. The report should identify your model and show the frequency, power and bandwidth results for every wireless function.' },
+  { q: 'What is a GSR number in a WPC declaration?', a: 'A GSR number identifies a Government of India gazette notification. For wireless products, these notifications set the frequencies that can be used without a licence and the conditions for using them. For example, GSR 45(E) covers low-power equipment at 2.4–2.4835 GHz, and GSR 1048(E) covers wireless access systems in the notified 5 GHz bands.' },
+  { q: 'What if my product uses several wireless frequencies?', a: 'Your RF reports must cover every wireless function. We match each frequency band to its applicable GSR number so that all of them are included in the same product declaration.' },
+  { q: 'Can I start without an RF test report?', a: 'Yes. Send us your product details or datasheet. We’ll identify the RF standards and coordinate testing through independent accredited partner laboratories.' },
+  { q: 'Can I use my FCC or CE test report?', a: 'We can review an existing RF report to check the laboratory’s accreditation, the RF standards used, the model details and the results against Indian limits. A CE declaration or an EMC-only report does not replace the RF test report. If anything is missing, we’ll arrange the additional testing needed.' },
+  { q: 'Can a foreign manufacturer apply?', a: 'Foreign manufacturers can work with an Indian importer or authorised Indian representative to make the WPC declaration. We’ll help prepare the manufacturer’s authorisation and coordinate the required documents.' },
+  { q: 'Does every product need a separate ETA if it uses an approved module?', a: 'If a product is manufactured in India using an ETA-approved RF module without modification, a separate ETA is generally not required for the finished product. Products manufactured outside India generally need an ETA for each product before import. We’ll check your specific arrangement.' },
+  { q: 'Can every wireless product use self-declaration?', a: 'Self-declaration applies to licence-exempt wireless equipment. Drones, radar, jammers and satellite equipment may need a different process or additional import permissions. We’ll check these products individually.' },
+  { q: 'Does WPC approval replace BIS or TEC certification?', a: 'No. WPC concerns radio frequency use. Depending on your product, you may also need BIS registration, TEC certification or Legal Metrology compliance. We can help coordinate these requirements together.' },
+];
+const cmsFaqs = (c.faqs?.items ?? []).filter((f) => f.question && f.answer && !/₹|fmcs/i.test(`${f.question} ${f.answer}`)).map((f) => ({ q: f.question, a: f.answer }));
+const faqs = cmsFaqs.length ? cmsFaqs : defaultFaqs;
+
+const jsonLd: Record<string, unknown>[] = [
+  {
+    '@context': 'https://schema.org', '@type': 'Service', name: 'WPC ETA Self-Declaration Consulting',
+    description: seo.description ?? lead, serviceType: 'WPC ETA consulting',
+    provider: { '@id': `${site.url}/#organization` }, areaServed: 'IN', url: `${site.url}${publicPath}`,
+  },
+  faqSchema(faqs),
+  {
+    '@context': 'https://schema.org', '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: `${site.url}/` },
+      { '@type': 'ListItem', position: 2, name: 'WPC Certification', item: `${site.url}${publicPath}` },
+    ],
+  },
+];
+const formProps = {
+  servicePath: page.servicePath ?? 'certification/india/wpc-eta-approval',
+  emailOptional: !hero.email_required,
+  redirect: `/thank-you?for=${encodeURIComponent('WPC certification')}`,
+  showCompany: !!hero.show_company,
+  companyRequired: !!hero.company_required,
+  certification: hero.show_certification ? (hero.certification || 'WPC certification') : undefined,
+  fields: {
+    name: hero.name_label, phone: hero.phone_label, email: hero.email_label,
+    product: hero.product_label || 'Wireless product or requirement',
+    productPlaceholder: hero.product_placeholder || 'For example, Bluetooth headphones',
+    company: hero.company_label, certification: hero.certification_label, optional: hero.optional_label,
+  },
+  successText: hero.form_success || 'Our team will contact you about your RF report and WPC declaration.',
+};
+const customBlocks = (c.layout ?? []).filter((row) => row.enabled !== false && ['block', 'cta', 'features', 'tiles'].includes(row.type) && (row.heading || row.text || row.items?.length));
+const customImages = new Map(await Promise.all(customBlocks.filter((r) => r.image).map(async (r) => [r, await responsive(r.image!, [480, 760, 1140])] as const)));
+const data = JSON.stringify({ devices: wpcDevices, radios: wpcRadios, applicants: wpcApplicants, blockers: wpcBlockers, products: wpcProducts, bands: wpcBands, category: c.experience?.duplicate?.category ?? '' }).replace(/</g, '\\u003c');
+const stats = c.stats ?? [];
+---
+
+<Layout
+  title={seo.title ?? 'WPC ETA Self-Declaration in India | Instacertify'}
+  description={seo.description ?? lead}
+  image={seo.image ?? hero.image ?? c.intro?.image}
+  jsonLd={jsonLd}
+  canonical={seo.canonical ?? Astro.props.canonical}
+  seo={seo}
+  modified={page.updatedAt ?? undefined}
+  ogTitle={seo.ogTitle}
+  ogDescription={seo.ogDescription}
+  minimal
+  bodyClass="ad-landing-enhanced wpc-landing"
+  sections={[
+    { href: '#wpc-rf', label: 'RF reports & GSR' },
+    { href: '#wpc-explorer', label: 'Check your device' },
+    { href: '#how-it-works', label: 'Process' },
+    { href: '#wpc-consulting', label: 'How we help' },
+    { href: '#faq', label: 'FAQs' },
+  ]}
+  landingHeader={{ quote: safeText(hero.cta, 'Get a quote'), menuQuote: c.header?.menu_quote, showPhone: c.header?.show_phone !== false, call: c.header?.call, whatsapp: c.header?.whatsapp }}
+  landingFooterNote={c.footer_note}
+  whatsappText={waText}
+>
+  <section class="wp-hero wp-decorated">
+    <EmcWaves id="wpc-hero" variant="hero" />
+    <div class="container-page wp-hero-grid">
+      <div class="wp-hero-copy">
+        <p class="wp-eyebrow"><span class="wp-signal-dot" aria-hidden="true"></span> One-time WPC ETA self-declaration in India</p>
+        <h1>{headline === defaultHeadline ? <>One WPC Declaration, <span>Based on the Right RF Report</span></> : headline}</h1>
+        <p class="wp-lead">{lead}</p>
+
+        <div class="wp-actions wp-hero-actions">
+          <a class="wp-primary" href="#quote">Get a WPC quote <Icon name="arrow-right" class="size-4" /></a>
+          <a class="wp-secondary" href="#wpc-rf">Find my GSR number</a>
+        </div>
+
+        <div class="wp-hero-connect wp-decorated">
+          <EmcWaves id="wpc-hero-connect" variant="dark" />
+          <div class="wp-connect-top">
+            <div class="wp-connect-heading">
+              <div class="wp-orbit" aria-hidden="true">
+                <span class="wp-orbit-ring"></span><span class="wp-orbit-ring"></span><span class="wp-orbit-ring"></span>
+                <div class="wp-orbit-core">
+                  {Object.entries(deviceIcons).map(([id, icon]) => <svg data-wp-hero-icon={id} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" class:list={{ 'wp-is-hidden': id !== 'audio' }} set:html={icon} />)}
+                </div>
+              </div>
+              <div><small>Start with your product</small><p id="wp-hero-device-title">Choose your wireless product</p></div>
+            </div>
+          </div>
+          <form class="wp-finder" role="search" data-wp-finder>
+            <label for="wp-finder-input">Find your product</label>
+            <div class="wp-finder-input">
+              <input id="wp-finder-input" type="search" maxlength="80" autocomplete="off" placeholder="Earbuds, router, smartwatch…" aria-controls="wp-finder-results" />
+              <button type="submit">Search</button>
+            </div>
+            <div id="wp-finder-results" class="wp-finder-results" data-wp-finder-results hidden></div>
+            <span class="sr-only" role="status" data-wp-finder-status></span>
+          </form>
+          <div class="wp-connect-body">
+            <div class="wp-hero-devices" role="group" aria-labelledby="wp-hero-device-title">
+              {Object.entries(wpcDevices).map(([id, d], i) => (
+                <button type="button" data-wp-hero-device={id} aria-pressed={i === 0 ? 'true' : 'false'}>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={deviceIcons[id as keyof typeof deviceIcons]} />
+                  <span>{d.short}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+          <div class="wp-connect-bottom">
+            <p aria-live="polite"><strong data-wp-hero-name>Headphones &amp; speakers</strong><span data-wp-hero-radio>Bluetooth</span><span class="wp-hero-route"><b data-wp-hero-route>One-time WPC ETA self-declaration</b></span><span class="wp-hero-route">Suggested GSR: <b data-wp-hero-gsr>GSR 45(E)</b></span></p>
+            <div class="wp-hero-result-actions">
+              <button type="button" data-wp-hero-go>View RF standard and GSR <Icon name="arrow-right" class="size-4" /></button>
+              <button type="button" class="wp-hero-quote" data-wp-hero-quote>Get a quote for this device</button>
+            </div>
+          </div>
+        </div>
+        <ul class="wp-hero-points">
+          <li><Icon name="check-circle" class="size-4" /> One-time declaration</li>
+          <li><Icon name="check-circle" class="size-4" /> Accredited RF test reports</li>
+          <li><Icon name="check-circle" class="size-4" /> Correct GSR numbers</li>
+        </ul>
+      </div>
+      <div id="quote" class="wp-hero-form">
+        <EmcWaves id="wpc-hero-form" variant="form" />
+        <LeadForm {...formProps} id="landing-quote" hero compact title={safeText(hero.form_title, 'Prepare your WPC declaration')} subtitle={safeText(hero.form_subtitle, 'Tell us about your wireless product. We’ll help you check your RF report and find the correct GSR number.')} button={safeText(hero.form_button, 'Get my WPC plan')} />
+        {hero.form_note && !/₹|fmcs/i.test(hero.form_note) && <p class="wp-form-note">{hero.form_note}</p>}
+        <a class="wp-whatsapp" href={waHref} target="_blank" rel="noopener" data-track="whatsapp"><Icon name="whatsapp" class="size-4" /> Discuss your product on WhatsApp</a>
+      </div>
+    </div>
+  </section>
+
+  {(logos.length > 0 || stats.length > 0) && (
+    <section id="trust" class="wp-trust" data-wp-logos>
+      {stats.length > 0 && <div class="container-page"><dl class="wp-stats">{stats.map((s) => <div><dt>{s.label}</dt><dd>{s.value}</dd></div>)}</dl></div>}
+      {logos.length > 0 && <>
+        <LogoMarquee logos={logos} title={c.trust?.logos_title ?? home.clientLogosTitle ?? 'Trusted by leading brands across the globe'} />
+        <div class="container-page wp-logo-controls"><button type="button" class="wp-link" data-wp-logo-toggle aria-pressed="false">Pause moving logos</button></div>
+      </>}
+    </section>
+  )}
+
+  {c.finder?.enabled && c.experience?.edited_fields?.includes('finder') && !(c.layout ?? []).some((r) => r.type === 'finder' && r.enabled === false) && (
+    <BisFeeFinder finder={c.finder} site={site} servicePath={page.servicePath} />
+  )}
+  <LandingImageShowcase page={page} wpc position="top" />
+
+  <nav class="wp-page-nav" aria-label="Plan your WPC approval" data-wp-page-nav>
+    <div class="container-page">
+      <ol>
+        <li><a href="#wpc-rf" data-wp-target="wpc-rf"><span>1</span><span>RF reports &amp; GSR</span></a></li>
+        <li><a href="#wpc-explorer" data-wp-target="wpc-explorer"><span>2</span><span>Check your device</span></a></li>
+        <li><a href="#how-it-works" data-wp-target="how-it-works"><span>3</span><span>Declaration process</span></a></li>
+        <li><a href="#documents" data-wp-target="documents"><span>4</span><span>Prepare documents</span></a></li>
+      </ol>
+    </div>
+  </nav>
+
+  <WpcRfDeclaration />
+
+  <section id="wpc-explorer" class="wp-section wp-decorated" aria-labelledby="wp-explorer-heading">
+    <div class="container-page">
+      <div class="wp-heading">
+        <p class="wp-eyebrow">Interactive device explorer</p>
+        <h2 id="wp-explorer-heading">Choose your device and wireless connections</h2>
+        <p>Choose your device and its wireless connections. We’ll match them to the RF tests and GSR numbers needed to prepare your declaration.</p>
+      </div>
+      <div class="wp-explorer">
+        <div class="wp-explorer-controls">
+          <fieldset class="wp-fieldset">
+            <legend><span>1</span> Choose your device</legend>
+            <div class="wp-device-grid">
+              {Object.entries(wpcDevices).map(([id, d], i) => (
+                <label class="wp-device">
+                  <input type="radio" name="wp-device" value={id} checked={i === 0} />
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={deviceIcons[id as keyof typeof deviceIcons]} />
+                  <span>{d.label}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <fieldset class="wp-fieldset">
+            <legend><span>2</span> How does it connect? <small>Select all that apply</small></legend>
+            <div class="wp-chips">
+              {Object.entries(wpcRadios).map(([id, r]) => <label><input type="checkbox" data-wp-radio={id} checked={id === 'bluetooth'} />{r.label}</label>)}
+            </div>
+          </fieldset>
+          <fieldset class="wp-fieldset">
+            <legend><span>3</span> Tell us where you’re starting</legend>
+            <div class="wp-input-grid">
+              <div class="wp-field"><label for="wp-applicant">Your business</label><select id="wp-applicant" data-wp-applicant>{Object.entries(wpcApplicants).map(([id, a]) => <option value={id}>{a.label}</option>)}</select></div>
+              <div class="wp-field"><label for="wp-report">RF test report</label><select id="wp-report" data-wp-report><option value="none">I need RF testing</option><option value="available">I have an RF test report</option><option value="foreign">I have an FCC or CE RF report</option><option value="unsure">I’m not sure</option></select></div>
+              <div class="wp-field"><label for="wp-existing">Previous WPC declaration</label><select id="wp-existing" data-wp-existing><option value="no">Not declared yet</option><option value="product">My product was already declared</option><option value="module">My wireless module has an ETA</option><option value="unsure">I’m not sure</option></select></div>
+              <div class="wp-field"><label for="wp-model">Product or model <small>(optional)</small></label><input id="wp-model" type="text" maxlength="80" placeholder="For example, Bluetooth speaker S20" data-wp-model /></div>
+            </div>
+          </fieldset>
+          <a class="wp-secondary wp-mobile-plan" href="#wp-plan">View my WPC plan <Icon name="arrow-right" class="size-4" /></a>
+        </div>
+
+        <div class="wp-plan wp-decorated" id="wp-plan">
+          <EmcWaves id="wpc-plan" variant="dark" />
+          <div class="wp-plan-head"><p class="wp-eyebrow">Your initial WPC plan</p><span>India</span></div>
+          <div class="wp-plan-visual" aria-hidden="true">
+            <div class="wp-plan-device">
+              {Object.entries(deviceIcons).map(([id, icon]) => <svg data-wp-plan-icon={id} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" class:list={{ 'wp-is-hidden': id !== 'audio' }} set:html={icon} />)}
+            </div>
+            <div class="wp-plan-connections" data-wp-connections><span>Bluetooth</span></div>
+          </div>
+          <div aria-live="polite" aria-atomic="true">
+            <h3 data-wp-plan-title>One-time WPC ETA self-declaration</h3>
+            <p data-wp-plan-text>Likely route if your device operates only in permitted de-licensed bands and meets the applicable import conditions.</p>
+            <ol class="wp-plan-steps">
+              <li><span>1</span><div><strong>Identify your wireless functions</strong><p data-wp-plan-note>{wpcDevices.audio.note}</p></div></li>
+              <li><span>2</span><div><strong>Check the accredited RF report</strong><p data-wp-plan-report>We’ll coordinate RF testing through an independent accredited partner laboratory.</p></div></li>
+              <li><span>3</span><div><strong>Match the GSR numbers</strong><p data-wp-plan-gsr>GSR 45(E) · EN 300 328</p></div></li>
+              <li><span>4</span><div><strong>Make your declaration</strong><p data-wp-plan-applicant>{wpcApplicants.importer.text}</p></div></li>
+            </ol>
+            <div class="wp-plan-extra" data-wp-existing-note hidden></div>
+            <div class="wp-plan-related"><strong>Other approvals to check</strong><ul data-wp-related>{wpcDevices.audio.related.map((r) => <li>{r}</li>)}</ul></div>
+          </div>
+          <div class="wp-plan-actions">
+            <button type="button" class="wp-primary" data-wp-plan-quote>Get expert help with this plan <Icon name="arrow-right" class="size-4" /></button>
+            <button type="button" class="wp-reset" data-wp-reset>Reset plan</button>
+          </div>
+          <div class="wp-plan-next">
+            <a href="#documents" data-wp-next data-wp-target="documents">Check my documents <Icon name="arrow-right" class="size-4" /></a>
+            <a href="#wpc-rf" data-wp-next data-wp-target="wpc-rf">Review RF standards and GSR <Icon name="arrow-right" class="size-4" /></a>
+          </div>
+          <p class="wp-plan-disclaimer">Initial guidance only. Our consultants will confirm the requirements after reviewing your product.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <LandingImageShowcase page={page} wpc position="middle" />
+
+  <section id="how-it-works" class="wp-section wp-decorated">
+    <EmcWaves id="wpc-process" />
+    <div class="container-page">
+      <div class="wp-heading">
+        <p class="wp-eyebrow">How it works</p>
+        <h2>From your RF report to your one-time WPC declaration</h2>
+        <p>Select a step to see what you need to provide and what we’ll take care of.</p>
+      </div>
+      <div class="wp-process">
+        <div class="wp-process-tabs" role="tablist" aria-label="WPC application process">
+          {steps.map((s, i) => <button type="button" role="tab" id={`wp-step-tab-${i}`} aria-controls={`wp-step-panel-${i}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}><span>{i + 1}</span><span>{s.title}</span></button>)}
+        </div>
+        {steps.map((s, i) => (
+          <div class="wp-process-panel" role="tabpanel" id={`wp-step-panel-${i}`} aria-labelledby={`wp-step-tab-${i}`} tabindex="0" hidden={i !== 0}>
+            <div><p class="wp-reference">Step {i + 1} of {steps.length}</p><h3>{s.title}</h3><p>{s.text}</p></div>
+            <dl><div><dt><Icon name="user" class="size-5" /> Your part</dt><dd>{s.you}</dd></div><div><dt><Icon name="shield" class="size-5" /> Instacertify’s part</dt><dd>{s.us}</dd></div></dl>
+            <div class="wp-process-nav">
+              <button type="button" class="wp-link" data-wp-step-go={i - 1} disabled={i === 0}>Previous step</button>
+              {i < steps.length - 1 ? <button type="button" class="wp-secondary" data-wp-step-go={i + 1}>Next step <Icon name="arrow-right" class="size-4" /></button> : <a class="wp-primary" href="#quote">Start my declaration <Icon name="arrow-right" class="size-4" /></a>}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section id="documents" class="wp-section wp-decorated">
+    <div class="container-page wp-readiness">
+      <div class="wp-readiness-copy">
+        <p class="wp-eyebrow">Your readiness check</p>
+        <h2>See how ready you are to declare</h2>
+        <p>Mark the information you already have. You don’t need everything to contact us.</p>
+        <p class="wp-document-context" data-wp-document-context hidden></p>
+        <div class="wp-readiness-score">
+          <div class="wp-ring" data-wp-ring aria-hidden="true"><span data-wp-percent>0%</span></div>
+          <div><h3 data-wp-progress aria-live="polite">0 of 6 items ready</h3><p data-wp-progress-text>Start by ticking off what you have.</p></div>
+        </div>
+        <button type="button" class="wp-primary" data-wp-doc-quote>Send my readiness checklist <Icon name="arrow-right" class="size-4" /></button>
+      </div>
+      <fieldset class="wp-documents">
+        <legend>Information for your WPC declaration</legend>
+        <label><input type="checkbox" data-wp-doc="datasheet" value="Product datasheet and technical specifications" /><span><strong>Product datasheet and specifications</strong><small>Include the model number, wireless module and operating frequencies.</small></span></label>
+        <label><input type="checkbox" data-wp-doc="report" value="RF test report from an accredited laboratory" /><span><strong>Accredited RF test report</strong><small>From an accredited laboratory, tested to the appropriate RF standards and covering each wireless module.</small></span></label>
+        <label><input type="checkbox" data-wp-doc="accreditation" value="Laboratory accreditation certificate and scope" /><span><strong>Laboratory accreditation details</strong><small>The accreditation certificate and scope show which RF tests the laboratory is accredited to perform.</small></span></label>
+        <label><input type="checkbox" data-wp-doc="gsr" value="GSR numbers for the product frequencies" /><span><strong>GSR numbers for your frequencies</strong><small>If you’re unsure, leave this unticked. We’ll match the GSR numbers to your RF report.</small></span></label>
+        <label><input type="checkbox" data-wp-doc="company" value="Indian applicant company details" /><span><strong>Indian applicant’s company details</strong><small>Details of the importer, manufacturer or Indian representative applying.</small></span></label>
+        <label><input type="checkbox" data-wp-doc="models" value="Product model list and label or user manual" /><span><strong>Model list and product label or manual</strong><small>Helps us check that the product and supporting documents match.</small></span></label>
+        <label data-wp-doc-extra="foreign" hidden><input type="checkbox" data-wp-doc="authorisation" value="Manufacturer authorisation" /><span><strong>Manufacturer authorisation</strong><small>Authorises your Indian importer or representative to apply.</small></span></label>
+        <label data-wp-doc-extra="existing" hidden><input type="checkbox" data-wp-doc="existing" value="Existing WPC ETA" /><span><strong>Previous WPC ETA</strong><small>We’ll check whether it covers your product or module.</small></span></label>
+      </fieldset>
+    </div>
+  </section>
+
+  
+
+  <section id="wpc-approvals" class="wp-section">
+    <div class="container-page">
+      <div class="wp-heading">
+        <p class="wp-eyebrow">Plan your complete product launch</p>
+        <h2>Coordinate WPC with your other approvals</h2>
+        <p>Select any additional approvals you’d like us to check. We’ll include them in your enquiry.</p>
+      </div>
+      <div class="wp-approvals">
+        {approvals.map((a) => (
+          <article>
+            <p class="wp-reference">{a.subtitle}</p>
+            <h3>{a.title}</h3>
+            <span class="wp-suggested" data-wp-suggested={a.id} hidden>Check for your selected device</span>
+            <p>{a.text}</p>
+            <a class="wp-link" href={a.href}>Learn about {a.title}<Icon name="arrow-right" class="size-4" /></a>
+            {a.id !== 'wpc' ? <label><input type="checkbox" data-wp-approval value={a.title} /> Include in my enquiry</label> : <span class="wp-included"><Icon name="check-circle" class="size-4" /> Covered by your WPC plan</span>}
+          </article>
+        ))}
+      </div>
+      <div class="wp-approval-actions">
+        <p data-wp-approval-status aria-live="polite">Choose the additional approvals you want us to review.</p>
+        <button type="button" class="wp-primary" data-wp-approval-quote>Request a combined review <Icon name="arrow-right" class="size-4" /></button>
+      </div>
+    </div>
+  </section>
+
+  <section id="wpc-consulting" class="wp-section wp-decorated">
+    <EmcWaves id="wpc-consulting" flip />
+    <div class="container-page">
+      <div class="wp-heading wp-heading-row">
+        <div>
+          <p class="wp-eyebrow">The Instacertify difference</p>
+          <h2>Check your RF report.<br />Declare with confidence.</h2>
+          <p>We check the evidence behind your declaration so that your product, RF report and GSR numbers agree.</p>
+        </div>
+        <div class="wp-toggle" role="group" aria-label="Compare WPC application approaches">
+          <button type="button" data-wp-journey="own" aria-pressed="false" aria-controls="wp-journey-own">Managing it yourself</button>
+          <button type="button" data-wp-journey="us" aria-pressed="true" aria-controls="wp-journey-us">With Instacertify</button>
+        </div>
+      </div>
+      {Object.entries(journeys).map(([id, items]) => (
+        <div id={`wp-journey-${id}`} class:list={['wp-journey', id === 'us' && 'wp-journey-us']} data-wp-journey-panel={id} hidden={id !== 'us'}>
+          <ol>{items.map((item, i) => <li><span class="wp-journey-number">{String(i + 1).padStart(2, '0')}</span><small>{item.tag}</small><h3>{item.title}</h3><p>{item.text}</p></li>)}</ol>
+        </div>
+      ))}
+      <div class="wp-parallel">
+        <div class="wp-parallel-intro"><h3>Prepare your documents while testing takes place</h3><p>We prepare your documentation while your product is being tested, so the application is ready to check when the report arrives.</p></div>
+        <div class="wp-timeline" role="img" aria-label="Illustrative workflow: Instacertify first reviews the product, then coordinates RF testing and document preparation at the same time, followed by a final check and filing.">
+          <div><span>Product review</span><i class="wp-bar wp-bar-1"></i></div>
+          <div><span>RF testing</span><i class="wp-bar wp-bar-2"></i></div>
+          <div><span>Documentation</span><i class="wp-bar wp-bar-3"></i></div>
+          <div><span>Check and file</span><i class="wp-bar wp-bar-4"></i></div>
+        </div>
+      </div>
+      <p class="wp-note">Illustrative workflow. Timing depends on your device, available documents, laboratory testing and the applicable approval process.</p>
+    </div>
+  </section>
+
+  <section id="wpc-help" class="wp-section">
+    <div class="container-page">
+      <div class="wp-heading">
+        <p class="wp-eyebrow">Start wherever you are</p>
+        <h2>What’s holding up your wireless product?</h2>
+        <p>Choose the situation that matches yours to see how our consultants can help.</p>
+      </div>
+      <div class="wp-help">
+        <div class="wp-help-list" role="tablist" aria-label="Common WPC challenges" aria-orientation="vertical">
+          {wpcBlockers.map((b, i) => <button type="button" role="tab" id={`wp-help-tab-${b.id}`} aria-controls={`wp-help-panel-${b.id}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1} data-wp-help={b.id}><span>{b.label}</span><Icon name="arrow-right" class="size-4" /></button>)}
+        </div>
+        {wpcBlockers.map((b, i) => (
+          <div class="wp-help-panel wp-decorated" role="tabpanel" id={`wp-help-panel-${b.id}`} aria-labelledby={`wp-help-tab-${b.id}`} tabindex="0" hidden={i !== 0}>
+            <EmcWaves id={`wpc-help-${b.id}`} variant="dark" />
+            <div class="wp-help-copy">
+              <p class="wp-eyebrow">How Instacertify helps</p>
+              <h3>{b.title}</h3>
+              <p>{b.text}</p>
+            </div>
+            <ul>{b.points.map((p) => <li><Icon name="check-circle" class="size-5" /><span>{p}</span></li>)}</ul>
+            <button type="button" class="wp-primary" data-wp-help-quote={b.id}>{b.action}<Icon name="arrow-right" class="size-4" /></button>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  {reviews.length > 0 && <section id="reviews" class="wp-section"><div class="container-page"><div class="wp-heading"><h2>{safeText(c.reviews?.heading, 'What our clients say')}</h2></div><Testimonials items={reviews} terms={['wpc', 'wireless', 'bluetooth']} limit={3} large /></div></section>}
+
+  {guides.length > 0 && (
+    <section id="wpc-guides" class="wp-section">
+      <div class="container-page">
+        <div class="wp-heading"><p class="wp-eyebrow">Wireless compliance library</p><h2>Read more about your type of product</h2></div>
+        <div class="wp-cases">
+          {guides.map((p) => <article>
+            {p.img && <a href={p.url} class="wp-case-image" tabindex="-1" aria-hidden="true"><img src={p.img.src} srcset={p.img.srcset} sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" width={p.img.width} height={p.img.height} alt="" loading="lazy" decoding="async" /></a>}
+            <div><h3><a href={p.url}>{p.title}</a></h3><a class="wp-link" href={p.url}>Read the guide <Icon name="arrow-right" class="size-4" /><span class="sr-only">: {p.title}</span></a></div>
+          </article>)}
+        </div>
+      </div>
+    </section>
+  )}
+
+  {c.video?.url && <section id="video" class="wp-section"><div class="container-page"><div class="wp-heading"><h2>{c.video.heading || c.video.title || 'About our WPC service'}</h2></div><LiteYouTube url={c.video.url} title={c.video.title || headline} /></div></section>}
+
+  {customBlocks.map((row) => {
+    const img = customImages.get(row);
+    return <section id={`${row.type}-${row.id ?? ''}`} class="wp-section">
+      <div class:list={['container-page', img && 'wp-custom-grid']}>
+        <div>
+          {row.heading && <h2>{row.heading}</h2>}
+          <RichCopy text={row.text || row.intro} class="wp-custom-copy" />
+          {row.points?.length ? <ul class="wp-checks">{row.points.map((p) => <li><Icon name="check-circle" class="size-5" /><span>{p}</span></li>)}</ul> : null}
+          {row.items?.length ? <div class="wp-custom-items">{row.items.map((item) => <article>{item.title && <h3>{item.title}</h3>}<RichCopy text={item.text} />{safeHref(item.href) && <a class="wp-link" href={safeHref(item.href)!}>Learn more</a>}</article>)}</div> : null}
+          {row.type === 'cta' && <a class="wp-primary" href="#quote">{row.button || 'Get a quote'}</a>}
+        </div>
+        {img && <img class="wp-custom-image" src={img.src} srcset={img.srcset} alt={row.image_alt || row.heading || ''} loading="lazy" width={img.width} height={img.height} />}
+      </div>
+    </section>;
+  })}
+
+  <LandingImageShowcase page={page} wpc position="bottom" />
+
+
+  <section id="faq" class="wp-section wp-decorated">
+    <EmcWaves id="wpc-faq" flip />
+    <div class="container-page wp-faq-layout">
+      <div class="wp-heading">
+        <p class="wp-eyebrow">FAQs</p>
+        <h2>Questions about WPC self-declaration</h2>
+        <p>Have a question about your device? <a href={telHref}>Call {site.contact.phone}</a></p>
+        <a class="wp-link" href="/certification/india/wpc-eta-approval">More about WPC ETA approval <Icon name="arrow-right" class="size-4" /></a>
+        <div><a class="wp-link" href="https://www.eservices.dot.gov.in/equipment-type-approval-eta" target="_blank" rel="noopener noreferrer">Official ETA information <Icon name="arrow-right" class="size-4" /></a></div>
+      </div>
+      <div class="wp-faq-content">
+        <div class="wp-faq-search" data-wp-faq-search hidden>
+          <label for="wp-faq-query">Search questions</label>
+          <input id="wp-faq-query" type="search" placeholder="For example, RF report or GSR number" autocomplete="off" />
+        </div>
+        <div class="wp-faqs" id="wp-faq-list">{faqs.map((f, i) => <details open={i === 0}><summary>{f.q}<Icon name="chevron-down" class="size-5" /></summary><p>{f.a}</p></details>)}</div>
+        <div class="wp-faq-empty" data-wp-faq-empty hidden><p>No matching questions. Send us your question and we’ll help.</p><a class="wp-link" href="#closing">Ask our team <Icon name="arrow-right" class="size-4" /></a></div>
+        <p class="sr-only" role="status" data-wp-faq-status></p>
+        <button type="button" class="wp-secondary wp-faq-more" data-wp-faq-more aria-controls="wp-faq-list" aria-expanded="false" hidden>Show all questions</button>
+      </div>
+    </div>
+  </section>
+
+  {offices.length > 0 && <section id="offices" class="wp-section wp-offices"><div class="container-page">
+    <div class="wp-heading"><h2>{c.offices?.heading || 'Our offices'}</h2></div>
+    <ul>{offices.map((o) => <li><h3><Icon name="map-pin" class="size-5" />{o.name}</h3><address>{o.address}</address>{safeHref(o.mapLink) && <a class="wp-link" href={safeHref(o.mapLink)!} target="_blank" rel="noopener">{c.offices?.directions || 'Get directions'}<Icon name="arrow-right" class="size-4" /></a>}</li>)}</ul>
+  </div></section>}
+
+  <section id="closing" class="wp-section">
+    <div class="container-page">
+      <div class="wp-closing wp-decorated">
+        <EmcWaves id="wpc-closing" variant="dark" />
+        <div class="wp-closing-copy">
+          <p class="wp-eyebrow">Let’s get your product connected</p>
+          <h2>{safeText(c.closing?.heading, 'Prepare your WPC declaration with the right RF report')}</h2>
+          <p>{safeText(c.closing?.text, 'Tell us about your wireless product. We’ll review your RF report, identify the correct GSR numbers and help you make your one-time declaration.')}</p>
+          <div class="wp-summary" data-wp-summary hidden></div>
+          <div class="wp-contact">
+            {c.closing?.show_call !== false && <a href={telHref}><Icon name="phone" class="size-5" />{c.closing?.call_label || site.contact.phone}</a>}
+            <a href={waHref} target="_blank" rel="noopener"><Icon name="whatsapp" class="size-5" />WhatsApp us</a>
+          </div>
+        </div>
+        <div><LeadForm {...formProps} id="wpc-enquiry" title="Request your WPC quote" subtitle="Share your product and RF report details, and our team will get back to you." button="Send my WPC enquiry" /></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="wp-declaration"><div class="container-page"><div><h2>{c.disclaimer_heading || 'Declaration'}</h2><RichCopy text={disclaimer} /></div></div></section>
+  <script type="application/json" id="wp-data" set:html={data} />
+</Layout>
+
+<script>
+  import type { wpcDevices, wpcRadios, wpcApplicants, wpcBlockers, wpcProducts } from '../lib/wpcLanding';
+  import { bandsForRadio, type wpcBands } from '../lib/wpcRf';
+  import { openLandingDisclosures } from '../scripts/landing-disclosures';
+
+  const dataEl = document.getElementById('wp-data');
+  if (dataEl) {
+    const data = JSON.parse(dataEl.textContent || '{}') as {
+      devices: typeof wpcDevices;
+      radios: typeof wpcRadios;
+      applicants: typeof wpcApplicants;
+      blockers: typeof wpcBlockers;
+      products: typeof wpcProducts;
+      bands: typeof wpcBands;
+      category: string;
+    };
+    const $ = <T extends Element = HTMLElement>(s: string) => document.querySelector<T>(s)!;
+    const $$ = <T extends Element = HTMLElement>(s: string) => [...document.querySelectorAll<T>(s)];
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const available = (id: string) => {
+      const el = document.getElementById(id);
+      return !!el && !el.closest('[hidden], [data-landing-hidden]');
+    };
+    const go = (id: string, focus?: string) => {
+      const el = document.getElementById(id);
+      openLandingDisclosures(el);
+      el?.scrollIntoView({ behavior: reduced.matches ? 'instant' : 'smooth', block: 'start' });
+      if (focus && window.matchMedia('(pointer: fine)').matches) {
+        const fields = [...(el?.querySelectorAll<HTMLInputElement>('input[name="name"], input[name="phone"], input[name="product"]') ?? [])];
+        const target = fields.find((f) => !f.value && f.getClientRects().length) ?? el?.querySelector<HTMLElement>(focus);
+        target?.focus({ preventScroll: true });
+      }
+    };
+    const devices = $$<HTMLInputElement>('input[name="wp-device"]');
+    const radios = $$<HTMLInputElement>('[data-wp-radio]');
+    const applicant = $<HTMLSelectElement>('[data-wp-applicant]');
+    const report = $<HTMLSelectElement>('[data-wp-report]');
+    const existing = $<HTMLSelectElement>('[data-wp-existing]');
+    const model = $<HTMLInputElement>('[data-wp-model]');
+    const docs = $$<HTMLInputElement>('[data-wp-doc]');
+    const approvals = $$<HTMLInputElement>('[data-wp-approval]');
+    let touched = false;
+    let docsTouched = false;
+    let blocker = '';
+
+    const forms = $$<HTMLFormElement>('.wpc-landing form[data-lead-form="landing-quote"], .wpc-landing form[data-lead-form="wpc-enquiry"]').map((form) => {
+      let message = form.querySelector<HTMLInputElement>('input[name="message"]');
+      if (!message) {
+        message = document.createElement('input');
+        message.type = 'hidden';
+        message.name = 'message';
+        form.appendChild(message);
+      }
+      const field = form.querySelector<HTMLInputElement>('input[name="product"]')!;
+      const note = document.createElement('p');
+      note.className = 'wp-selection-note';
+      note.id = `${form.dataset.leadForm}-wpc-selection`;
+      note.hidden = true;
+      field.insertAdjacentElement('afterend', note);
+      field.setAttribute('aria-describedby', [field.getAttribute('aria-describedby'), note.id].filter(Boolean).join(' '));
+      const details = document.createElement('details');
+      details.className = 'wp-enquiry-details';
+      details.hidden = true;
+      const detailSummary = document.createElement('summary');
+      detailSummary.textContent = 'View details included in your enquiry';
+      const detailText = document.createElement('p');
+      const removeSelection = document.createElement('button');
+      removeSelection.type = 'button';
+      removeSelection.textContent = 'Remove selected plan';
+      details.append(detailSummary, detailText, removeSelection);
+      note.insertAdjacentElement('afterend', details);
+      return { field, message, note, details, detailText, removeSelection, last: '' };
+    });
+
+    const whatsappLinks = $$<HTMLAnchorElement>('a[href^="https://wa.me/"], a[href^="https://api.whatsapp.com/"]').map((link) => ({
+      link, original: link.href,
+    }));
+
+    const selectedText = (s: HTMLSelectElement) => s.selectedOptions[0]?.textContent?.trim() || '';
+    const deviceId = () => (devices.find((d) => d.checked)?.value || 'audio') as keyof typeof wpcDevices;
+
+    const bandInputs = $$<HTMLInputElement>('[data-wr-band]');
+    const reportChecks = $$<HTMLInputElement>('[data-wr-check]');
+    let selectedBands = new Set<string>();
+    let previousRadios: string[] = [];
+    let bandsInitialized = false;
+    let rebuildBands = false;
+    let bandFilter = 'common';
+    const shownBands = new Set<string>();
+    let checksTouched = false;
+    const radioBands: Record<string, string[]> = {
+      bluetooth: ['b24'], zigbee: ['b24'], wifi: ['b24', 'b5', 'b6'],
+      nfc: ['nfc'], rfid: ['uhf', 'lf'], cellular: ['cellular'], licensed: ['licensed'],
+    };
+    const setText = (selector: string, value: string) => {
+      const el = document.querySelector<HTMLElement>(selector);
+      if (el && el.textContent !== value) el.textContent = value;
+    };
+    const bandInfo = (key: string) => {
+      const row = bandInputs.find((input) => input.dataset.wrBand === key)?.closest<HTMLElement>('[data-wr-row]');
+      const fallback = data.bands[key];
+      const read = (selector: string, value: string) => row?.querySelector(selector)?.textContent?.trim() || value;
+      return {
+        label: read('[data-wr-label]', fallback.label),
+        band: read('[data-wr-frequency]', fallback.band),
+        gsr: read('[data-wr-gsr]', fallback.gsr),
+        standard: read('[data-wr-standard]', fallback.standard),
+        note: read('[data-wr-note]', fallback.note),
+      };
+    };
+    function syncBands(id: string, current: string[]) {
+      if (!bandsInitialized || rebuildBands) {
+        selectedBands = new Set(current.flatMap((r) => bandsForRadio(r, id)));
+        bandsInitialized = true;
+        rebuildBands = false;
+      } else {
+        const removed = previousRadios.filter((r) => !current.includes(r));
+        const added = current.filter((r) => !previousRadios.includes(r));
+        for (const r of removed) {
+          for (const b of radioBands[r] ?? []) {
+            if (!current.some((other) => (radioBands[other] ?? []).includes(b))) selectedBands.delete(b);
+          }
+        }
+        for (const r of added) bandsForRadio(r, id).forEach((b) => selectedBands.add(b));
+      }
+      previousRadios = [...current];
+    }
+
+    function update() {
+      const id = deviceId();
+      const d = data.devices[id];
+      const a = data.applicants[applicant.value as keyof typeof data.applicants];
+      const selectedRadios = radios.filter((r) => r.checked).map((r) => r.dataset.wpRadio as keyof typeof wpcRadios);
+      const radioNames = selectedRadios.map((r) => data.radios[r].label);
+
+      syncBands(id, selectedRadios);
+      const bandKeys = Object.keys(data.bands).filter((key) => selectedBands.has(key));
+      const bandList = bandKeys.map((key) => ({ key, ...bandInfo(key), special: !!data.bands[key].special }));
+      const gsrList = [...new Set(bandList.filter((b) => !b.special).map((b) => b.gsr))];
+
+      let route = 'One-time WPC ETA self-declaration';
+      let explanation = 'For eligible licence-exempt products, you make one declaration based on an accredited RF test report and the correct GSR numbers.';
+      if (selectedRadios.includes('licensed')) {
+        route = 'WPC licensing assessment';
+        explanation = 'Your device uses licensed radio or satellite technology. We’ll check the frequencies and determine which licence or approval is required.';
+      } else if (id === 'drone') {
+        route = 'Specialist WPC assessment';
+        explanation = 'We’ll check the RF report, applicable frequencies and any separate import restrictions for your drone or specialist equipment.';
+      } else if (!selectedRadios.length && !bandKeys.length) {
+        route = 'Let’s review your device';
+        explanation = 'Select your device’s wireless connections, or send us its datasheet so we can identify the appropriate RF tests and GSR numbers.';
+      } else if (selectedRadios.includes('cellular')) {
+        route = 'WPC ETA and telecom compliance check';
+        explanation = 'We’ll check each radio in your cellular device and identify any separate TEC or other telecom requirements.';
+      }
+
+      if (existing.value === 'product') {
+        route = 'Review your previous WPC declaration';
+        explanation = 'A WPC ETA is made once for a product and needs no periodic renewal. We’ll check whether your previous declaration still covers this product and model.';
+      }
+
+      const reports: Record<string, string> = {
+        none: 'We’ll identify the RF standards and coordinate testing through an independent accredited partner laboratory.',
+        available: 'We’ll check the laboratory’s accreditation and RF test scope, and confirm that the report covers your model and every wireless function.',
+        foreign: 'We’ll check the laboratory’s accreditation and compare your FCC or CE RF test results with India’s GSR limits.',
+        unsure: 'Send us the reports you have. We’ll check whether they are accredited RF reports suitable for your WPC declaration.',
+      };
+      let existingNote = '';
+      if (existing.value === 'product') {
+        existingNote = 'We’ll check your previous ETA against the product model. If the product is unchanged, you can continue to use that ETA.';
+      } else if (existing.value === 'module') {
+        existingNote = applicant.value === 'manufacturer'
+          ? 'If your product is manufactured in India and uses an approved module without modification, the finished product may not need a separate ETA.'
+          : 'An approved module can support your application, but a finished product manufactured outside India generally needs its own ETA before import.';
+      } else if (existing.value === 'unsure') {
+        existingNote = 'We’ll help you check with your supplier whether an existing ETA covers the product or its wireless module.';
+      }
+
+      $$('[data-wp-hero-icon], [data-wp-plan-icon]').forEach((icon) => {
+        const key = icon.getAttribute('data-wp-hero-icon') || icon.getAttribute('data-wp-plan-icon');
+        icon.classList.toggle('wp-is-hidden', key !== id);
+      });
+      $$<HTMLButtonElement>('[data-wp-hero-device]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.wpHeroDevice === id)));
+      $('[data-wp-hero-name]').textContent = d.label;
+      $('[data-wp-hero-radio]').textContent = radioNames.join(' · ') || 'Wireless connections to be confirmed';
+      $('[data-wp-hero-route]').textContent = route;
+      $('[data-wp-plan-title]').textContent = route;
+      $('[data-wp-plan-text]').textContent = explanation;
+      $('[data-wp-plan-note]').textContent = d.note;
+      $('[data-wp-plan-report]').textContent = reports[report.value];
+      $('[data-wp-plan-applicant]').textContent = a.text;
+      setText('[data-wp-hero-gsr]', gsrList.join(', ') || (bandKeys.length ? 'To be confirmed' : 'Select a frequency'));
+      setText('[data-wp-plan-gsr]', bandList.length
+        ? bandList.map((b) => `${b.gsr} · ${b.standard}`).join('; ')
+        : 'Select your frequencies to see the suggested GSR numbers and RF standards.');
+      bandInputs.forEach((input) => {
+        const key = input.dataset.wrBand!;
+        input.checked = selectedBands.has(key);
+        const row = input.closest<HTMLElement>('[data-wr-row]')!;
+        if (input.checked) shownBands.add(key);
+        const common = ['b24', 'b5', 'b6', 'nfc', 'uhf', 'cellular'];
+        const index = bandInputs.indexOf(input);
+        const isCommon = common.includes(key) || !['lf', 'b433', 'srd', 'uwb', 'licensed'].includes(key) || (!Object.keys(data.bands).some((k) => common.includes(k)) && index < 6);
+        row.hidden = (bandFilter === 'selected' && !input.checked)
+          || (bandFilter === 'common' && !isCommon && !shownBands.has(key));
+        const note = row.querySelector<HTMLElement>('[data-wr-note]');
+        if (note) note.hidden = !input.checked;
+      });
+      const emptyBands = document.querySelector<HTMLElement>('[data-wr-empty]');
+      if (emptyBands) emptyBands.hidden = !(bandFilter === 'selected' && !bandKeys.length);
+      setText('[data-wr-product]', model.value.trim() || d.label);
+      setText('[data-wr-route]', route);
+      const preview = document.querySelector<HTMLElement>('[data-wr-preview]');
+      if (preview) {
+        const signature = JSON.stringify(bandList);
+        if (preview.dataset.signature !== signature) {
+          preview.dataset.signature = signature;
+          preview.replaceChildren(...bandList.map((b) => {
+            const li = document.createElement('li');
+            const title = document.createElement('strong');
+            title.textContent = `${b.label} (${b.band})`;
+            const standard = document.createElement('span');
+            standard.textContent = b.standard;
+            const gsr = document.createElement('b');
+            gsr.textContent = b.gsr;
+            li.append(title, standard, gsr);
+            return li;
+          }));
+        }
+      }
+      let previewNote = 'We confirm these details against your accredited RF test report before you declare.';
+      if (!bandKeys.length) previewNote = 'Select the frequencies your product uses, or send us its datasheet.';
+      else if (selectedBands.has('licensed') || id === 'drone') previewNote = 'This product needs an individual review. We’ll confirm the applicable process and any import requirements.';
+      else if (selectedBands.has('cellular')) previewNote = 'We’ll review the cellular radio separately and match the other wireless functions to their GSR numbers.';
+      else if (existing.value === 'product') previewNote = 'We’ll check your previous declaration. If the product is unchanged, you can reuse its ETA.';
+      setText('[data-wr-preview-note]', previewNote);
+      const extra = $<HTMLElement>('[data-wp-existing-note]');
+      extra.hidden = !existingNote;
+      extra.textContent = existingNote;
+      $('[data-wp-connections]').replaceChildren(...(selectedRadios.length ? selectedRadios : []).map((r) => {
+        const span = document.createElement('span');
+        span.textContent = data.radios[r].label;
+        span.title = data.radios[r].band;
+        const band = document.createElement('small');
+        band.textContent = data.radios[r].band;
+        span.append(band);
+        return span;
+      }));
+      if (!selectedRadios.length) {
+        const span = document.createElement('span');
+        span.textContent = 'Select a connection';
+        $('[data-wp-connections]').append(span);
+      }
+      const related = [...d.related];
+      if (selectedRadios.includes('cellular') && !related.some((r) => r.includes('TEC'))) related.push('TEC / MTCTE for cellular models');
+      $('[data-wp-related]').replaceChildren(...related.map((r) => {
+        const li = document.createElement('li');
+        if (available('wpc-approvals')) {
+          const link = document.createElement('a');
+          link.href = '#wpc-approvals';
+          link.textContent = r;
+          li.append(link);
+        } else {
+          li.textContent = r;
+        }
+        return li;
+      }));
+
+      $$('[data-wp-suggested]').forEach((badge) => {
+        const approval = badge.dataset.wpSuggested;
+        const patterns: Record<string, RegExp> = { bis: /BIS/i, tec: /TEC/i, lmpc: /LMPC/i };
+        badge.hidden = !touched || !approval || !patterns[approval] || !related.some((r) => patterns[approval].test(r));
+      });
+
+      const foreignDoc = document.querySelector<HTMLElement>('[data-wp-doc-extra="foreign"]');
+      const existingApprovalDoc = document.querySelector<HTMLElement>('[data-wp-doc-extra="existing"]');
+      if (foreignDoc) foreignDoc.hidden = applicant.value !== 'foreign';
+      if (existingApprovalDoc) existingApprovalDoc.hidden = !['product', 'module'].includes(existing.value);
+      const activeDocs = docs.filter((doc) => !doc.closest('label')!.hidden);
+      const ready = activeDocs.filter((doc) => doc.checked);
+      const missing = activeDocs.filter((doc) => !doc.checked);
+      const percent = Math.round(ready.length / activeDocs.length * 100);
+      $<HTMLElement>('[data-wp-ring]').style.setProperty('--wp-progress', `${percent}%`);
+      $('[data-wp-percent]').textContent = `${percent}%`;
+      $('[data-wp-progress]').textContent = `${ready.length} of ${activeDocs.length} items ready`;
+      $('[data-wp-progress-text]').textContent = ready.length === activeDocs.length
+        ? 'You have the main information. We’ll review it before filing.'
+        : ready.length ? 'We’ll help you collect and prepare the remaining information.' : 'Start by ticking off what you have.';
+
+      const active = touched || docsTouched || !!blocker || approvals.some((p) => p.checked);
+      const documentContext = $<HTMLElement>('[data-wp-document-context]');
+      documentContext.hidden = !active;
+      documentContext.textContent = active ? `${model.value.trim() || d.label} · ${a.label}` : '';
+      const extraApprovals = approvals.filter((p) => p.checked).map((p) => p.value);
+      $('[data-wp-approval-status]').textContent = extraApprovals.length
+        ? `Selected approvals: ${extraApprovals.join(', ')}`
+        : 'Choose the additional approvals you want us to review.';
+      const challenge = data.blockers.find((b) => b.id === blocker);
+      const productName = model.value.trim() || d.label;
+      const lines = [
+        data.category ? `${data.category} enquiry` : 'WPC self-declaration enquiry',
+        `Device: ${d.label}`,
+        model.value.trim() && `Product or model: ${model.value.trim()}`,
+        `Wireless connections: ${radioNames.join(', ') || 'To be confirmed'}`,
+        bandList.length && `Suggested frequencies, RF standards and GSR numbers:\n${bandList.map((b) => `- ${b.label} (${b.band}): ${b.standard}; ${b.gsr}`).join('\n')}`,
+        checksTouched && `RF report checks completed: ${reportChecks.filter((c) => c.checked).map((c) => c.value).join(', ') || 'None marked'}`,
+        checksTouched && reportChecks.some((c) => !c.checked) && `RF report checks not yet completed: ${reportChecks.filter((c) => !c.checked).map((c) => c.value).join(', ')}`,
+        `Business: ${a.label}`,
+        `Suggested route: ${route}`,
+        `RF test report: ${selectedText(report)}`,
+        `Previous declaration: ${selectedText(existing)}`,
+        challenge && `Help needed: ${challenge.label}`,
+        docsTouched && `Information ready: ${ready.map((doc) => doc.value).join(', ') || 'None marked'}`,
+        docsTouched && missing.length && `Information not yet marked ready: ${missing.map((doc) => doc.value).join(', ')}`,
+        extraApprovals.length && `Additional approvals to check: ${extraApprovals.join(', ')}`,
+      ].filter(Boolean);
+      const value = active ? `${productName} — ${data.category || 'WPC self-declaration'}`.slice(0, 190) : '';
+      forms.forEach((f) => {
+        if (!f.field.value || f.field.value === f.last) {
+          f.field.value = value;
+          f.last = value;
+        }
+        f.message.value = active ? lines.join('\n').slice(0, 3000) : '';
+        f.note.hidden = !active;
+        f.note.textContent = active ? 'Your enquiry includes your WPC plan and selected requirements.' : '';
+        f.details.hidden = !active;
+        f.detailText.textContent = active ? f.message.value : '';
+        if (!active) f.details.open = false;
+      });
+      whatsappLinks.forEach(({ link, original }) => {
+        if (!active) {
+          link.href = original;
+          return;
+        }
+        const url = new URL(original);
+        const base = url.searchParams.get('text') || (data.category ? `Hi Instacertify, I need help with ${data.category}.` : 'Hi Instacertify, I need help with WPC certification.');
+        url.searchParams.set('text', `${base}\n\n${lines.join('\n')}`.slice(0, 1800));
+        link.href = url.toString();
+      });
+      const summary = $<HTMLElement>('[data-wp-summary]');
+      summary.hidden = !active;
+      summary.replaceChildren();
+      if (active) {
+        const title = document.createElement('strong');
+        title.textContent = productName;
+        const detail = document.createElement('p');
+        detail.textContent = [route, ...radioNames, ...gsrList, a.label, challenge?.label, ...extraApprovals].filter(Boolean).join(' · ');
+        summary.append(title, detail);
+      }
+    }
+
+    let previousDevice = deviceId();
+    function selectDevice(id: string, force = false) {
+      const changedDevice = previousDevice !== id;
+      devices.forEach((d) => { d.checked = d.value === id; });
+      if (changedDevice || force) {
+        rebuildBands = true;
+        const defaults: string[] = data.devices[id as keyof typeof wpcDevices].radios;
+        radios.forEach((r) => { r.checked = defaults.includes(r.dataset.wpRadio!); });
+      }
+      if (changedDevice && model.value && model.value === searchedProduct) {
+        model.value = '';
+        searchedProduct = '';
+      }
+      previousDevice = id as keyof typeof wpcDevices;
+      touched = true;
+      update();
+    }
+    let searchedProduct = '';
+    devices.forEach((d) => d.addEventListener('change', () => selectDevice(d.value)));
+    $$<HTMLButtonElement>('[data-wp-hero-device]').forEach((b) => b.addEventListener('click', () => selectDevice(b.dataset.wpHeroDevice!)));
+    $('[data-wp-hero-go]').addEventListener('click', () => {
+      touched = true;
+      update();
+      go(available('wpc-rf') ? 'wpc-rf' : available('wpc-explorer') ? 'wpc-explorer' : 'quote');
+    });
+
+    bandInputs.forEach((input) => input.addEventListener('change', () => {
+      const key = input.dataset.wrBand!;
+      const setRadio = (name: string, checked: boolean) => {
+        const radio = radios.find((r) => r.dataset.wpRadio === name);
+        if (radio) radio.checked = checked;
+      };
+      const isRadio = (name: string) => radios.some((r) => r.dataset.wpRadio === name && r.checked);
+      if (input.checked) selectedBands.add(key);
+      else selectedBands.delete(key);
+
+      if (key === 'b24') {
+        if (input.checked) {
+          if (!['bluetooth', 'wifi', 'zigbee'].some(isRadio)) {
+            const preferred = data.devices[deviceId()].radios.find((r) => ['bluetooth', 'wifi', 'zigbee'].includes(r));
+            setRadio(preferred || 'bluetooth', true);
+          }
+        } else {
+          setRadio('bluetooth', false);
+          setRadio('zigbee', false);
+          if (!selectedBands.has('b5') && !selectedBands.has('b6')) setRadio('wifi', false);
+        }
+      } else if (key === 'b5' || key === 'b6') {
+        if (input.checked) setRadio('wifi', true);
+        else if (!selectedBands.has('b5') && !selectedBands.has('b6')) {
+          const shared = isRadio('bluetooth') || isRadio('zigbee');
+          if (!selectedBands.has('b24') || shared) setRadio('wifi', false);
+        }
+      } else if (key === 'uhf' || key === 'lf') {
+        setRadio('rfid', selectedBands.has('uhf') || selectedBands.has('lf'));
+      } else {
+        const radio = data.bands[key].radio;
+        if (radio) setRadio(radio, input.checked);
+      }
+      previousRadios = radios.filter((r) => r.checked).map((r) => r.dataset.wpRadio!);
+      touched = true;
+      update();
+    }));
+    $$<HTMLButtonElement>('[data-wr-filter]').forEach((button) => button.addEventListener('click', () => {
+      bandFilter = button.dataset.wrFilter || 'all';
+      $$<HTMLButtonElement>('[data-wr-filter]').forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
+      update();
+    }));
+    const updateChecks = () => {
+      const count = reportChecks.filter((c) => c.checked).length;
+      setText('[data-wr-check-status]', `${count} of ${reportChecks.length} report checks completed`);
+      const progress = document.querySelector<HTMLElement>('[data-wr-progress]');
+      if (progress) progress.style.width = `${reportChecks.length ? count / reportChecks.length * 100 : 0}%`;
+    };
+    reportChecks.forEach((check) => check.addEventListener('change', () => {
+      checksTouched = true;
+      touched = true;
+      updateChecks();
+      update();
+    }));
+    $$<HTMLButtonElement>('[data-wr-quote], [data-wr-check-quote]').forEach((button) => button.addEventListener('click', () => {
+      if (button.hasAttribute('data-wr-check-quote')) {
+        blocker = ['available', 'foreign'].includes(report.value) || reportChecks.some((c) => c.checked) ? 'review' : 'report';
+      }
+      updateChecks();
+      enquiry(button);
+    }));
+    const controls = $('.wp-explorer-controls');
+    const reportDoc = docs.find((d) => d.dataset.wpDoc === 'report');
+    const existingDoc = docs.find((d) => d.dataset.wpDoc === 'existing');
+    const changed = (event: Event) => {
+      if ((event.target as HTMLInputElement).name === 'wp-device') return;
+      touched = true;
+      if (event.type === 'change') {
+        if (event.target === report && reportDoc) {
+          reportDoc.checked = ['available', 'foreign'].includes(report.value);
+          docsTouched = true;
+        }
+        if (event.target === existing && existingDoc) {
+          existingDoc.checked = ['product', 'module'].includes(existing.value);
+          docsTouched = true;
+        }
+      }
+      update();
+    };
+    controls.addEventListener('input', changed);
+    controls.addEventListener('change', changed);
+    docs.forEach((d) => d.addEventListener('change', () => {
+      docsTouched = true;
+      if (d === reportDoc) {
+        if (d.checked && !['available', 'foreign'].includes(report.value)) report.value = 'available';
+        if (!d.checked && ['available', 'foreign'].includes(report.value)) report.value = 'none';
+      }
+      update();
+    }));
+    approvals.forEach((a) => a.addEventListener('change', () => { touched = true; update(); }));
+
+    const enquiry = (source?: Element) => {
+      touched = true;
+      update();
+      let target = available('closing') ? 'closing' : 'quote';
+      if (source && available('quote')) {
+        const top = document.getElementById('quote')!;
+        const bottom = document.getElementById('closing');
+        if (!bottom || !available('closing') || Math.abs(top.getBoundingClientRect().top - source.getBoundingClientRect().top) < Math.abs(bottom.getBoundingClientRect().top - source.getBoundingClientRect().top)) {
+          target = 'quote';
+        }
+      }
+      go(target, 'input[name="name"]');
+    };
+    $('[data-wp-plan-quote]').addEventListener('click', (event) => enquiry(event.currentTarget as Element));
+    $('[data-wp-doc-quote]').addEventListener('click', (event) => { docsTouched = true; enquiry(event.currentTarget as Element); });
+    $('[data-wp-approval-quote]').addEventListener('click', (event) => enquiry(event.currentTarget as Element));
+    $('[data-wp-hero-quote]').addEventListener('click', () => {
+      touched = true;
+      update();
+      go('quote', 'input[name="name"]');
+    });
+    $$<HTMLButtonElement>('[data-wp-help-quote]').forEach((b) => b.addEventListener('click', (event) => {
+      blocker = b.dataset.wpHelpQuote!;
+      if (blocker === 'foreign') applicant.value = 'foreign';
+      enquiry(event.currentTarget as Element);
+    }));
+    $$<HTMLAnchorElement>('[data-wp-next]').forEach((link) => link.addEventListener('click', () => {
+      touched = true;
+      update();
+    }));
+    const resetPlan = () => {
+      applicant.selectedIndex = 0;
+      report.selectedIndex = 0;
+      existing.selectedIndex = 0;
+      model.value = '';
+      searchedProduct = '';
+      docs.forEach((d) => { d.checked = false; });
+      approvals.forEach((a) => { a.checked = false; });
+      blocker = '';
+      docsTouched = false;
+      checksTouched = false;
+      reportChecks.forEach((c) => { c.checked = false; });
+      updateChecks();
+      bandFilter = 'common';
+      shownBands.clear();
+      $$<HTMLButtonElement>('[data-wr-filter]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.wrFilter === 'common')));
+      selectDevice('audio', true);
+      touched = false;
+      clearFinder();
+      update();
+    };
+    $('[data-wp-reset]').addEventListener('click', () => {
+      resetPlan();
+      devices[0].focus({ preventScroll: true });
+    });
+    forms.forEach((f) => f.removeSelection.addEventListener('click', () => {
+      resetPlan();
+      f.field.focus({ preventScroll: true });
+    }));
+
+    const finder = $<HTMLFormElement>('[data-wp-finder]');
+    const finderInput = finder.querySelector<HTMLInputElement>('input')!;
+    const finderResults = $<HTMLElement>('[data-wp-finder-results]');
+    const finderStatus = $<HTMLElement>('[data-wp-finder-status]');
+    type Match = { name: string; device: keyof typeof wpcDevices; radios: string[]; custom?: boolean };
+    let matches: Match[] = [];
+    function clearFinder() {
+      finderInput.value = '';
+      finderResults.hidden = true;
+      finderResults.replaceChildren();
+      finderStatus.textContent = '';
+      matches = [];
+    }
+    const normalize = (value: string) => value.toLowerCase().replace(/wi[\s-]?fi/g, 'wifi').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+    function chooseMatch(match: Match) {
+      selectDevice(match.device, true);
+      radios.forEach((r) => { r.checked = match.radios.includes(r.dataset.wpRadio!); });
+      model.value = match.name.slice(0, 80);
+      searchedProduct = model.value;
+      clearFinder();
+      update();
+      $<HTMLButtonElement>('[data-wp-hero-go]').focus({ preventScroll: true });
+    }
+    function renderFinder() {
+      const query = finderInput.value.trim();
+      finderResults.replaceChildren();
+      if (!query) {
+        clearFinder();
+        return;
+      }
+      const words = normalize(query).split(' ').filter(Boolean);
+      const candidates = [
+        ...data.products.map((p) => ({ ...p, search: `${p.name} ${p.keywords}` })),
+        ...Object.entries(data.devices).map(([device, d]) => ({
+          name: d.label, device: device as keyof typeof wpcDevices, radios: [...d.radios] as string[],
+          search: `${d.label} ${d.short}`,
+        })),
+      ];
+      const normalizedQuery = normalize(query);
+      matches = candidates
+        .filter((p) => {
+          const haystack = normalize(p.search);
+          return words.length > 0 && words.every((word) => haystack.includes(word));
+        })
+        .sort((a, b) => Number(normalize(b.name).includes(normalizedQuery)) - Number(normalize(a.name).includes(normalizedQuery)))
+        .slice(0, 4);
+      const productDevices = new Set(matches.filter((m) => data.products.some((p) => p.name === m.name)).map((m) => m.device));
+      matches = matches.filter((m) => !productDevices.has(m.device) || m.name !== data.devices[m.device].label);
+      if (!matches.length) matches = [{ name: query, device: 'other', radios: [], custom: true }];
+      matches.forEach((match) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        const name = document.createElement('strong');
+        name.textContent = match.custom ? `Use “${match.name}”` : match.name;
+        const detail = document.createElement('span');
+        detail.textContent = data.devices[match.device].label;
+        button.append(name, detail);
+        button.addEventListener('click', () => chooseMatch(match));
+        finderResults.append(button);
+      });
+      finderResults.hidden = false;
+      finderStatus.textContent = matches[0].custom ? 'No matching category. You can continue with your product name.' : `${matches.length} matching ${matches.length === 1 ? 'product' : 'products'} available.`;
+    }
+    finderInput.addEventListener('input', renderFinder);
+    finder.querySelectorAll<HTMLButtonElement>('[data-lc-popular]').forEach((button) => {
+      button.addEventListener('click', () => {
+        finderInput.value = button.dataset.lcPopular ?? '';
+        renderFinder();
+        finderInput.focus();
+      });
+    });
+    finderInput.addEventListener('focus', () => { if (finderInput.value.trim()) renderFinder(); });
+    finder.addEventListener('submit', (event) => {
+      event.preventDefault();
+      if (!finderInput.value.trim()) {
+        finderInput.focus();
+        return;
+      }
+      renderFinder();
+      if (matches[0]) chooseMatch(matches[0]);
+    });
+    finder.addEventListener('keydown', (event) => {
+      const buttons = [...finderResults.querySelectorAll<HTMLButtonElement>('button')];
+      const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
+      if (event.key === 'Escape') {
+        finderResults.hidden = true;
+        finderInput.focus();
+      } else if (event.key === 'ArrowDown' && buttons.length) {
+        event.preventDefault();
+        finderResults.hidden = false;
+        buttons[Math.min(index + 1, buttons.length - 1)].focus();
+      } else if (event.key === 'ArrowUp' && index >= 0) {
+        event.preventDefault();
+        if (index === 0) finderInput.focus();
+        else buttons[index - 1].focus();
+      }
+    });
+    document.addEventListener('click', (event) => {
+      if (!finder.contains(event.target as Node)) finderResults.hidden = true;
+    });
+
+    $$<HTMLButtonElement>('[data-wp-journey]').forEach((b) => b.addEventListener('click', () => {
+      $$<HTMLButtonElement>('[data-wp-journey]').forEach((other) => other.setAttribute('aria-pressed', String(other === b)));
+      $$<HTMLElement>('[data-wp-journey-panel]').forEach((p) => { p.hidden = p.dataset.wpJourneyPanel !== b.dataset.wpJourney; });
+    }));
+
+    $$<HTMLElement>('.wpc-landing [role="tablist"]').forEach((list) => {
+      const tabs = [...list.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+      const activate = (index: number, focus = false) => {
+        tabs.forEach((tab, i) => {
+          tab.setAttribute('aria-selected', String(i === index));
+          tab.tabIndex = i === index ? 0 : -1;
+          document.getElementById(tab.getAttribute('aria-controls')!)!.hidden = i !== index;
+        });
+        if (focus) tabs[index].focus({ preventScroll: true });
+      };
+      tabs.forEach((tab, i) => {
+        tab.addEventListener('click', () => activate(i));
+        tab.addEventListener('keydown', (event) => {
+          let next = -1;
+          if (event.key === 'ArrowRight' || event.key === 'ArrowDown') next = (i + 1) % tabs.length;
+          if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') next = (i - 1 + tabs.length) % tabs.length;
+          if (event.key === 'Home') next = 0;
+          if (event.key === 'End') next = tabs.length - 1;
+          if (next >= 0) {
+            event.preventDefault();
+            activate(next, true);
+          }
+        });
+      });
+      if (list.classList.contains('wp-process-tabs')) {
+        $$<HTMLButtonElement>('[data-wp-step-go]').forEach((b) => b.addEventListener('click', () => activate(Number(b.dataset.wpStepGo), true)));
+      }
+    });
+
+    const logoToggle = document.querySelector<HTMLButtonElement>('[data-wp-logo-toggle]');
+    logoToggle?.addEventListener('click', () => {
+      const paused = logoToggle.getAttribute('aria-pressed') !== 'true';
+      logoToggle.setAttribute('aria-pressed', String(paused));
+      logoToggle.textContent = paused ? 'Resume moving logos' : 'Pause moving logos';
+      document.querySelector('[data-wp-logos]')?.classList.toggle('wp-logos-paused', paused);
+    });
+    const pageNav = $<HTMLElement>('[data-wp-page-nav]');
+    let navIndex = 0;
+    [...pageNav.querySelectorAll<HTMLAnchorElement>('a')].forEach((link) => {
+      const id = link.dataset.wpTarget!;
+      if (!available(id)) {
+        link.closest('li')!.hidden = true;
+      } else {
+        link.querySelector('span')!.textContent = String(++navIndex);
+      }
+    });
+    pageNav.hidden = navIndex === 0;
+    $$<HTMLAnchorElement>('[data-wp-next]').forEach((link) => {
+      link.hidden = !available(link.dataset.wpTarget!);
+    });
+
+    if ('IntersectionObserver' in window) {
+      const navLinks = [...pageNav.querySelectorAll<HTMLAnchorElement>('a')].filter((a) => !a.closest('li')!.hidden);
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          navLinks.forEach((link) => {
+            if (link.getAttribute('href') === `#${entry.target.id}`) link.setAttribute('aria-current', 'location');
+            else link.removeAttribute('aria-current');
+          });
+        });
+      }, { rootMargin: '-20% 0px -55% 0px' });
+      navLinks.forEach((link) => {
+        const section = document.getElementById(link.getAttribute('href')!.slice(1));
+        if (section) observer.observe(section);
+      });
+      const heroPanel = $('.wp-hero-connect');
+      new IntersectionObserver(([entry]) => {
+        heroPanel.classList.toggle('wp-offscreen', !entry.isIntersecting);
+      }).observe(heroPanel);
+    }
+
+    const faqItems = $$<HTMLDetailsElement>('#wp-faq-list > details');
+    const faqSearch = $<HTMLInputElement>('#wp-faq-query');
+    const faqMore = $<HTMLButtonElement>('[data-wp-faq-more]');
+    let faqExpanded = false;
+    const faqLimit = 4;
+    function filterFaqs(announce = false) {
+      const words = normalize(faqSearch.value).split(' ').filter(Boolean);
+      let count = 0;
+      faqItems.forEach((item, index) => {
+        const content = normalize(item.textContent || '');
+        const match = words.every((word) => content.includes(word));
+        if (match) count++;
+        item.hidden = !match || (!words.length && !faqExpanded && index >= faqLimit);
+      });
+      faqMore.hidden = words.length > 0 || faqItems.length <= faqLimit;
+      faqMore.setAttribute('aria-expanded', String(faqExpanded));
+      faqMore.textContent = faqExpanded ? 'Show fewer questions' : `Show all ${faqItems.length} questions`;
+      $<HTMLElement>('[data-wp-faq-empty]').hidden = count > 0 || faqItems.length === 0;
+      if (announce) $('[data-wp-faq-status]').textContent = `${count} matching questions`;
+    }
+    if (faqItems.length) {
+      $<HTMLElement>('[data-wp-faq-search]').hidden = false;
+      faqSearch.addEventListener('input', () => {
+        filterFaqs(true);
+        if (faqSearch.value.trim()) {
+          const first = faqItems.find((item) => !item.hidden);
+          if (first) first.open = true;
+        }
+      });
+      faqMore.addEventListener('click', () => {
+        faqExpanded = !faqExpanded;
+        filterFaqs();
+        if (!faqExpanded) faqMore.scrollIntoView({ behavior: 'instant', block: 'nearest' });
+      });
+      filterFaqs();
+    }
+
+    update();
+  }
+</script>
+
+<style>
+  :global(body.wpc-landing), :global(body.wpc-landing main) { background: var(--color-tint, #f6f5f0); }
+  .wp-decorated { position: relative; isolation: isolate; overflow: clip; }
+  .wp-hero { padding: 3rem 0 2.5rem; background: var(--color-tint, #f6f5f0); }
+  .wp-hero-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(20rem, .85fr); gap: 4.5rem; align-items: stretch; }
+  .wp-hero-copy { min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+  .wp-hero-form { position: relative; isolation: isolate; min-width: 0; scroll-margin-top: 6rem; }
+  h1 { margin: 0; color: #063b55; font-size: clamp(2.4rem, 3.8vw, 3.6rem); line-height: 1.1; letter-spacing: -.03em; font-weight: 650; text-wrap: balance; }
+  h2 { margin: 0; color: #063b55; font-size: clamp(1.65rem, 2.5vw, 2.2rem); line-height: 1.22; letter-spacing: -.025em; font-weight: 650; text-wrap: balance; }
+  h3 { margin: 0; color: #063b55; font-size: 1.15rem; line-height: 1.4; font-weight: 650; }
+  p { line-height: 1.65; }
+  .wp-eyebrow { display: flex; align-items: center; gap: .45rem; margin: 0 0 .8rem; color: #075477; font-size: .9rem; font-weight: 650; line-height: 1.4; }
+  .wp-lead { margin: 1.25rem 0 1.75rem; max-width: 43rem; color: #3f4e56; font-size: 1.1rem; }
+  .wp-benefits { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; margin: 0 0 1.75rem; padding: 1.5rem 0; border-block: 1px solid #cfd2ce; list-style: none; }
+  .wp-benefits li { display: flex; align-items: flex-start; gap: .75rem; }
+  .wp-benefits li > span { display: flex; flex: none; align-items: center; justify-content: center; width: 2.5rem; height: 2.5rem; border-radius: .7rem; background: #075477; color: #fff; }
+  .wp-benefits strong { display: block; color: #063b55; font-size: 1rem; line-height: 1.4; }
+  .wp-benefits small { display: block; margin-top: .2rem; color: #46545c; font-size: .9rem; line-height: 1.5; }
+  .wp-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; }
+  .wp-primary, .wp-secondary { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 3rem; padding: .7rem 1.2rem; border-radius: .65rem; font-weight: 650; line-height: 1.35; text-decoration: none; cursor: pointer; text-align: center; }
+  .wp-primary { border: 1px solid #b8460c; background: #b8460c; color: #fff; }
+  .wp-primary:hover { background: #a93f0a; border-color: #a93f0a; color: #fff; }
+  .wp-secondary { border: 1px solid #075477; background: rgb(252 251 247 / .85); color: #075477; }
+  .wp-secondary:hover { background: #e7edef; }
+  .wp-link { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.75rem; padding: 0; border: 0; background: transparent; color: #075477; font-size: .92rem; font-weight: 650; text-decoration: none; cursor: pointer; }
+  .wp-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .wp-reply { margin: 1rem 0 0; color: #46545c; font-size: .9rem; }
+  :global(.wpc-landing.ad-landing-enhanced #quote > .card),
+  :global(.wpc-landing #closing .card) { background: #fcfbf7; border: 1px solid #dcdbd0; box-shadow: none; border-radius: 1rem; }
+  .wp-whatsapp { display: flex; justify-content: center; align-items: center; gap: .5rem; min-height: 2.75rem; margin-top: .6rem; color: #fff; font-size: .9rem; font-weight: 600; }
+  .wp-form-note { margin: .6rem 0 0; padding: .5rem; border-radius: .5rem; background: #fcfbf7; color: #46545c; text-align: center; }
+  .wp-trust { position: relative; padding: 0 0 1.5rem; background: var(--color-tint, #f6f5f0); scroll-margin-top: 5rem; }
+  .wp-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0 0 1.75rem; padding: 1.25rem 0; border-block: 1px solid #d5d6cf; }
+  .wp-stats > div { display: flex; flex-direction: column-reverse; align-items: center; justify-content: center; gap: .2rem; padding: 0 1rem; text-align: center; }
+  .wp-stats > div + div { border-left: 1px solid #d5d6cf; }
+  .wp-stats dd { margin: 0; color: #075477; font-size: 1.8rem; font-weight: 650; line-height: 1.2; }
+  .wp-stats dt { color: #46545c; font-size: .9rem; }
+  .wp-logo-controls { display: flex; justify-content: flex-end; margin-top: .25rem; }
+  .wp-logo-controls button { font-size: .85rem; font-weight: 500; min-height: 2rem; }
+  .wp-logos-paused :global(.marquee-list) { animation-play-state: paused !important; }
+  .wp-section { position: relative; padding: 3.25rem 0; background: var(--color-tint, #f6f5f0); scroll-margin-top: 5rem; color: #28333b; }
+  .wp-anchor { position: absolute; top: 0; scroll-margin-top: 5rem; }
+  .wp-heading { max-width: 54rem; margin-bottom: 1.75rem; }
+  .wp-heading > :global(p:not(.wp-eyebrow)), .wp-heading > div > :global(p:not(.wp-eyebrow)) { margin: .75rem 0 0; color: #46545c; font-size: 1.02rem; }
+  .wp-heading a { color: #075477; }
+  .wp-heading-row { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, .7fr); gap: 2rem; align-items: end; max-width: none; }
+
+  .wp-reg { border: 1px solid #cbd1d0; border-radius: 1.25rem; background: #fcfbf7; overflow: hidden; }
+  .wp-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; padding: .6rem; background: #e9ebE9; border-bottom: 1px solid #d5d8d5; }
+  .wp-tabs button { display: flex; align-items: center; justify-content: center; gap: .6rem; min-height: 3.25rem; padding: .65rem 1rem; border: 0; border-radius: .7rem; background: transparent; color: #3f4e56; font-weight: 650; cursor: pointer; }
+  .wp-tabs button:hover { background: #f6f5f0; }
+  .wp-tabs button[aria-selected="true"] { background: #075477; color: #fff; }
+  .wp-reg-panel { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, .75fr); gap: 2rem; padding: 1.5rem; align-items: stretch; }
+  .wp-reg-copy { min-width: 0; padding: .5rem; align-self: center; }
+  .wp-reg-panel > .wp-reg-copy { padding-inline: .5rem 1rem; }
+  .wp-reference { margin: 0 0 .6rem; color: #075477; font-size: .88rem; font-weight: 650; }
+  .wp-reg-copy h3 { font-size: clamp(1.35rem, 2vw, 1.8rem); line-height: 1.25; }
+  .wp-reg-copy > :global(p:not(.wp-reference)), .wp-reg-copy > :global(div.rich-copy) { margin: 1rem 0; color: #46545c; }
+  .wp-checks { display: grid; gap: .75rem; margin: 1.25rem 0 1.5rem; padding: 0; list-style: none; color: #35434b; }
+  .wp-checks li { display: flex; align-items: flex-start; gap: .65rem; line-height: 1.5; }
+  .wp-checks :global(svg) { flex: none; margin-top: .1rem; color: #075477; }
+  .wp-reg-visual { display: flex; align-items: center; justify-content: center; min-width: 0; padding: 1.75rem; border-radius: 1rem; background: linear-gradient(145deg, #075477, #063b55); }
+  .wp-reg-visual > img { width: 100%; height: 100%; max-height: 32rem; min-height: 18rem; object-fit: cover; border-radius: .75rem; }
+  .wp-document { width: 100%; max-width: 28rem; padding: 1.5rem; border-radius: .85rem; background: #fcfbf7; box-shadow: 0 16px 35px rgb(3 35 50 / .2); }
+  .wp-document-head { display: flex; align-items: center; gap: .85rem; padding-bottom: 1.1rem; border-bottom: 2px solid #075477; }
+  .wp-document-head > span { display: flex; flex: none; align-items: center; justify-content: center; width: 3rem; height: 3rem; border-radius: .7rem; background: #e6eef0; color: #075477; }
+  .wp-document-head small { display: block; color: #52606a; font-size: .8rem; margin-bottom: .2rem; }
+  .wp-document-head strong { display: block; color: #063b55; font-size: 1.25rem; line-height: 1.3; }
+  .wp-document dl { margin: 0; }
+  .wp-document dl > div { padding: .85rem 0; border-bottom: 1px solid #dedfd9; }
+  .wp-document dt { display: flex; align-items: center; gap: .6rem; color: #46545c; font-size: .85rem; }
+  .wp-document dt span { color: #075477; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .wp-document dd { margin: .2rem 0 0 1.8rem; color: #063b55; font-weight: 600; }
+  .wp-document > p { margin: 1rem 0 0; color: #52606a; font-size: .8rem; }
+  .wp-note { margin: .85rem 0 0; color: #46545c; font-size: .88rem; }
+
+  .wp-guide { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 1.5rem; align-items: stretch; }
+  .wp-guide-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; gap: 1.15rem 1rem; min-width: 0; margin: 0; padding: 1.5rem; border: 1px solid #d3d5ce; border-radius: 1.25rem; background: #fcfbf7; }
+  .wp-field { display: grid; align-content: start; gap: .45rem; min-width: 0; }
+  .wp-field > label { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; color: #28333b; font-size: .93rem; font-weight: 600; }
+  .wp-field > label > span { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: #e6eef0; color: #075477; font-size: .8rem; }
+  small { font-weight: 400; }
+  input, select { color: #28333b; font: inherit; }
+  .wp-field input, .wp-field select { width: 100%; min-width: 0; min-height: 3rem; padding: .65rem .8rem; border: 1px solid #7f8177; border-radius: .6rem; background: #fffefa; }
+  .wp-extras { grid-column: 1 / -1; min-width: 0; margin: 0; padding: 1rem 0 0; border: 0; border-top: 1px solid #dcded7; }
+  .wp-extras legend { float: left; width: 100%; margin-bottom: .5rem; padding: 0; font-size: .93rem; font-weight: 600; }
+  .wp-extras > div { clear: both; display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; }
+  .wp-extras label { display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; cursor: pointer; font-size: .92rem; }
+  input[type="checkbox"] { accent-color: #075477; }
+  .wp-extras input, .wp-checklists input { flex: none; width: 1.1rem; height: 1.1rem; }
+  .wp-result { display: flex; flex-direction: column; min-width: 0; padding: 1.75rem; border-radius: 1.25rem; background: linear-gradient(145deg, #075477, #063b55); color: #fff; scroll-margin-top: 6rem; }
+  .wp-result .wp-eyebrow, .wp-sds-detail .wp-eyebrow, .wp-closing .wp-eyebrow { color: #e1e7e9; }
+  .wp-result h3 { color: #fff; font-size: 1.6rem; overflow-wrap: anywhere; }
+  .wp-result-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin: 1.25rem 0; padding: 1rem 0; border-block: 1px solid rgb(255 255 255 / .3); }
+  .wp-result-list dt { margin-bottom: .3rem; color: #e1e7e9; font-size: .85rem; }
+  .wp-result-list dd { margin: 0; color: #fff; font-weight: 650; line-height: 1.45; }
+  .wp-result p:not(.wp-eyebrow) { margin: 0 0 .9rem; color: #fff; font-size: .96rem; }
+  .wp-result-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; margin-top: auto; padding-top: .75rem; }
+  .wp-reset { min-height: 2.75rem; padding: .4rem .2rem; border: 0; background: transparent; color: #fff; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+  .wp-section-search label { display: block; margin-bottom: .5rem; color: #28333b; font-size: .9rem; font-weight: 600; }
+  .wp-section-search > div { display: flex; align-items: center; gap: .6rem; padding: 0 .85rem; border: 1px solid #7f8177; border-radius: .65rem; background: #fcfbf7; color: #075477; }
+  .wp-section-search input { width: 100%; min-width: 0; min-height: 3rem; border: 0; outline: 0; background: transparent; }
+  .wp-section-search > div:focus-within { outline: 2px solid #075477; outline-offset: 2px; }
+  .wp-sds-layout { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, .7fr); gap: 1.5rem; align-items: stretch; }
+  .wp-sds-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
+  .wp-sds-grid button { display: flex; align-items: center; gap: .75rem; min-height: 3.75rem; padding: .65rem .85rem; border: 1px solid #c9ceca; border-radius: .7rem; background: #fcfbf7; color: #28333b; text-align: left; font-size: .93rem; line-height: 1.35; cursor: pointer; }
+  .wp-sds-grid button > span:first-child { flex: none; color: #075477; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .wp-sds-grid button:hover { border-color: #075477; background: #edf1f0; }
+  .wp-sds-grid button[aria-pressed="true"] { border-color: #075477; background: #075477; color: #fff; }
+  .wp-sds-grid button[aria-pressed="true"] > span:first-child { color: #fff; }
+  .wp-sds-detail { display: flex; flex-direction: column; justify-content: center; min-height: 22rem; padding: 1.75rem; border-radius: 1.25rem; background: linear-gradient(145deg, #075477, #063b55); color: #fff; }
+  .wp-detail-number { margin: 0 0 1rem; color: #fff; font-size: 4rem; font-weight: 650; line-height: 1; letter-spacing: -.04em; }
+  .wp-sds-detail h3 { color: #fff; font-size: 1.6rem; }
+  .wp-sds-detail > p:not(.wp-eyebrow):not(.wp-detail-number) { margin: 1rem 0 1.5rem; color: #fff; }
+  .wp-detail-link { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; color: #fff; font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
+  .wp-empty { padding: 1.5rem; border: 1px dashed #7f8177; border-radius: .7rem; color: #46545c; }
+
+  .wp-documents { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 2.5rem; align-items: start; }
+  .wp-documents > .wp-heading { margin-bottom: 0; }
+  .wp-progress { margin-top: 1.5rem; max-width: 26rem; }
+  .wp-progress label { display: block; margin-bottom: .5rem; color: #075477; font-weight: 650; }
+  .wp-progress progress { display: block; width: 100%; height: .65rem; overflow: hidden; border: 0; border-radius: 999px; background: #d9dcda; accent-color: #075477; }
+  .wp-progress progress::-webkit-progress-bar { background: #d9dcda; border-radius: 999px; }
+  .wp-progress progress::-webkit-progress-value { background: #075477; border-radius: 999px; }
+  .wp-progress progress::-moz-progress-bar { background: #075477; }
+  .wp-heading .wp-nda { display: flex; align-items: flex-start; gap: .65rem; margin-top: 1.5rem; font-size: .92rem; }
+  .wp-nda :global(svg) { flex: none; margin-top: .15rem; color: #075477; }
+  .wp-checklists { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+  .wp-checklists fieldset { min-width: 0; margin: 0; padding: 1.25rem; border: 1px solid #d3d5ce; border-radius: 1rem; background: #fcfbf7; }
+  .wp-checklists legend { float: left; width: 100%; padding: 0 0 .75rem; color: #063b55; font-weight: 650; line-height: 1.4; }
+  .wp-checklists label { clear: both; display: flex; align-items: flex-start; gap: .65rem; min-height: 3.5rem; padding: .85rem 0; border-top: 1px solid #dedfd9; color: #35434b; font-size: .93rem; line-height: 1.45; cursor: pointer; }
+  .wp-checklists input { margin-top: .15rem; }
+
+  .wp-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; margin: 0; padding: 0; list-style: none; }
+  .wp-steps li { padding: 1.5rem; border: 1px solid #d3d5ce; border-radius: 1rem; background: rgb(252 251 247 / .94); }
+  .wp-steps li > span { display: flex; align-items: center; justify-content: center; width: 2.5rem; height: 2.5rem; margin-bottom: 1rem; border-radius: 50%; background: #075477; color: #fff; font-weight: 650; }
+  .wp-steps p { margin: .65rem 0 0; color: #46545c; font-size: .94rem; }
+  .wp-cases { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; }
+  .wp-cases article { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border: 1px solid #d3d5ce; border-radius: 1rem; background: #fcfbf7; }
+  .wp-case-image { display: block; aspect-ratio: 16 / 10; overflow: hidden; background: #e5e6e3; }
+  .wp-case-image img { display: block; width: 100%; height: 100%; object-fit: contain; }
+  .wp-case-image { background: #fff; }
+  .wp-cases article > div { display: flex; flex: 1; flex-direction: column; padding: 1.25rem; }
+  .wp-cases h3 { font-size: 1.05rem; margin-bottom: .75rem; }
+  .wp-cases h3 a { color: inherit; text-decoration: none; }
+  .wp-cases .wp-link { margin-top: auto; align-self: flex-start; }
+  :global(body.wpc-landing.ad-landing-enhanced main > section#reviews figure.card) { height: 100%; padding: 1.25rem; border: 1px solid #d3d5ce; border-radius: 1rem; background: #fcfbf7; box-shadow: none; }
+  :global(body.wpc-landing.ad-landing-enhanced main > section#reviews figure.card figcaption) { border-top: 1px solid #dcded7; padding-top: 1rem; }
+  .wp-faq-layout { display: grid; grid-template-columns: minmax(0, .65fr) minmax(0, 1.35fr); gap: 3rem; align-items: start; }
+  .wp-faqs details { border-bottom: 1px solid #c9ceca; }
+  .wp-faqs details:first-child { border-top: 1px solid #c9ceca; }
+  summary { cursor: pointer; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  .wp-faqs summary { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1.1rem 0; color: #063b55; font-weight: 600; }
+  .wp-faqs summary :global(svg) { flex: none; }
+  details[open] > summary :global(svg) { transform: rotate(180deg); }
+  .wp-faqs details > p { margin: 0; padding: 0 1.5rem 1.2rem 0; color: #35434b; }
+  .wp-offices ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 1rem; margin: 0; padding: 0; list-style: none; }
+  .wp-offices li { padding: 1.25rem; border: 1px solid #d3d5ce; border-radius: 1rem; background: #fcfbf7; }
+  .wp-offices h3 { display: flex; align-items: center; gap: .5rem; }
+  .wp-offices address { margin-top: .65rem; color: #46545c; font-style: normal; line-height: 1.6; font-size: .93rem; }
+  .wp-closing { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3rem; align-items: center; padding: 2.5rem; border-radius: 1.25rem; background: linear-gradient(125deg, #075477, #063b55); }
+  .wp-closing h2, .wp-closing-copy > p, .wp-contact a, .wp-summary { color: #fff; }
+  :global(body.wpc-landing.ad-landing-enhanced main > section#closing .wp-closing-copy h2) { color: #fff; }
+  .wp-closing-copy > p:not(.wp-eyebrow) { margin: 1rem 0 0; }
+  .wp-summary { margin-top: 1.5rem; padding: 1rem 0; border-block: 1px solid rgb(255 255 255 / .4); }
+  .wp-summary :global(p) { margin: .3rem 0 0; color: #fff; }
+  .wp-contact { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; margin-top: 1.5rem; }
+  .wp-contact a { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; font-weight: 600; }
+  .wp-declaration { padding: 1.5rem 0 2.5rem; background: var(--color-tint, #f6f5f0); color: #46545c; font-size: .9rem; }
+  .wp-declaration > div > div { padding-top: 1.5rem; border-top: 1px solid #d5d6cf; }
+  .wp-declaration h2 { margin-bottom: .6rem; font-size: .95rem; }
+  .wp-custom-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem; align-items: center; }
+  .wp-custom-image { width: 100%; height: auto; border-radius: 1rem; }
+  .wp-custom-items { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1rem; margin-top: 1rem; }
+  :global(.wpc-landing .wp-custom-copy) { margin-top: 1rem; color: #46545c; }
+  :global(.wpc-landing .wp-selection-note) { margin: .4rem 0 0; color: #075477; font-size: .875rem; line-height: 1.5; }
+  :global(.wpc-landing .wp-hero-form .field), :global(.wpc-landing #closing .field) { border-color: #7f8177; background-color: #fffefa; min-height: 3rem; }
+  :global(.wpc-landing form[data-lead-form] button[type="submit"]) { background: #b8460c; border-color: #b8460c; color: #fff; min-height: 3rem; }
+  :global(.wpc-landing form[data-lead-form] button[type="submit"]:hover) { background: #a93f0a; border-color: #a93f0a; }
+  :global(.wpc-landing [hidden]) { display: none !important; }
+  [hidden] { display: none !important; }
+  :is(button, a, input, select, summary, [tabindex]):focus-visible { outline: 3px solid #075477; outline-offset: 3px; }
+  .wp-section-search input:focus-visible { outline: none; }
+  .wp-result :is(button, a):focus-visible, .wp-sds-detail a:focus-visible, .wp-closing-copy a:focus-visible, .wp-whatsapp:focus-visible { outline-color: #fff; }
+  .wp-tabs button:focus-visible { outline-offset: -3px; }
+
+  @media (max-width: 63.99rem) {
+    .wp-hero-grid { grid-template-columns: minmax(0, 1fr); gap: 2.5rem; }
+    .wp-hero-form { width: 100%; max-width: 38rem; margin-inline: auto; }
+    .wp-whatsapp { color: #075477; }
+    .wp-whatsapp:focus-visible { outline-color: #075477; }
+    .wp-guide, .wp-documents, .wp-faq-layout, .wp-closing, .wp-sds-layout { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+    .wp-sds-detail { position: static; min-height: 0; order: -1; }
+    .wp-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .wp-reg-panel { grid-template-columns: minmax(0, 1fr); }
+    .wp-reg-visual { padding: 1.25rem; }
+    .wp-document { max-width: 36rem; }
+  }
+  @media (max-width: 47.99rem) {
+    .wp-hero { padding: 1.75rem 0 2rem; }
+    .wp-section { padding: 2.5rem 0; }
+    h1 { font-size: 2.25rem; }
+    .wp-lead { font-size: 1rem; }
+    .wp-guide-fields, .wp-checklists, .wp-cases, .wp-custom-grid, .wp-heading-row { grid-template-columns: minmax(0, 1fr); }
+    .wp-benefits { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem .75rem; padding: 1.1rem 0; }
+    .wp-benefits li { flex-direction: column; gap: .25rem; }
+    .wp-benefits li > span { display: none; }
+    .wp-benefits strong { font-size: .92rem; }
+    .wp-benefits small { font-size: .84rem; }
+    .wp-heading-row { gap: 1rem; }
+    .wp-hero-copy .wp-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+    .wp-hero-copy .wp-actions > a { padding: .6rem .5rem; font-size: .9rem; }
+    .wp-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 0; }
+    .wp-stats > div:nth-child(3) { border-left: 0; }
+    .wp-tabs { gap: .25rem; padding: .4rem; }
+    .wp-tabs button { flex-direction: column; gap: .3rem; padding: .6rem .25rem; font-size: .85rem; text-align: center; }
+    .wp-reg-panel { padding: .85rem; gap: 1rem; }
+    .wp-reg-copy { padding: .25rem; }
+    .wp-reg-visual { padding: .85rem; }
+    .wp-document { padding: 1rem; }
+    .wp-guide-fields, .wp-result { padding: 1.1rem; }
+    .wp-sds-grid { grid-template-columns: minmax(0, 1fr); }
+    .wp-sds-grid button { min-height: 3rem; }
+    .wp-sds-detail { padding: 1.25rem; }
+    .wp-steps { gap: .75rem; }
+    .wp-steps li { padding: 1rem; }
+    .wp-closing { padding: 1.25rem; }
+    #reviews :global([data-reviews] > div) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; margin: 0; padding: 0; overflow: visible; }
+  }
+  @media (max-width: 23rem) {
+    .wp-steps, .wp-result-list { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .wp-logo-controls { display: none; }
+  }
+  @media (forced-colors: active) {
+    :is(button, a, input, select, summary):focus-visible { outline: 3px solid Highlight; }
+  }
+
+  h1 > span { color: #075477; }
+  .wp-signal-dot { width: .55rem; height: .55rem; border-radius: 50%; background: #075477; box-shadow: 0 0 0 4px rgb(7 84 119 / .13); }
+  .wp-hero-connect { padding: 1.25rem; border-radius: 1.15rem; background: linear-gradient(145deg, #075477, #063b55); color: #fff; }
+  .wp-connect-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+  .wp-connect-top small { color: #e1e7e9; font-size: .82rem; }
+  .wp-connect-top p { margin: .15rem 0 0; color: #fff; font-size: 1.1rem; font-weight: 650; }
+  .wp-connect-body { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); align-items: center; gap: 1rem; padding: .75rem 0 1rem; }
+  .wp-orbit { position: relative; display: grid; place-items: center; width: 100%; max-width: 15rem; aspect-ratio: 1; justify-self: center; }
+  .wp-orbit-ring { position: absolute; inset: 0; border: 1px solid rgb(255 255 255 / .35); border-radius: 50%; animation: wp-pulse 4s ease-out infinite; }
+  .wp-orbit-ring:nth-child(2) { inset: 13%; animation-delay: -1.3s; }
+  .wp-orbit-ring:nth-child(3) { inset: 26%; animation-delay: -2.6s; }
+  .wp-orbit-core { position: relative; display: grid; place-items: center; width: 38%; aspect-ratio: 1; border-radius: 1.25rem; background: #fcfbf7; color: #075477; box-shadow: 0 10px 30px rgb(3 35 50 / .25); }
+  .wp-orbit-core svg { width: 62%; height: auto; }
+  .wp-is-hidden { display: none; }
+  @keyframes wp-pulse { 0%, 100% { opacity: .35; transform: scale(.94); } 50% { opacity: 1; transform: scale(1.03); } }
+  .wp-hero-devices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+  .wp-hero-devices button { display: flex; align-items: center; gap: .5rem; min-height: 3rem; padding: .5rem .65rem; border: 1px solid rgb(255 255 255 / .35); border-radius: .6rem; background: rgb(6 59 85 / .65); color: #fff; text-align: left; font-size: .88rem; cursor: pointer; }
+  .wp-hero-devices svg { flex: none; width: 1.2rem; height: 1.2rem; }
+  .wp-hero-devices button:hover { background: #0d6a86; }
+  .wp-hero-devices button[aria-pressed="true"] { background: #fcfbf7; border-color: #fcfbf7; color: #063b55; font-weight: 650; }
+  .wp-connect-bottom { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-top: .9rem; border-top: 1px solid rgb(255 255 255 / .3); }
+  .wp-connect-bottom p { margin: 0; min-width: 0; line-height: 1.4; }
+  .wp-connect-bottom strong { display: block; font-size: .95rem; }
+  .wp-connect-bottom p > span { display: block; margin-top: .15rem; color: #e1e7e9; font-size: .83rem; }
+  .wp-connect-bottom button { display: inline-flex; flex: none; align-items: center; gap: .4rem; min-height: 2.75rem; padding: .5rem .8rem; border: 1px solid rgb(255 255 255 / .65); border-radius: .6rem; background: transparent; color: #fff; font-weight: 650; cursor: pointer; }
+  .wp-connect-bottom button:hover { background: rgb(255 255 255 / .12); }
+  .wp-hero-points { display: flex; flex-wrap: wrap; gap: .6rem 1.25rem; margin: 1.1rem 0 0; padding: 0; list-style: none; color: #3f4e56; font-size: .9rem; }
+  .wp-hero-points li { display: flex; align-items: center; gap: .4rem; }
+  .wp-hero-points :global(svg) { flex: none; color: #075477; }
+
+  .wp-explorer { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 1.5rem; align-items: stretch; }
+  .wp-explorer-controls { display: grid; align-content: space-between; gap: 1.5rem; min-width: 0; padding: 1.5rem; border: 1px solid #d3d5ce; border-radius: 1.25rem; background: #fcfbf7; }
+  .wp-fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+  .wp-fieldset legend { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: .9rem; padding: 0; color: #063b55; font-weight: 650; }
+  .wp-fieldset legend > span { display: inline-flex; align-items: center; justify-content: center; width: 1.65rem; height: 1.65rem; border-radius: 50%; background: #075477; color: #fff; font-size: .82rem; }
+  .wp-fieldset legend small { color: #46545c; font-size: .85rem; }
+  .wp-device-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .6rem; }
+  .wp-device { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .5rem; min-height: 6.5rem; padding: .8rem .4rem; border: 1px solid #cbd1d0; border-radius: .75rem; background: #fffefa; color: #075477; text-align: center; font-size: .84rem; line-height: 1.3; cursor: pointer; transition: background .18s, border-color .18s; }
+  .wp-device input { position: absolute; top: .4rem; right: .4rem; width: .8rem; height: .8rem; margin: 0; opacity: 0; }
+  .wp-device svg { width: 1.9rem; height: 1.9rem; }
+  .wp-device:hover { border-color: #075477; background: #edf3f4; }
+  .wp-device:has(input:checked) { background: #075477; border-color: #075477; color: #fff; }
+  .wp-device:has(input:focus-visible), .wp-chips label:has(input:focus-visible) { outline: 3px solid #075477; outline-offset: 3px; }
+  .wp-chips { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .wp-chips label { display: inline-flex; align-items: center; gap: .45rem; min-height: 2.75rem; padding: .45rem .7rem; border: 1px solid #cbd1d0; border-radius: 999px; background: #fffefa; color: #28333b; font-size: .88rem; cursor: pointer; }
+  .wp-chips label:has(input:checked) { border-color: #075477; background: #e8f0f2; color: #063b55; }
+  .wp-chips input { width: 1rem; height: 1rem; margin: 0; }
+  .wp-input-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+
+  .wp-plan { min-width: 0; padding: 1.5rem; border-radius: 1.25rem; background: linear-gradient(145deg, #075477, #063b55); color: #fff; }
+  .wp-plan-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+  .wp-plan .wp-eyebrow, .wp-help-panel .wp-eyebrow { color: #e1e7e9; }
+  .wp-plan-head .wp-eyebrow { margin: 0; }
+  .wp-plan-head > span { padding: .2rem .65rem; border: 1px solid rgb(255 255 255 / .4); border-radius: 999px; font-size: .8rem; }
+  .wp-plan-visual { display: flex; align-items: center; gap: 1.25rem; margin: 1rem 0 1.25rem; padding: 1rem 0; border-block: 1px solid rgb(255 255 255 / .25); }
+  .wp-plan-device { display: grid; place-items: center; flex: none; width: 5.5rem; height: 5.5rem; margin: .3rem; border-radius: 1.25rem; background: #fcfbf7; color: #075477; box-shadow: 0 0 0 6px rgb(255 255 255 / .1), 0 0 0 12px rgb(255 255 255 / .05); }
+  .wp-plan-device svg { width: 3.4rem; height: 3.4rem; }
+  .wp-plan-connections { display: flex; flex-wrap: wrap; gap: .4rem; }
+  .wp-plan-connections :global(span) { padding: .3rem .6rem; border: 1px solid rgb(255 255 255 / .4); border-radius: 999px; background: rgb(6 59 85 / .6); color: #fff; font-size: .82rem; }
+  .wp-plan h3 { color: #fff; font-size: 1.55rem; line-height: 1.25; }
+  .wp-plan p { margin: .6rem 0 0; color: #fff; font-size: .94rem; }
+  .wp-plan-steps { display: grid; gap: 1rem; margin: 1.25rem 0; padding: 0; list-style: none; }
+  .wp-plan-steps li { position: relative; display: flex; gap: .75rem; }
+  .wp-plan-steps li:not(:last-child)::after { content: ""; position: absolute; top: 1.8rem; bottom: -.8rem; left: .8rem; width: 1px; background: rgb(255 255 255 / .4); }
+  .wp-plan-steps li > span { display: flex; flex: none; align-items: center; justify-content: center; width: 1.65rem; height: 1.65rem; border: 1px solid rgb(255 255 255 / .6); border-radius: 50%; font-size: .8rem; }
+  .wp-plan-steps strong { font-size: .96rem; }
+  .wp-plan-steps p { margin-top: .2rem; font-size: .9rem; line-height: 1.5; }
+  .wp-plan-extra { margin-bottom: 1rem; padding: .8rem 1rem; border-left: 3px solid #fff; background: rgb(255 255 255 / .1); font-size: .9rem; line-height: 1.5; }
+  .wp-plan-related { padding-top: 1rem; border-top: 1px solid rgb(255 255 255 / .3); font-size: .9rem; }
+  .wp-plan-related ul { display: flex; flex-wrap: wrap; gap: .4rem; margin: .6rem 0 0; padding: 0; list-style: none; }
+  .wp-plan-related :global(li) { padding: .3rem .55rem; border-radius: .4rem; background: rgb(255 255 255 / .12); font-size: .82rem; }
+  .wp-plan-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; margin-top: 1.25rem; }
+  .wp-plan .wp-plan-disclaimer { margin-top: 1rem; color: #e1e7e9; font-size: .8rem; line-height: 1.5; }
+
+  .wp-toggle { display: flex; justify-self: end; padding: .3rem; border: 1px solid #cbd1d0; border-radius: .8rem; background: #e9ebe9; }
+  .wp-toggle button { min-height: 2.85rem; padding: .55rem 1rem; border: 0; border-radius: .55rem; background: transparent; color: #3f4e56; font-weight: 650; cursor: pointer; }
+  .wp-toggle button[aria-pressed="true"] { background: #075477; color: #fff; }
+  .wp-journey ol { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; margin: 0; padding: 0; list-style: none; }
+  .wp-journey li { padding: 1.4rem; border: 1px solid #d3d5ce; border-radius: 1rem; background: #fcfbf7; }
+  .wp-journey-number { display: block; margin-bottom: 1rem; color: #52606a; font-size: 1.8rem; font-weight: 650; line-height: 1; }
+  .wp-journey small { display: block; margin-bottom: .4rem; color: #46545c; font-size: .83rem; font-weight: 600; }
+  .wp-journey p { margin: .65rem 0 0; color: #46545c; font-size: .94rem; }
+  .wp-journey-us li { border-color: #075477; background: #075477; }
+  .wp-journey-us .wp-journey-number, .wp-journey-us h3, .wp-journey-us p, .wp-journey-us small { color: #fff; }
+  .wp-parallel { display: grid; grid-template-columns: minmax(0, .7fr) minmax(0, 1.3fr); gap: 2rem; align-items: center; margin-top: 1.25rem; padding: 1.5rem; border: 1px solid #d3d5ce; border-radius: 1rem; background: rgb(252 251 247 / .95); }
+  .wp-parallel-intro p { margin: .6rem 0 0; color: #46545c; font-size: .94rem; }
+  .wp-timeline { display: grid; gap: .65rem; }
+  .wp-timeline > div { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: .75rem; align-items: center; font-size: .88rem; color: #35434b; }
+  .wp-bar { position: relative; display: block; height: 1.25rem; border-radius: .3rem; background: #e5e6e3; overflow: hidden; }
+  .wp-bar::after { content: ""; position: absolute; inset: 0 auto 0 0; border-radius: .3rem; background: #075477; }
+  .wp-bar-1::after { width: 20%; }
+  .wp-bar-2::after { left: 20%; width: 55%; background: #0d6a86; }
+  .wp-bar-3::after { left: 20%; width: 55%; background: #075477; }
+  .wp-bar-4::after { left: 75%; width: 25%; background: #063b55; }
+
+  .wp-help { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 1.5rem; }
+  .wp-help-list { display: grid; gap: .6rem; align-content: start; }
+  .wp-help-list button { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3.75rem; padding: .8rem 1rem; border: 1px solid #d3d5ce; border-radius: .75rem; background: #fcfbf7; color: #28333b; text-align: left; font-weight: 600; cursor: pointer; }
+  .wp-help-list button:hover { border-color: #075477; }
+  .wp-help-list button[aria-selected="true"] { background: #075477; border-color: #075477; color: #fff; }
+  .wp-help-list :global(svg) { flex: none; }
+  .wp-help-panel { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; padding: 2rem; border-radius: 1.25rem; background: linear-gradient(145deg, #075477, #063b55); color: #fff; }
+  .wp-help-panel h3 { color: #fff; font-size: clamp(1.4rem, 2.2vw, 1.9rem); line-height: 1.25; }
+  .wp-help-panel > p:not(.wp-eyebrow) { margin: 1rem 0; color: #fff; }
+  .wp-help-panel ul { display: grid; gap: .85rem; margin: .25rem 0 1.5rem; padding: 0; list-style: none; }
+  .wp-help-panel li { display: flex; align-items: flex-start; gap: .65rem; line-height: 1.5; }
+  .wp-help-panel li :global(svg) { flex: none; }
+
+  .wp-readiness { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 2.5rem; align-items: center; }
+  .wp-readiness-copy > p:not(.wp-eyebrow) { margin: .75rem 0 0; color: #46545c; }
+  .wp-readiness-score { display: flex; align-items: center; gap: 1.1rem; margin: 1.5rem 0; padding: 1.25rem; border: 1px solid #d3d5ce; border-radius: 1rem; background: #fcfbf7; }
+  .wp-readiness-score p { margin: .35rem 0 0; color: #46545c; font-size: .92rem; }
+  .wp-ring { --wp-progress: 0%; display: grid; place-items: center; flex: none; width: 4.75rem; height: 4.75rem; border-radius: 50%; background: conic-gradient(#075477 var(--wp-progress), #dfe1dc 0); }
+  .wp-ring > span { display: grid; place-items: center; width: 3.8rem; height: 3.8rem; border-radius: 50%; background: #fcfbf7; color: #075477; font-weight: 700; }
+  .wp-documents { min-width: 0; margin: 0; padding: .5rem 1.25rem; border: 1px solid #d3d5ce; border-radius: 1rem; background: #fcfbf7; }
+  .wp-documents legend { float: left; width: 100%; padding: .75rem 0; color: #063b55; font-weight: 650; }
+  .wp-documents label { clear: both; display: flex; align-items: flex-start; gap: .8rem; padding: 1rem 0; border-top: 1px solid #dedfd9; cursor: pointer; }
+  .wp-documents input { flex: none; width: 1.15rem; height: 1.15rem; margin: .2rem 0 0; }
+  .wp-documents strong { display: block; color: #063b55; line-height: 1.4; }
+  .wp-documents small { display: block; margin-top: .2rem; color: #46545c; font-size: .88rem; line-height: 1.5; }
+
+  .wp-process { overflow: hidden; border: 1px solid #d3d5ce; border-radius: 1.25rem; background: #fcfbf7; }
+  .wp-process-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .4rem; padding: .6rem; background: #e9ebe9; border-bottom: 1px solid #d5d8d5; }
+  .wp-process-tabs button { display: flex; flex-direction: column; align-items: flex-start; gap: .6rem; padding: .85rem; border: 0; border-radius: .7rem; background: transparent; color: #3f4e56; text-align: left; font-size: .9rem; font-weight: 600; line-height: 1.35; cursor: pointer; }
+  .wp-process-tabs button > span:first-child { display: flex; align-items: center; justify-content: center; width: 1.8rem; height: 1.8rem; border-radius: 50%; background: #fcfbf7; color: #075477; }
+  .wp-process-tabs button[aria-selected="true"] { background: #075477; color: #fff; }
+  .wp-process-panel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem 2.5rem; padding: 1.75rem; }
+  .wp-process-panel h3 { font-size: 1.5rem; }
+  .wp-process-panel > div > p:last-child { color: #46545c; }
+  .wp-process-panel dl { display: grid; gap: .85rem; margin: 0; }
+  .wp-process-panel dl > div { padding: 1rem; border-radius: .75rem; background: #f0f1ed; }
+  .wp-process-panel dl > div + div { background: #e8f0f2; }
+  .wp-process-panel dt { display: flex; align-items: center; gap: .5rem; color: #075477; font-weight: 650; }
+  .wp-process-panel dd { margin: .4rem 0 0; color: #35434b; line-height: 1.5; }
+  .wp-process-nav { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding-top: 1rem; border-top: 1px solid #dcded7; }
+  .wp-process-nav button:disabled { opacity: .45; cursor: default; text-decoration: none; }
+
+  .wp-approvals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
+  .wp-approvals article { display: flex; flex-direction: column; align-items: flex-start; padding: 1.4rem; border: 1px solid #d3d5ce; border-radius: 1rem; background: #fcfbf7; }
+  .wp-approvals article > p:not(.wp-reference) { margin: .75rem 0; color: #46545c; font-size: .93rem; }
+  .wp-approvals .wp-link { margin-top: auto; }
+  .wp-approvals label, .wp-included { display: flex; align-items: center; gap: .5rem; align-self: stretch; min-height: 3rem; margin-top: .5rem; padding-top: .75rem; border-top: 1px solid #dedfd9; color: #075477; font-size: .9rem; font-weight: 600; }
+  .wp-approvals label { cursor: pointer; }
+  .wp-approvals input { width: 1.05rem; height: 1.05rem; }
+  .wp-approvals article:has(input:checked) { border-color: #075477; box-shadow: inset 0 0 0 1px #075477; }
+
+  .wp-hero-connect :focus-visible, .wp-plan :focus-visible, .wp-help-panel :focus-visible { outline-color: #fff; }
+  .wp-process-tabs button:focus-visible { outline-offset: -3px; }
+
+  @media (max-width: 63.99rem) {
+    .wp-explorer, .wp-help, .wp-readiness, .wp-parallel { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+    .wp-toggle { justify-self: start; }
+    .wp-journey ol, .wp-approvals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .wp-process-tabs button { align-items: center; text-align: center; padding: .6rem .3rem; }
+  }
+  @media (max-width: 47.99rem) {
+    .wp-hero-connect { padding: 1rem; }
+    .wp-connect-body { grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+    .wp-orbit { max-width: 8.5rem; }
+    .wp-orbit-core { border-radius: .8rem; }
+    .wp-hero-devices { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .wp-hero-devices button { flex-direction: column; justify-content: center; gap: .3rem; padding: .5rem .25rem; text-align: center; font-size: .8rem; }
+    .wp-connect-bottom { flex-wrap: wrap; gap: .6rem; }
+    .wp-connect-bottom button { width: 100%; justify-content: center; }
+    .wp-explorer-controls, .wp-plan { padding: 1rem; }
+    .wp-device-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .wp-device { flex-direction: row; justify-content: flex-start; min-height: 4rem; padding: .65rem; text-align: left; }
+    .wp-device svg { flex: none; width: 1.5rem; height: 1.5rem; }
+    .wp-input-grid { grid-template-columns: minmax(0, 1fr); }
+    .wp-toggle { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+    .wp-toggle button { padding: .5rem; font-size: .88rem; }
+    .wp-journey ol { gap: .65rem; }
+    .wp-journey li { padding: 1rem; }
+    .wp-journey-number { margin-bottom: .6rem; font-size: 1.4rem; }
+    .wp-parallel { padding: 1rem; }
+    .wp-timeline > div { grid-template-columns: 6.5rem minmax(0, 1fr); gap: .5rem; font-size: .82rem; }
+    .wp-help-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .wp-help-list button { padding: .65rem; font-size: .85rem; line-height: 1.35; }
+    .wp-help-list :global(svg) { display: none; }
+    .wp-help-panel { padding: 1.25rem; }
+    .wp-process-tabs { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .wp-process-tabs button { align-items: center; justify-content: center; min-height: 3rem; }
+    .wp-process-tabs button > span:last-child { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+    .wp-process-panel { grid-template-columns: minmax(0, 1fr); padding: 1rem; }
+    .wp-approvals { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 23rem) {
+    .wp-journey ol, .wp-device-grid { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .wp-orbit-ring { animation: none; }
+    .wp-device { transition: none; }
+  }
+  @media (forced-colors: active) {
+    .wp-device input { position: static; opacity: 1; }
+  }
+</style>

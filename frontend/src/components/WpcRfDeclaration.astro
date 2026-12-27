@@ -1,0 +1,97 @@
+---
+import Icon from './Icon.astro';
+import EmcWaves from './EmcWaves.astro';
+import { wpcBands as defaultBands, wpcReportChecks as defaultChecks } from '../lib/wpcRf';
+import { interactiveEdits } from '../lib/landingInteractiveEdits';
+
+const page = Astro.locals.landingEdit?.page;
+const wpcBands = interactiveEdits(defaultBands, page, 'wpc', 'bands', ['label', 'band', 'gsr', 'date', 'standard', 'note']);
+const wpcReportChecks = interactiveEdits(defaultChecks, page, 'wpc', 'checks', ['title', 'text']);
+const settings = page?.content?.experience?.interactive?.wpc ?? {};
+const setting = (key: string, fallback: string) => {
+  const value = settings[key];
+  return typeof value === 'string' && value.trim() && !/\bFMCS\b|foreign manufacturers? certification scheme|(?:₹|\bRs\.?|\bINR|\$|€|£)\s*\d/i.test(value) ? value.trim() : fallback;
+};
+const first = Object.values(wpcBands)[0];
+---
+
+<section id="wpc-rf" class="wp-section wp-decorated wp-rf" aria-labelledby="wp-rf-heading">
+  <div class="container-page">
+    <div class="wp-heading">
+      <p class="wp-eyebrow">RF reports and GSR numbers</p>
+      <h2 id="wp-rf-heading">{setting('heading', 'The right RF report helps you make the right WPC declaration')}</h2>
+      <p>{setting('intro', 'For wireless products that operate in licence-exempt frequency bands, the applicant makes a one-time WPC ETA self-declaration for each product. The declaration is based on your RF test report and must state the GSR number that applies to each frequency.')}</p>
+    </div>
+
+    <ol class="wr-flow">
+      <li><span aria-hidden="true">1</span><div><h3>Check the accredited RF report</h3><p>We verify the laboratory’s accreditation, the RF test standards and the product details in your report.</p></div></li>
+      <li><span aria-hidden="true">2</span><div><h3>Match each frequency to a GSR</h3><p>We compare the measured frequencies and power levels with the limits in India’s gazette notifications.</p></div></li>
+      <li><span aria-hidden="true">3</span><div><h3>Make your one-time declaration</h3><p>You review the declaration and submit it on Saral Sanchar. The resulting ETA needs no periodic renewal.</p></div></li>
+    </ol>
+
+    <div class="wr-builder">
+      <div class="wr-frequencies">
+        <div class="wr-toolbar">
+          <div>
+            <h3 id="wr-frequency-heading">Select your product’s frequencies</h3>
+            <p>Select every band enabled on your product. Your choices stay in sync with the device explorer.</p>
+          </div>
+          <div class="wr-filter" role="group" aria-label="Filter frequency bands">
+            <button type="button" data-wr-filter="common" aria-pressed="true">Common frequencies</button>
+            <button type="button" data-wr-filter="all" aria-pressed="false">All frequencies</button>
+            <button type="button" data-wr-filter="selected" aria-pressed="false">Selected only</button>
+          </div>
+        </div>
+        <div class="wr-table-head" aria-hidden="true"><span>Wireless technology and frequency</span><span>Typical RF standard</span><span>GSR number</span></div>
+        <div class="wr-bands" role="group" aria-labelledby="wr-frequency-heading">
+          {Object.entries(wpcBands).map(([id, b]) => (
+            <label class="wr-band" data-wr-row={id}>
+              <input type="checkbox" data-wr-band={id} checked={id === 'b24'} />
+              <span class="wr-band-name"><strong data-wr-label>{b.label}</strong><small data-wr-frequency>{b.band}</small></span>
+              <span class="wr-band-standard"><small class="wr-mobile-label">Typical RF standard</small><span data-wr-standard>{b.standard}</span></span>
+              <span class="wr-band-gsr"><strong data-wr-gsr>{b.gsr}</strong>{b.date && <small data-wr-date>{b.date}</small>}</span>
+              <span class="wr-band-note" data-wr-note hidden>{b.note}</span>
+            </label>
+          ))}
+        </div>
+        <p class="wr-empty" data-wr-empty hidden>Select a frequency from the full list to see its RF standard and GSR number.</p>
+        <p class="wr-source">These are common examples of RF test standards. The laboratory and test standard must suit your product, and the results must meet the Indian GSR limits. We’ll confirm the current notifications and amendments before you declare. <a href="https://www.dot.gov.in/static/uploads/2025/07/435e2bdcb0d10cb04740c66760ff11bb.pdf" target="_blank" rel="noopener noreferrer">Read the official WPC notice on self-declaration</a>.</p>
+      </div>
+
+      <aside class="wr-preview wp-decorated" aria-labelledby="wr-preview-heading">
+        <EmcWaves id="wpc-rf-preview" variant="dark" />
+        <div class="wr-preview-inner">
+          <p class="wr-preview-kicker">Declaration preparation preview</p>
+          <h3 id="wr-preview-heading">Your WPC declaration</h3>
+          <dl class="wr-preview-product">
+            <div><dt>Product</dt><dd data-wr-product>Headphones &amp; speakers</dd></div>
+            <div><dt>Declaration</dt><dd data-wr-route>One-time WPC ETA self-declaration</dd></div>
+          </dl>
+          <h4>RF evidence and suggested GSR numbers</h4>
+          <ul class="wr-preview-list" data-wr-preview tabindex="0" aria-label="Selected RF frequencies and suggested GSR numbers">
+            <li><strong>{first.label}</strong><span>{first.standard}</span><b>{first.gsr}</b></li>
+          </ul>
+          <p class="wr-preview-note" data-wr-preview-note aria-live="polite">We confirm these details against your accredited RF test report before you declare.</p>
+          <button type="button" class="wp-primary" data-wr-quote>Review my RF report and GSR <Icon name="arrow-right" class="size-4" /></button>
+          <a class="wr-preview-link" href="#wpc-explorer" data-wp-next data-wp-target="wpc-explorer">Choose a different device <Icon name="arrow-right" class="size-4" /></a>
+        </div>
+      </aside>
+    </div>
+
+    <div class="wr-checks">
+      <div class="wr-checks-intro">
+        <h3>Check your RF report before declaring</h3>
+        <p>An EMC report, safety report or CE mark alone does not provide the RF evidence needed for WPC. Tick each point that your RF report meets.</p>
+        <p class="wr-check-status" data-wr-check-status aria-live="polite">0 of {wpcReportChecks.length} report checks completed</p>
+        <div class="wr-progress" aria-hidden="true"><span data-wr-progress></span></div>
+        <button type="button" class="wp-secondary" data-wr-check-quote>Ask us to check my report</button>
+      </div>
+      <fieldset class="wr-check-list">
+        <legend class="sr-only">RF report checklist</legend>
+        {wpcReportChecks.map((check) => (
+          <label><input type="checkbox" data-wr-check={check.id} value={check.title} /><span><strong>{check.title}</strong><small>{check.text}</small></span></label>
+        ))}
+      </fieldset>
+    </div>
+  </div>
+</section>

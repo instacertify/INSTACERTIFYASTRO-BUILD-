@@ -18,6 +18,7 @@ import { currentMediaUrl, responsive, responsiveHtml } from '../lib/images';
 import { CONSULTING_NOTE, ISI_OTHER_CHARGES, SCHEME, STATUS, isLabel, range, relatedStandards, rowStatusLine, rupees, statusLine } from '../lib/standards';
 import { tidyMetaDescription } from '../lib/seoMeta';
 import { safeHref } from '../lib/safeHref';
+import { officialSources } from '../lib/relatedContent';
 import { sameTitle } from '../lib/repeatTitle';
 import type { StandardProduct } from '../lib/types';
 
@@ -133,6 +134,11 @@ if (technical.officialOrder && /^https?:\/\//i.test(technical.officialOrder)) {
   if (href) technicalRows.push({ label: 'Official order', value: 'Read the official order', href });
 }
 
+const categorySources = officialSources({ title: category.title, path: category.url });
+const standardSources = (categorySources.length
+  ? categorySources
+  : officialSources({ title: standard.title, path: standard.path })).slice(0, 2);
+
 const jumps = [
   products.length > 0 && ['#products-h', standard.productsTitle ? words.jumpProducts : words.productsCovered],
   priced.length > 0 && ['#fees-h', words.jumpFee],
@@ -152,6 +158,7 @@ const jsonLd: Record<string, unknown>[] = [
     provider: { '@id': `${site.url}/#organization` },
     areaServed: 'IN',
     url: `${site.url}/${standard.path}`,
+    ...(standardSources.length ? { citation: standardSources.map((s) => s.url) } : {}),
     ...(standard.updatedAt ? { dateModified: standard.updatedAt } : {}),
     ...(reviewerPerson(seo) ? { reviewedBy: reviewerPerson(seo) } : {}),
   },
@@ -395,6 +402,15 @@ if (standard.faqs?.length) {
           <h2 id="faq-h" class="page-h2 section-title">{words.commonQuestions}</h2>
           <div class="mt-5"><Faq items={standard.faqs} /></div>
         </section>
+      )}
+
+      {standardSources.length > 0 && (
+        <p class="text-sm leading-relaxed text-slate-600">
+          Official information:{' '}
+          {standardSources.map((source, i) => (
+            <>{i > 0 && ' · '}<a href={source.url} target="_blank" rel="noopener noreferrer" class="font-medium text-brand-700 underline hover:no-underline">{source.label}</a></>
+          ))}
+        </p>
       )}
 
       {others.length > 0 && (

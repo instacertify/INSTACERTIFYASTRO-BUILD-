@@ -1,0 +1,959 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Icon from './Icon.astro';
+import MaterialIcon from './MaterialIcon.astro';
+import LeadForm from './LeadForm.astro';
+import LogoMarquee from './LogoMarquee.astro';
+import Testimonials from './Testimonials.astro';
+import RichCopy from './RichCopy.astro';
+import LandingImageShowcase from './LandingImageShowcase.astro';
+import LandingExplorer from './LandingExplorer.astro';
+import EmcWaves from './EmcWaves.astro';
+import IpLandingSections from './IpLandingSections.astro';
+import { isIpLanding, resolveIpLanding } from '../lib/ipLanding';
+import { landingSourcePath } from '../lib/landingTemplates';
+import Lm79LandingSections from './Lm79LandingSections.astro';
+import { isLm79Landing, lm79DefaultContent, resolveLighting } from '../lib/lm79Landing';
+import { lm79Fallback } from '../lib/lm79Fallback';
+import Un38LandingSections from './Un38LandingSections.astro';
+import { isUn38Landing, resolveUn38Tests, un38DefaultContent, un38Fallback } from '../lib/un38Landing';
+import LiteYouTube from './LiteYouTube.astro';
+import BisFeeFinder from './BisFeeFinder.astro';
+import SampleCertificate from './SampleCertificate.astro';
+import ReviewProof from './ReviewProof.astro';
+import '../styles/landing-explorer.css';
+import '../styles/unified-landing.css';
+import { getHome, getLandingPage, getLatestPosts, getSite, getTestimonials } from '../lib/content';
+import { mainEntity } from '../lib/entities';
+import { schemaText } from '../lib/schema';
+import { responsive, type Responsive } from '../lib/images';
+import { safeHref } from '../lib/safeHref';
+import { stableExtraAnchor } from '../lib/landingExtra';
+import { photoAlign, photoFocus } from '../lib/photoLayout';
+import { changedDuplicateCategory, displayContent, displayText, landingTopic, plainText } from '../lib/unifiedLanding';
+
+interface Props { path: string; canonical?: string }
+const [storedPage, site, home, testimonials, audits] = await Promise.all([
+  getLandingPage(Astro.props.path), getSite(), getHome(), getTestimonials(), getLatestPosts('audit', 40),
+]);
+const designPath = storedPage?.content?.experience?.duplicate?.source_path
+  ? landingSourcePath(storedPage, Astro.props.path)
+  : Astro.props.path;
+const lmPath = isLm79Landing(designPath);
+const unPath = isUn38Landing(designPath);
+const page = storedPage ?? (lmPath ? lm79Fallback(Astro.props.path) : unPath ? un38Fallback(Astro.props.path) : null);
+if (!page) return Astro.redirect('/404');
+
+const original = page.content ?? {};
+const governmentFees = !!original.finder?.enabled;
+const defaults = lmPath ? lm79DefaultContent : unPath ? un38DefaultContent : null;
+const c = displayContent(defaults ? {
+  ...structuredClone(defaults),
+  ...original,
+  hero: { ...defaults.hero, ...original.hero },
+} : original, governmentFees);
+const e = c.experience ?? {};
+const hero = c.hero ?? {};
+const seo = page.seo ?? {};
+const t = landingTopic(page, c);
+const categoryChanged = changedDuplicateCategory(page).changed;
+const ipDedicated = !categoryChanged && isIpLanding(e.duplicate?.source_path || page.path || Astro.props.path) && (!e.template || e.template === 'auto');
+const ipSettings = e.ip ?? {};
+const ipContent = resolveIpLanding(ipSettings);
+const lmDedicated = !categoryChanged && lmPath && (!e.template || e.template === 'auto');
+const lmSettings = e.lm79 ?? {};
+const lmContent = resolveLighting(lmSettings);
+const unDedicated = !categoryChanged && unPath && (!e.template || e.template === 'auto');
+const unSettings = e.un38 ?? {};
+const unTests = resolveUn38Tests(unSettings);
+const testDedicated = ipDedicated || lmDedicated || unDedicated;
+const explorerLabel = unDedicated ? 'UN 38.3 tests' : lmDedicated ? 'LM-79 tests' : 'IP ratings';
+const headline = hero.headline || 'Get certified with Instacertify';
+const cta = hero.cta || 'Get my free quote';
+const originalTopic = seo.keyword ?? original.hero?.headline ?? headline;
+const topic = displayText(originalTopic, governmentFees);
+const requestedPath = Astro.url.pathname.replace(/\.html$/, '').replace(/\/index$/, '').replace(/\/$/, '');
+const previewPath = page?.path ? `/${page.path === 'emi-emc-testingi' || page.path === 'lp/emi-emc-testingi' ? 'emi-emc-testing' : page.path}` : page?.url;
+const publicPath = (Astro.locals.preview || requestedPath.startsWith('/preview/')) && previewPath
+  ? previewPath
+  : requestedPath || page.url;
+const waText = `Hi Instacertify, I need help with ${topic}.`;
+const waHref = `https://wa.me/${site.contact.whatsapp}?text=${encodeURIComponent(waText)}`;
+const telHref = `tel:${site.contact.phoneE164}`;
+const redirect = `/thank-you?for=${encodeURIComponent(originalTopic)}`;
+const disclaimer = c.disclaimer ?? `${mainEntity(site).name} is a private TIC and regulatory consultancy for quality-related solutions. We are not a government body, laboratory or certification body, and we are not affiliated with, endorsed by or acting for any government department, regulator or certification authority. Testing is carried out by independent accredited partner laboratories; we coordinate it on your behalf. Certificates, registrations and licences are issued only by the relevant authority or certification body. Government and laboratory fees are charged at actuals unless your quote says they are included.`;
+const logos = c.trust?.hide_logos ? [] : (home.clientLogos ?? []).filter((l) => l.image);
+const reviews = c.reviews?.hidden ? [] : testimonials;
+const offices = c.offices?.hidden ? [] : (site.offices ?? []).filter((o) => o.address);
+const finder = c.finder?.enabled ? c.finder : null;
+const intro = c.intro?.text || c.intro?.why || c.intro?.products || c.intro?.authority ? c.intro : null;
+const rated = testimonials.filter((r) => r.rating > 0);
+const rating = Number(site.rating?.value) || (rated.length ? rated.reduce((sum, r) => sum + r.rating, 0) / rated.length : 0);
+const ratingCount = Number(site.rating?.value) ? Number(site.rating?.count) || 0 : rated.length;
+const showRating = rating > 0 && ratingCount > 0 && !c.trust?.hide_rating;
+
+const GENERIC = new Set(['certification', 'certificate', 'registration', 'testing', 'test', 'india', 'indian', 'for', 'the', 'and', 'your', 'product', 'products', 'services', 'service', 'consultant', 'mark', 'import', 'export', 'manufacturers', 'manufacturer']);
+const words = `${topic} ${headline}`.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !GENERIC.has(w));
+const work = c.work ?? {};
+const usableAudits = audits.filter((p) => p.image && !/fmcs/i.test(`${p.title} ${p.slug}`));
+const ownPhotos = (work.photos ?? []).filter((p) => p.image);
+const picked = work.posts?.length
+  ? work.posts.flatMap((slug) => usableAudits.filter((p) => p.slug === slug))
+  : usableAudits.filter((p) => {
+      const titleWords = new Set(p.title.toLowerCase().split(/[^a-z0-9]+/));
+      return (work.schemes?.length ? !!p.schemes?.some((s) => work.schemes!.includes(s.slug)) : words.some((w) => titleWords.has(w) || titleWords.has(`${w}s`)))
+        && (!work.types?.length || (!!p.workType && work.types.includes(p.workType)));
+    }).slice(0, Math.max(0, 3 - ownPhotos.length));
+const workItems = work.hidden ? [] : [
+  ...ownPhotos,
+  ...picked.map((p) => ({ image: p.image!, alt: p.imageAlt ?? p.title, caption: p.title, image_focus: undefined })),
+].slice(0, 6);
+
+const imageSources = new Set<string>();
+const collectImages = (value: unknown) => {
+  if (Array.isArray(value)) value.forEach(collectImages);
+  else if (value && typeof value === 'object') {
+    for (const [key, child] of Object.entries(value)) {
+      if (key === 'image' && typeof child === 'string' && child) imageSources.add(child);
+      else if (child && typeof child === 'object') collectImages(child);
+    }
+  }
+};
+collectImages(c);
+workItems.forEach((w) => imageSources.add(w.image));
+const images = new Map<string, Responsive | null>(await Promise.all([...imageSources].map(async (src) => [src, await responsive(src, [400, 760, 1140])] as const)));
+const img = (src?: string | null) => src ? images.get(src) ?? null : null;
+const focus = (photo?: { image_focus?: string | null } | null) => `object-position:${photoFocus(photo, c.images)};`;
+const left = (photo?: Parameters<typeof photoAlign>[0]) => photoAlign(photo, c.images, 'right') === 'left';
+
+type Row = NonNullable<typeof c.layout>[number];
+const DEFAULT_ORDER = ['trust', 'planner', 'finder', 'explorer', 'intro', 'options', 'scope', 'steps', 'checklist', 'compare', 'benefits', 'work', 'video', 'library', 'related', 'reviews', 'faqs', 'offices', 'closing'];
+const MENUS: Record<string, string> = { planner: 'Your plan', explorer: 'Explore', steps: 'Process', checklist: 'Documents', faqs: 'FAQs' };
+const ANCHORS: Record<string, string> = {
+  trust: 'trust', planner: 'compliance-planner', explorer: 'service-explorer', library: 'knowledge-library',
+  finder: 'bis-fees', intro: 'about', options: 'options', compare: 'compare', steps: 'how-it-works',
+  scope: 'scope', work: 'work', video: 'video', reviews: 'reviews', benefits: 'why-us', checklist: 'documents',
+  related: 'products', faqs: 'faq', offices: 'offices', closing: 'closing',
+};
+const CUSTOM = ['block', 'tiles', 'gallery', 'features', 'cta'];
+const defaultOrder = testDedicated
+  ? ['trust', 'explorer', ...DEFAULT_ORDER.filter((type) => type !== 'trust' && type !== 'explorer')]
+  : DEFAULT_ORDER;
+const defaultMenus: Record<string, string> = testDedicated
+  ? { explorer: explorerLabel, steps: 'Process', checklist: 'Documents', faqs: 'FAQs' }
+  : MENUS;
+let rows: Row[] = c.layout?.length ? [...c.layout] : defaultOrder.map((type) => ({ type, menu: defaultMenus[type] }));
+if (c.layout?.length && !c.interactive_layout) {
+  // Pages saved before the interactive sections existed still receive the new sections.
+  if (!rows.some((r) => r.type === 'planner')) {
+    const at = rows.findIndex((r) => r.type === 'trust');
+    rows.splice(at + 1, 0, { type: 'planner', menu: 'Your plan' });
+  }
+  if (!rows.some((r) => r.type === 'explorer')) {
+    const at = rows.findIndex((r) => r.type === 'planner');
+    rows.splice(at + 1, 0, { type: 'explorer', menu: 'Explore' });
+  }
+  if (!rows.some((r) => r.type === 'library')) {
+    const at = rows.findIndex((r) => r.type === 'faqs' || r.type === 'closing');
+    rows.splice(at < 0 ? rows.length : at, 0, { type: 'library' });
+  }
+}
+const related = (c.related?.keywords ?? []).flatMap((k) => {
+  const text = typeof k === 'string' ? k : k.text?.trim();
+  return text ? [{ text, href: typeof k === 'string' ? null : safeHref(k.href) }] : [];
+});
+const shown = (r: Row) => {
+  if (r.enabled === false || e.hidden_sections?.includes(r.type) || (anchor(r) && e.hidden_sections?.includes(anchor(r)))) return false;
+  switch (r.type) {
+    case 'trust': return !!(c.stats?.length || logos.length);
+    case 'planner': return t.routes.length > 0;
+    case 'explorer': return unDedicated ? true : lmDedicated ? lmContent.ratings.length > 0 : ipDedicated ? ipContent.ratings.length > 0 : t.explorer.length > 0;
+    case 'library': return true;
+    case 'finder': return !!finder;
+    case 'intro': return !!intro;
+    case 'scope': return !!c.scope?.items?.length;
+    case 'options': return !!c.options?.items?.length;
+    case 'compare': return !!c.compare?.good?.length;
+    case 'steps': return !!c.steps?.items?.length;
+    case 'work': return workItems.length > 0;
+    case 'video': return !!c.video?.url;
+    case 'reviews': return reviews.length > 0;
+    case 'benefits': return !!c.benefits?.items?.length;
+    case 'checklist': return !!c.checklist?.groups?.some((g) => g.items?.length);
+    case 'related': return related.length > 0;
+    case 'faqs': return !!c.faqs?.items?.length;
+    case 'offices': return offices.length > 0;
+    case 'closing': return true;
+    case 'block': return !!(r.heading || r.text || r.image);
+    case 'tiles': return !!(r.items ?? []).some((i) => i.title || i.image);
+    case 'gallery': return !!(r.items ?? []).some((i) => i.image);
+    case 'features': return !!(r.items ?? []).some((i) => i.title);
+    case 'cta': return !!(r.heading || r.text);
+    default: return false;
+  }
+};
+rows = rows.filter(shown);
+function anchor(r: Row) { return CUSTOM.includes(r.type) ? `${r.type}-${r.id}` : ANCHORS[r.type]; }
+const visible = (type: string) => rows.some((r) => r.type === type);
+const enquiryTarget = visible('closing') ? '#closing' : '#quote';
+const h = (r: Row, fallback?: string | null, defaultText = '') => r.heading?.trim() || fallback || defaultText;
+const showEnvironmental = (ipDedicated && !ipSettings.hide_other && ipContent.tests.length > 0
+  || lmDedicated && !lmSettings.hide_other && lmContent.tests.length > 0)
+  && !e.hidden_sections?.includes('environmental-tests');
+const environmentalAfter = (() => {
+  const explorerAt = rows.findIndex((r) => r.type === 'explorer');
+  if (explorerAt >= 0) return explorerAt;
+  const trustAt = rows.findIndex((r) => r.type === 'trust');
+  return trustAt >= 0 ? trustAt : -1;
+})();
+const showUnShipping = unDedicated && !unSettings.hide_shipping && !e.hidden_sections?.includes('un-shipping');
+const showUnSummary = unDedicated && !unSettings.hide_summary && !e.hidden_sections?.includes('un-summary');
+const sections = rows.flatMap((r, i) => {
+  const own = r.menu?.trim() && anchor(r) ? [{ href: `#${anchor(r)}`, label: testDedicated && r.type === 'explorer' && r.menu === 'Explore' ? explorerLabel : r.menu.trim() }] : [];
+  const environmental = showEnvironmental && i === environmentalAfter ? [{ href: '#environmental-tests', label: 'Other tests' }] : [];
+  const battery = i === environmentalAfter ? [
+    ...(showUnShipping ? [{ href: '#un-shipping', label: 'Shipping' }] : []),
+    ...(showUnSummary ? [{ href: '#un-summary', label: 'Test summary' }] : []),
+  ] : [];
+  return [...own, ...environmental, ...battery];
+});
+if (showEnvironmental && environmentalAfter === -1) sections.unshift({ href: '#environmental-tests', label: 'Other tests' });
+if (environmentalAfter === -1) {
+  sections.unshift(...[
+    ...(showUnShipping ? [{ href: '#un-shipping', label: 'Shipping' }] : []),
+    ...(showUnSummary ? [{ href: '#un-summary', label: 'Test summary' }] : []),
+  ]);
+}
+
+const faqIndex = rows.findIndex((r) => r.type === 'faqs');
+const closingIndex = rows.findIndex((r) => r.type === 'closing');
+const beforeFaq = faqIndex >= 0 ? faqIndex : closingIndex;
+const reviewIndex = rows.findIndex((r) => r.type === 'reviews');
+const middleIndex = rows.findIndex((r) => r.type === 'steps');
+const showcaseMiddle = middleIndex >= 0 ? middleIndex : beforeFaq;
+
+const heroPoints = (hero.points?.length ? hero.points : [
+  'Clear requirements: Understand which steps apply to your product',
+  'One team: Documents, testing and follow-up coordinated together',
+  'Written quote: Know the scope before work begins',
+]).map((point) => {
+  const colon = point.indexOf(':');
+  return colon > 0 && colon < 45
+    ? { title: point.slice(0, colon).trim(), text: point.slice(colon + 1).trim() }
+    : { title: point, text: '' };
+});
+
+if (ipDedicated && c.faqs?.items?.length && !e.edited_fields?.includes('faqs.items')) {
+  const additional = [
+    { question: 'What is the difference between IP54 and IP65?', answer: 'IP54 is dust protected and tested against splashing water. IP65 is dust-tight and tested against water jets. The right choice depends on where the product is installed and how it is cleaned.' },
+    { question: 'What is the difference between IP69 and IP69K?', answer: 'Both describe tests with high-pressure, high-temperature water. IP69 is specified in IEC 60529, while IP69K is commonly used for the road vehicle requirements associated with ISO 20653 and the earlier DIN 40050-9. Confirm which standard your buyer or product specification requires.' },
+    { question: 'Can I combine IP testing with IK, salt spray, EMC or safety tests?', answer: 'Yes. Select the tests you need on this page and send one enquiry. We’ll check the requirements and coordinate the test sequence and samples with suitable partner laboratories. Some tests, such as salt spray and impact testing, may need separate samples.' },
+  ];
+  const existing = new Set(c.faqs.items.map((f) => f.question.toLowerCase()));
+  c.faqs = { ...c.faqs, items: [...c.faqs.items, ...additional.filter((f) => !existing.has(f.question.toLowerCase()))] };
+}
+
+type SearchItem = { title: string; text: string; group: string; href: string; route?: number; explore?: number; ipRating?: number; ipTest?: number; unTest?: number };
+const searchItems: SearchItem[] = [];
+if (visible('planner')) t.routes.forEach((r, i) => searchItems.push({ title: r.title, text: plainText([r.description, r.standards, r.keywords, ...(r.points ?? [])].filter(Boolean).join(' ')), group: 'Your plan', href: '#compliance-planner', route: i }));
+if (ipDedicated && visible('explorer')) ipContent.ratings.forEach((r, i) => searchItems.push({ title: `${r.code} – ${r.title}`, text: [r.standard, r.solids, r.water, r.applications, r.keywords, ...(r.conditions ?? [])].filter(Boolean).join(' '), group: 'IP ratings', href: '#service-explorer', ipRating: i }));
+if (ipDedicated && showEnvironmental) ipContent.tests.forEach((x, i) => searchItems.push({ title: x.title, text: [x.standard, x.text, x.keywords, ...(x.points ?? [])].filter(Boolean).join(' '), group: 'Other tests', href: `#ip-test-${i}`, ipTest: i }));
+if (lmDedicated && visible('explorer')) lmContent.ratings.forEach((r, i) => searchItems.push({ title: r.title, text: [r.code, r.standard, r.unit, r.text, r.method, r.applications, r.keywords, ...(r.conditions ?? [])].filter(Boolean).join(' '), group: 'LM-79 measurements', href: '#service-explorer', ipRating: i }));
+if (lmDedicated && showEnvironmental) lmContent.tests.forEach((x, i) => searchItems.push({ title: x.title, text: [x.standard, x.text, x.keywords, ...(x.points ?? [])].filter(Boolean).join(' '), group: 'Other lighting tests', href: `#ip-test-${i}`, ipTest: i }));
+if (unDedicated && visible('explorer')) unTests.forEach((x, i) => searchItems.push({
+  title: `${x.code} ${x.title}`,
+  text: [`UN 38.3 UN38.3 T${i + 1}`, x.text, x.conditions, x.criteria, x.sequence].filter(Boolean).join(' '),
+  group: 'UN 38.3 tests', href: '#service-explorer', unTest: i + 1,
+}));
+if (showUnShipping) searchItems.push(
+  { title: 'UN numbers for battery shipments', text: 'UN 3480 UN 3481 UN 3090 UN 3091 UN 3551 UN 3552 air sea road rail shipping power bank IATA IMDG', group: 'Shipping', href: '#un-shipping' },
+  { title: 'Calculate battery watt-hours', text: 'Wh voltage mAh capacity lithium content energy calculator', group: 'Shipping', href: '#un-shipping' },
+);
+if (showUnSummary) searchItems.push(
+  { title: 'UN 38.3 test summary checklist', text: 'UN 38.3.5 report documents existing supplier report', group: 'Test summary', href: '#un-summary' },
+  { title: 'When does a battery need retesting?', text: 'retesting design change BMS validity expiry', group: 'Test summary', href: '#un-summary' },
+);
+if (visible('explorer') && (!testDedicated || e.explorer?.items?.length)) t.explorer.forEach((r, i) => searchItems.push({ title: r.title, text: plainText([r.badge, r.text, r.keywords, ...(r.points ?? [])].filter(Boolean).join(' ')), group: 'Explore', href: testDedicated ? '#ip-custom-explorer' : '#service-explorer', explore: i }));
+if (visible('options')) (c.options?.items ?? []).forEach((o) => searchItems.push({ title: o.title, text: plainText([o.audience, ...(o.points ?? [])].filter(Boolean).join(' ')), group: 'Services', href: '#options' }));
+if (visible('scope')) (c.scope?.items ?? []).forEach((o) => searchItems.push({ title: o.title, text: plainText(o.text), group: 'Services', href: '#scope' }));
+if (visible('steps')) (c.steps?.items ?? []).forEach((o) => searchItems.push({ title: o.title, text: plainText(o.text), group: 'Process', href: '#how-it-works' }));
+if (visible('checklist')) (c.checklist?.groups ?? []).forEach((g) => (g.items ?? []).forEach((d) => searchItems.push({ title: d, text: g.title || '', group: 'Documents', href: '#documents' })));
+if (visible('faqs')) (c.faqs?.items ?? []).forEach((f, i) => searchItems.push({ title: f.question, text: plainText(f.answer), group: 'FAQs', href: `#ul-faq-${i}` }));
+if (visible('related')) related.forEach((r) => searchItems.push({ title: r.text, text: '', group: 'Related products', href: '#products' }));
+if (visible('intro') && intro) searchItems.push({ title: intro.heading || `About ${t.name}`, text: plainText([intro.text, intro.why, intro.products, intro.authority, ...(intro.points ?? [])].filter(Boolean).join(' ')), group: 'About', href: '#about' });
+
+const jsonLd: Record<string, unknown>[] = [{
+  '@context': 'https://schema.org', '@type': 'Service',
+  name: seo.keyword ? seo.keyword.replace(/^\w/, (l) => l.toUpperCase()) : original.hero?.headline || headline,
+  description: seo.description ?? original.hero?.subheadline ?? headline,
+  serviceType: seo.keyword ?? original.hero?.headline ?? headline,
+  provider: { '@id': `${site.url}/#organization` },
+  areaServed: 'IN', url: `${site.url}${publicPath}`,
+}];
+if (visible('faqs') && c.faqs?.items?.length) {
+  jsonLd.push({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: c.faqs.items.map((f) => ({ '@type': 'Question', name: f.question, acceptedAnswer: { '@type': 'Answer', text: schemaText(f.answer) } })) });
+}
+jsonLd.push({
+  '@context': 'https://schema.org', '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: `${site.url}/` },
+    { '@type': 'ListItem', position: 2, name: original.hero?.headline || headline, item: `${site.url}${publicPath}` },
+  ],
+});
+
+const formProps = {
+  servicePath: page.servicePath ?? undefined,
+  emailOptional: !hero.email_required,
+  redirect,
+  showCompany: !!hero.show_company,
+  companyRequired: !!hero.company_required,
+  certification: hero.show_certification ? (hero.certification || topic) : undefined,
+  fields: {
+    name: hero.name_label, phone: hero.phone_label, email: hero.email_label,
+    product: hero.product_label, productPlaceholder: hero.product_placeholder || t.product,
+    company: hero.company_label, certification: hero.certification_label, optional: hero.optional_label,
+  },
+  successText: hero.form_success || 'A specialist will call or WhatsApp you shortly with the next steps.',
+};
+const firstRoute = t.routes[0];
+const firstExplore = t.explorer[0];
+const data = JSON.stringify({
+  name: t.name, routes: t.routes.map((r) => ({ ...r, description: plainText(r.description), link: safeHref(r.link) })),
+  roles: t.roles, stages: t.stages, explorer: t.explorer, search: searchItems,
+  library: visible('library'), enquiryTarget,
+}).replace(/</g, '\\u003c');
+const extra = e.extra_sections ?? [];
+const showcasePage = { ...page, content: c };
+const heroImage = hero.photo_display === 'inline' ? img(hero.image) : null;
+
+const solids = [
+  ['X', 'Not specified'], ['0', 'No protection'], ['1', 'Objects 50 mm and larger'],
+  ['2', 'Objects 12.5 mm and larger, including fingers'], ['3', 'Objects 2.5 mm and larger'],
+  ['4', 'Objects 1 mm and larger'], ['5', 'Dust protected'], ['6', 'Dust-tight'],
+];
+const liquids = [
+  ['X', 'Not specified'], ['0', 'No protection'], ['1', 'Vertical dripping water'],
+  ['2', 'Dripping water when tilted up to 15°'], ['3', 'Spraying water'], ['4', 'Splashing water'],
+  ['5', 'Water jets'], ['6', 'Powerful water jets'], ['7', 'Temporary immersion'],
+  ['8', 'Continuous immersion under specified conditions'], ['9', 'High-pressure, high-temperature water jets'],
+];
+---
+
+<Layout
+  title={seo.title ?? `${original.hero?.headline || headline} | Instacertify`}
+  description={seo.description ?? original.hero?.subheadline ?? headline}
+  image={seo.image ?? hero.image ?? intro?.image}
+  jsonLd={jsonLd}
+  canonical={seo.canonical ?? Astro.props.canonical}
+  seo={seo}
+  modified={page.updatedAt}
+  ogTitle={seo.ogTitle}
+  ogDescription={seo.ogDescription}
+  minimal
+  bodyClass={`ad-landing-enhanced unified-landing${e.hide_waves ? ' ul-no-waves' : ''}`}
+  sections={sections}
+  landingHeader={{ quote: c.header?.quote, menuQuote: c.header?.menu_quote, showPhone: c.header?.show_phone !== false, call: c.header?.call, whatsapp: c.header?.whatsapp }}
+  landingFooterNote={c.footer_note}
+  whatsappText={waText}
+>
+  <section class="ul-hero ul-decorated" data-ul-section="hero">
+    <EmcWaves id="ul-hero" variant="hero" />
+    <div class="container-page ul-hero-grid">
+      <div class="ul-hero-copy">
+        <p class="ul-kicker">{t.eyebrow}</p>
+        <h1>{headline}</h1>
+        {hero.subheadline && <p class="ul-lead">{hero.subheadline}</p>}
+        <ul class="ul-hero-points" data-count={heroPoints.length}>
+          {heroPoints.map((p, i) => (
+            <li><Icon name={(['shield', 'badge', 'check-circle', 'clock'] as const)[i % 4]} class="size-5" /><div><strong>{p.title}</strong>{p.text && <small>{p.text}</small>}</div></li>
+          ))}
+        </ul>
+        {hero.price_note && <p class="ul-hero-note">{hero.price_note}</p>}
+        {!e.hide_hero_search ? (
+          <div class="ul-hero-search-wrap">
+            <form class="ul-search-form" role="search" aria-label={`Search ${t.name}`} data-ul-hero-search>
+              <label for="ul-hero-search">{e.search_label || 'Search by product, requirement or standard'}</label>
+              <div class="ul-search-box">
+                <Icon name="search" class="size-5" />
+                <input id="ul-hero-search" type="search" placeholder={t.search} autocomplete="off" aria-controls="ul-search-results" aria-expanded="false" data-ul-search />
+                <button type="submit" class="ul-primary">{e.search_button || 'Search'}</button>
+              </div>
+              <div id="ul-search-results" class="ul-search-results" data-ul-search-results hidden>
+                <p class="ul-search-status" role="status" aria-live="polite" data-ul-search-status></p>
+                <ul data-ul-search-list></ul>
+              </div>
+            </form>
+            {t.popular.length > 0 && (
+              <div class="ul-quick"><span>{e.popular_label || 'Popular:'}</span>
+                {t.popular.map((p) => <button type="button" data-ul-popular={p}>{p}</button>)}
+              </div>
+            )}
+          </div>
+        ) : (
+          <div class="ul-actions"><a href="#quote" class="ul-primary" data-track="quote">{cta}<Icon name="arrow-right" class="size-4" /></a></div>
+        )}
+        {testDedicated && (visible('explorer') || showEnvironmental || showUnShipping) && (
+          <nav class="ip-hero-links" aria-label="Explore testing on this page">
+            {visible('explorer') && <a href="#service-explorer">{unDedicated ? 'Find the tests for your battery' : lmDedicated ? 'Explore LM-79 measurements' : 'Explore IP ratings'}<Icon name="arrow-right" class="size-4" /></a>}
+            {showEnvironmental && <a href="#environmental-tests">{lmDedicated ? 'Safety, IP, IK & EMC tests' : 'Other environmental & safety tests'}<Icon name="arrow-right" class="size-4" /></a>}
+            {showUnShipping && <a href="#un-shipping">Find your shipping UN number<Icon name="arrow-right" class="size-4" /></a>}
+          </nav>
+        )}
+        {showRating && <ReviewProof site={site} testimonials={testimonials} caption={c.trust?.rating_caption} tone="light" class="mt-5" />}
+        {hero.reply_note && <p class="ul-small ul-reply"><Icon name="clock" class="size-4" />{hero.reply_note}</p>}
+        {heroImage && <img class="ul-photo ul-hero-photo" src={heroImage.src} srcset={heroImage.srcset} sizes="(min-width: 1024px) 40rem, 100vw" width={heroImage.width} height={heroImage.height} alt={hero.image_alt || headline} style={focus(hero)} />}
+      </div>
+      <div id="quote" class="ul-hero-form">
+        <EmcWaves id="ul-hero-form" variant="form" />
+        <LeadForm {...formProps} id="landing-quote" hero compact title={hero.form_title || `Get your ${t.name} plan`} subtitle={hero.form_subtitle ?? 'Tell us about your product. We’ll confirm the requirements and next steps.'} button={hero.form_button || cta} />
+        {hero.form_note && <p class="ul-form-under">{hero.form_note}</p>}
+        {!e.hide_whatsapp && <a class="ul-whatsapp" href={waHref} target="_blank" rel="noopener" data-track="whatsapp"><Icon name="whatsapp" class="size-4" />{e.whatsapp || 'Discuss your requirements on WhatsApp'}</a>}
+      </div>
+    </div>
+  </section>
+
+  <LandingImageShowcase page={showcasePage} unified serviceName={t.name} position="top" />
+  {extra.filter((x) => x.position === 'top' && (x.heading || x.text || x.image)).map((x, i) => (
+    <section class="ul-section" id={stableExtraAnchor(x) ?? `extra-top-${i}`}>
+      <div class="container-page"><div class:list={[img(x.image) && 'ul-split', x.style === 'blue' && 'ul-extra-blue ul-dark']}>
+        <div class="ul-heading"><h2>{x.heading}</h2><RichCopy text={x.text} />{x.button && <a class="ul-primary" href={safeHref(x.href) || enquiryTarget}>{x.button}</a>}</div>
+        {img(x.image) && <img class="ul-photo" src={img(x.image)!.src} srcset={img(x.image)!.srcset} width={img(x.image)!.width} height={img(x.image)!.height} alt={x.image_alt || x.heading || ''} loading="lazy" />}
+      </div></div>
+    </section>
+  ))}
+
+  {rows.map((r, rowIndex) => {
+    const content = (() => {
+      switch (r.type) {
+        case 'trust':
+          return (
+            <section id="trust" class="ul-trust" data-ul-logos>
+              {h(r, c.trust?.heading) && <div class="container-page ul-heading"><h2>{h(r, c.trust?.heading)}</h2></div>}
+              {c.stats?.length ? <div class="container-page"><dl class="ul-stats">{c.stats.map((s) => <div><dt>{s.label}</dt><dd>{s.value}</dd></div>)}</dl></div> : null}
+              {logos.length > 0 && <>
+                <LogoMarquee logos={logos} title={c.trust?.logos_title ?? home.clientLogosTitle ?? 'Trusted by leading brands across the globe'} />
+                <div class="container-page ul-logo-controls"><button type="button" class="ul-link" data-ul-logo-toggle aria-pressed="false">Pause moving logos</button></div>
+              </>}
+            </section>
+          );
+        case 'planner':
+          return (
+            <section id="compliance-planner" class="ul-section ul-decorated">
+              <EmcWaves id="ul-planner" flip />
+              <div class="container-page">
+                <div class="ul-heading"><h2>{h(r, t.plannerHeading)}</h2><p>{t.plannerIntro}</p></div>
+                <div class="ul-guide">
+                  <div class="ul-questions">
+                    <fieldset class="ul-route-fieldset">
+                      <legend><span>1</span>{t.question}</legend>
+                      <div class="ul-routes">
+                        {t.routes.map((o, i) => (
+                          <label class="ul-route">
+                            <input type="radio" name="ul-route" value={i} data-ul-route />
+                            <span><strong>{o.title}</strong>{o.description && <small>{plainText(o.description)}</small>}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </fieldset>
+                    <div class="ul-field-grid">
+                      <div class="ul-field"><label for="ul-role"><span>2</span>{e.planner?.role_label || 'Which best describes you?'}</label>
+                        <select id="ul-role" data-ul-role>{t.roles.map((o, i) => <option value={i}>{o.label}</option>)}</select>
+                      </div>
+                      <div class="ul-field"><label for="ul-stage"><span>3</span>{e.planner?.stage_label || 'Where are you starting?'}</label>
+                        <select id="ul-stage" data-ul-stage>{t.stages.map((o, i) => <option value={i}>{o.label}</option>)}</select>
+                      </div>
+                    </div>
+                    <div class="ul-field"><label for="ul-product"><span>4</span>{e.planner?.product_label || 'Product or business'} <small>(optional)</small></label>
+                      <input id="ul-product" type="text" maxlength="80" placeholder={t.product} data-ul-product autocomplete="off" />
+                    </div>
+                  </div>
+                  <div class="ul-plan ul-decorated">
+                    <EmcWaves id="ul-plan" variant="panel" />
+                    <div class="ul-plan-head ul-decorated">
+                      <EmcWaves id="ul-plan-head" variant="dark" />
+                      <div><p>{e.planner?.result_label || 'Your initial plan'}</p><h3 data-ul-plan-title tabindex="-1">Choose where to start</h3></div>
+                      <button type="button" data-ul-plan-reset hidden>Reset</button>
+                    </div>
+                    <div data-ul-plan-initial>
+                      <p>Select a requirement to see the steps involved. You can change your answers at any time.</p>
+                      <ol class="ul-initial-steps">
+                        <li><span>01</span><div><strong>Identify your requirements</strong><p>Tell us about your product and your business.</p></div></li>
+                        <li><span>02</span><div><strong>See what to prepare</strong><p>Get a list of the main steps and documents.</p></div></li>
+                        <li><span>03</span><div><strong>Send your plan to our team</strong><p>We’ll confirm the requirements and give you a quote.</p></div></li>
+                      </ol>
+                    </div>
+                    <div data-ul-plan-content hidden>
+                      <div aria-live="polite" aria-atomic="true">
+                        <p class="ul-plan-description" data-ul-plan-description>{plainText(firstRoute?.description)}</p>
+                        <ul class="ul-tags" data-ul-plan-tags></ul>
+                        <p class="ul-label">What to expect</p>
+                        <ul class="ul-checks" data-ul-plan-points></ul>
+                        <dl class="ul-plan-details">
+                          <div><dt data-ul-role-title></dt><dd data-ul-role-text></dd></div>
+                          <div><dt data-ul-stage-title></dt><dd data-ul-stage-text></dd></div>
+                        </dl>
+                      </div>
+                      <div class="ul-actions">
+                        <button type="button" class="ul-primary ul-full" data-ul-plan-quote>{e.planner?.button || 'Get help with this plan'}<Icon name="arrow-right" class="size-4" /></button>
+                      </div>
+                      <div class="ul-plan-secondary">
+                        <button type="button" class="ul-link" data-ul-download>Download my plan</button>
+                        <a class="ul-link" data-ul-plan-link hidden>Read more<Icon name="arrow-right" class="size-4" /></a>
+                      </div>
+                      <p class="ul-small">{e.planner?.note || 'This is an initial guide. Our team will confirm the requirements for your product.'}</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+          );
+        case 'explorer':
+          if (testDedicated) return (
+            <>
+              {unDedicated
+                ? <Un38LandingSections part="tests" settings={unSettings} heading={unSettings.heading?.trim() || (e.explorer?.items?.length ? undefined : r.heading?.trim()) || undefined} />
+                : lmDedicated
+                ? <Lm79LandingSections part="measurements" settings={lmSettings} heading={lmSettings.ratings_heading?.trim() || (e.explorer?.items?.length ? undefined : r.heading?.trim()) || undefined} />
+                : <IpLandingSections part="ratings" settings={ipSettings} heading={ipSettings.ratings_heading?.trim() || (e.explorer?.items?.length ? undefined : r.heading?.trim()) || undefined} showCustom={t.tool === 'ip'} />} 
+              {e.explorer?.items?.length ? (
+                <section id="ip-custom-explorer" class="ul-section">
+                  <div class="container-page">
+                    <div class="ul-heading"><h2>{t.explorerHeading}</h2><p>{t.explorerIntro}</p></div>
+                    <div class="ul-grid">{t.explorer.map((x, i) => (
+                      <article class="ul-item" data-ul-explore-panel={i}>
+                        <h3>{x.title}</h3><p>{x.text}</p>
+                        {x.points?.length ? <ul class="ul-checks">{x.points.map((p) => <li>{p}</li>)}</ul> : null}
+                        <label class="ip-compare-check"><input type="checkbox" data-ul-explore-select={i} />Include in my enquiry</label>
+                      </article>
+                    ))}</div>
+                  </div>
+                </section>
+              ) : null}
+            </>
+          );
+          return (
+            <section id="service-explorer" class="ul-section ul-decorated">
+              <EmcWaves id="ul-explorer" />
+              <div class="container-page">
+                <div class="ul-heading"><h2>{h(r, t.explorerHeading)}</h2><p>{t.explorerIntro}</p></div>
+
+                {t.tool === 'ip' && (
+                  <div class="ul-tool ul-ip-tool">
+                    <div class="ul-ip-code ul-decorated" aria-live="polite">
+                      <EmcWaves id="ul-ip" variant="dark" />
+                      <span>Your IP rating</span><strong data-ul-ip-code>IP65</strong>
+                      <p data-ul-ip-summary>Dust-tight · Water jets</p>
+                    </div>
+                    <div class="ul-ip-controls">
+                      <div class="ul-field"><label for="ul-ip-solid">First digit: solid objects and dust</label>
+                        <select id="ul-ip-solid" data-ul-ip-solid>{solids.map(([v, label]) => <option value={v} selected={v === '6'}>{v} — {label}</option>)}</select>
+                      </div>
+                      <div class="ul-field"><label for="ul-ip-liquid">Second digit: water</label>
+                        <select id="ul-ip-liquid" data-ul-ip-liquid>{liquids.map(([v, label]) => <option value={v} selected={v === '5'}>{v} — {label}</option>)}</select>
+                      </div>
+                      <p class="ul-small">Protection against immersion does not automatically mean protection against water jets. We’ll confirm each test your product needs.</p>
+                      <button type="button" class="ul-primary" data-ul-ip-add>Add this IP rating to my enquiry</button>
+                    </div>
+                  </div>
+                )}
+
+                {t.tool === 'imei' && (
+                  <div class="ul-tool">
+                    <div class="ul-imei-top">
+                      <div class="ul-field"><label for="ul-imei">Check an IMEI format <small>(optional)</small></label>
+                        <input id="ul-imei" type="text" inputmode="numeric" maxlength="24" autocomplete="off" placeholder="Enter 15 digits" aria-describedby="ul-imei-help" data-ul-imei />
+                        <p id="ul-imei-help" class="ul-small">Your number stays in this browser and is not added to your enquiry.</p>
+                      </div>
+                      <p class="ul-imei-status" role="status" aria-live="polite" data-ul-imei-status>The example below shows how an IMEI is structured.</p>
+                    </div>
+                    <div class="ul-imei-parts" aria-hidden="true">
+                      <div><strong data-ul-imei-tac>12345678</strong><span>Type Allocation Code</span></div>
+                      <div><strong data-ul-imei-serial>901234</strong><span>Serial number</span></div>
+                      <div><strong data-ul-imei-check>5</strong><span>Check digit</span></div>
+                    </div>
+                  </div>
+                )}
+
+                <div class="ul-explorer">
+                  <div class="ul-explorer-list" role="group" aria-label={t.explorerHeading}>
+                    {t.explorer.map((x, i) => (
+                      <button type="button" data-ul-explore={i} aria-pressed={i === 0 ? 'true' : 'false'} aria-controls="ul-explorer-detail">
+                        <span class="ul-badge">{x.badge || String(i + 1).padStart(2, '0')}</span><span>{x.title}</span><Icon name="chevron-right" class="size-4" />
+                      </button>
+                    ))}
+                  </div>
+                  <div class="ul-explorer-detail ul-decorated" id="ul-explorer-detail">
+                    <EmcWaves id="ul-explorer-detail" variant="dark" />
+                    {t.explorer.map((x, i) => (
+                      <div data-ul-explore-panel={i} hidden={i !== 0}>
+                        <span class="ul-detail-badge">{x.badge || String(i + 1).padStart(2, '0')}</span>
+                        <h3>{x.title}</h3>
+                        <p>{x.text}</p>
+                        {x.points?.length ? <ul class="ul-checks">{x.points.map((p) => <li>{p}</li>)}</ul> : null}
+                        <label class="ul-select-check"><input type="checkbox" data-ul-explore-select={i} /><span>Include {x.title} in my enquiry</span></label>
+                      </div>
+                    ))}
+                    {!firstExplore && <p>Contact our team for details.</p>}
+                  </div>
+                </div>
+
+                {t.tool === 'epr' && (
+                  <div class="ul-tool ul-tool-after">
+                    <h3>Estimate your annual quantities</h3>
+                    <p class="ul-small">Optional. Enter approximate quantities in kilograms for the categories you selected above.</p>
+                    <div class="ul-epr-grid" data-ul-epr-grid>
+                      {t.explorer.map((x, i) => <div class="ul-field" data-ul-epr-field={i} hidden><label for={`ul-epr-${i}`}>{x.title} (kg/year)</label><input id={`ul-epr-${i}`} type="number" min="0" max="1000000000" step="any" inputmode="decimal" data-ul-epr={i} /></div>)}
+                    </div>
+                    <p data-ul-epr-total role="status">Select one or more categories to add quantities.</p>
+                  </div>
+                )}
+
+                {t.tool === 'nutrition' && (
+                  <div class="ul-tool ul-tool-after">
+                    <h3>Convert a nutrition value to one serving</h3>
+                    <div class="ul-calc-grid">
+                      <div class="ul-field"><label for="ul-nutrient">Value per 100 g or 100 ml</label><input id="ul-nutrient" type="number" min="0" step="any" value="12" inputmode="decimal" data-ul-nutrient /></div>
+                      <div class="ul-field"><label for="ul-serving">Serving size (g or ml)</label><input id="ul-serving" type="number" min="0" step="any" value="30" inputmode="decimal" data-ul-serving /></div>
+                      <div class="ul-calc-result" aria-live="polite"><span>Value per serving</span><strong data-ul-serving-result>3.6</strong></div>
+                    </div>
+                    <p class="ul-small">Illustrative calculation only. Use laboratory results for your final nutrition label.</p>
+                  </div>
+                )}
+
+                {t.tool === 'shipment' && (
+                  <div class="ul-tool ul-tool-after ul-shipment">
+                    <div><h3>Plan around your shipping date</h3><p class="ul-small">Add your planned date so our team knows when you need the documents.</p></div>
+                    <div class="ul-field"><label for="ul-shipping">Planned shipping date <small>(optional)</small></label><input id="ul-shipping" type="date" data-ul-shipping /></div>
+                    <p data-ul-shipping-status role="status"></p>
+                  </div>
+                )}
+
+                <div class="ul-selection" data-ul-selection hidden>
+                  <div><strong data-ul-selection-count></strong><p data-ul-selection-text></p></div>
+                  <div class="ul-actions"><button type="button" class="ul-link" data-ul-selection-clear>Clear selection</button><button type="button" class="ul-primary" data-ul-selection-quote>{e.explorer?.button || 'Ask about my selection'}<Icon name="arrow-right" class="size-4" /></button></div>
+                </div>
+                {e.explorer?.note && <p class="ul-small ul-mt">{e.explorer.note}</p>}
+              </div>
+            </section>
+          );
+        case 'finder':
+          return finder && <div class="ul-finder"><BisFeeFinder finder={{ ...finder, heading: h(r, finder.heading) || finder.heading }} site={site} servicePath={page.servicePath} /></div>;
+        case 'intro':
+          return intro && (
+            <section id="about" class="ul-section">
+              <div class:list={['container-page', img(intro.image) && 'ul-split']}>
+                <div class:list={[img(intro.image) && left(intro) && 'ul-order-last']}>
+                  <div class="ul-heading"><h2>{h(r, intro.heading, 'About the service')}</h2></div>
+                  <RichCopy text={intro.text} class="ul-copy" />
+                  {(intro.why || intro.products || intro.authority) && (
+                    <div class="ul-about-details">
+                      {intro.why && <details open><summary>{intro.why_label || 'Why it is required'}<Icon name="chevron-down" class="size-5" /></summary><RichCopy text={intro.why} class="ul-copy" /></details>}
+                      {intro.products && <details><summary>{intro.products_label || 'Which products are covered'}<Icon name="chevron-down" class="size-5" /></summary><RichCopy text={intro.products} class="ul-copy" /></details>}
+                      {intro.authority && <details><summary>{intro.authority_label || 'Who regulates it'}<Icon name="chevron-down" class="size-5" /></summary><RichCopy text={intro.authority} class="ul-copy" /></details>}
+                    </div>
+                  )}
+                  {intro.points?.length ? <ul class="ul-checks ul-two-checks">{intro.points.map((p) => <li>{p}</li>)}</ul> : null}
+                </div>
+                {img(intro.image) && <figure class:list={['ul-figure', left(intro) && 'ul-order-first']}><img class="ul-photo" src={img(intro.image)!.src} srcset={img(intro.image)!.srcset} sizes="(min-width: 1024px) 38rem, 100vw" width={img(intro.image)!.width} height={img(intro.image)!.height} alt={intro.image_alt || intro.heading || headline} loading="lazy" decoding="async" style={focus(intro)} />{intro.image_caption && <figcaption>{intro.image_caption}</figcaption>}</figure>}
+              </div>
+            </section>
+          );
+        case 'options':
+          return (
+            <section id="options" class="ul-section">
+              <div class="container-page">
+                <div class="ul-heading ul-heading-row">
+                  <div><h2>{h(r, c.options?.heading, 'Which option do you need?')}</h2><RichCopy text={c.options?.intro} /></div>
+                  {(c.options?.items?.length ?? 0) > 1 && <div class="ul-toggle" role="group" aria-label="View services"><button type="button" data-ul-options-view="cards" aria-pressed="true">Overview</button><button type="button" data-ul-options-view="compare" aria-pressed="false">Compare options</button></div>}
+                </div>
+                <div class="ul-services" data-ul-options-cards data-count={c.options!.items!.length}>
+                  {c.options!.items!.map((o, i) => {
+                    const highlight = c.options!.items!.length >= 3 && i === 1;
+                    return (
+                      <article class:list={[highlight && 'ul-dark ul-decorated']}>
+                        {highlight && <EmcWaves id={`ul-option-${i}`} variant="dark" />}
+                        {img(o.image) ? <img class="ul-option-image" src={img(o.image)!.src} width={img(o.image)!.width ?? 64} height={img(o.image)!.height ?? 64} alt={o.image_alt || o.title} loading="lazy" style={focus(o)} /> : (o.icon || o.iconImage) ? <MaterialIcon name={o.icon} src={o.iconImage} class="ul-icon size-7" /> : null}
+                        {o.image && o.image_caption && <p class="ul-small">{o.image_caption}</p>}
+                        <h3>{o.title}</h3>
+                        {o.audience && <p>{o.audience}</p>}
+                        {(o.timeline || (c.options?.show_price !== false && o.price)) && <dl class="ul-option-meta">
+                          {o.timeline && <div><dt>{c.options?.timeline_label || 'Timeline'}</dt><dd>{o.timeline}</dd></div>}
+                          {c.options?.show_price !== false && o.price && <div><dt>{c.options?.price_label || 'Consulting'}</dt><dd>{o.price}</dd></div>}
+                        </dl>}
+                        {o.points?.length ? <ul class="ul-checks">{o.points.map((p) => <li>{p}</li>)}</ul> : null}
+                        <div class="ul-card-actions">
+                          <a class="ul-link" href={enquiryTarget} data-ul-enquire={o.title}>{o.button || `Ask about ${o.title}`}<Icon name="arrow-right" class="size-4" /></a>
+                          {safeHref(o.link) && <a class="ul-link" href={safeHref(o.link)}>{o.link_label || 'Read more'}</a>}
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+                <div class="ul-table-wrap" data-ul-options-compare hidden tabindex="0" role="region" aria-label="Compare service options">
+                  <table class="ul-table">
+                    <thead><tr><th scope="col">Option</th><th scope="col">Who it is for</th><th scope="col">{c.options?.timeline_label || 'Timeline'}</th><th scope="col">What’s included</th><th scope="col"><span class="sr-only">Enquiry</span></th></tr></thead>
+                    <tbody>{c.options!.items!.map((o) => <tr><th scope="row">{o.title}</th><td>{o.audience || '—'}</td><td>{o.timeline || '—'}</td><td>{o.points?.length ? <ul>{o.points.map((p) => <li>{p}</li>)}</ul> : '—'}</td><td><a class="ul-link" href={enquiryTarget} data-ul-enquire={o.title}>Ask about this<span class="sr-only">: {o.title}</span></a></td></tr>)}</tbody>
+                  </table>
+                </div>
+              </div>
+            </section>
+          );
+        case 'scope':
+          return <section id="scope" class="ul-section"><div class="container-page"><div class="ul-heading"><h2>{h(r, c.scope?.heading, 'What we handle')}</h2><RichCopy text={c.scope?.intro} /></div><div class="ul-grid">{c.scope!.items!.map((s) => <article class="ul-item"><h3>{s.title}</h3><RichCopy text={s.text} class="ul-copy" /></article>)}</div></div></section>;
+        case 'steps':
+          return (
+            <section id="how-it-works" class="ul-section ul-decorated">
+              <EmcWaves id="ul-process" flip />
+              <div class="container-page">
+                <div class="ul-heading ul-heading-row">
+                  <div><h2>{h(r, c.steps?.heading, 'How it works')}</h2><p>See what happens at each stage. If you’ve already started, choose the step where you need help.</p></div>
+                  <a class="ul-link" href={enquiryTarget}>{cta}<Icon name="arrow-right" class="size-4" /></a>
+                </div>
+                <ol class="ul-steps" style={`--ul-steps:${Math.min(c.steps!.items!.length, 5)}`}>
+                  {c.steps!.items!.map((s, i) => (
+                    <li data-ul-step={i}>
+                      <span class="ul-step-number">{i + 1}</span>
+                      <h3>{s.title}</h3>
+                      {s.text && <p>{s.text}</p>}
+                      <a class="ul-link" href={enquiryTarget} data-ul-enquire={`${t.name} — help with ${s.title}`}>Help with this step<span class="sr-only">: {s.title}</span><Icon name="arrow-right" class="size-4" /></a>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            </section>
+          );
+        case 'checklist':
+          return (
+            <section id="documents" class="ul-section">
+              <div class="container-page ul-documents">
+                <div>
+                  <div class="ul-heading"><h2>{h(r, c.checklist?.heading, 'What you’ll need to send us')}</h2>
+                    {c.checklist?.intro ? <RichCopy text={c.checklist.intro} /> : <p>Tick off what you already have. You can contact us even if some documents are missing.</p>}
+                  </div>
+                  <div class="ul-progress-box">
+                    <div class="ul-progress-label"><strong data-ul-doc-status>Check your readiness</strong><span data-ul-doc-percent>0%</span></div>
+                    <progress max="100" value="0" aria-label="Documents ready" data-ul-doc-progress></progress>
+                  </div>
+                  <div class="ul-actions ul-doc-actions">
+                    <button type="button" class="ul-primary" data-ul-doc-quote>Get help with my documents</button>
+                    <button type="button" class="ul-secondary" data-ul-doc-download>Download checklist</button>
+                    <button type="button" class="ul-link" data-ul-doc-reset>Reset</button>
+                  </div>
+                  {c.checklist?.note && <p class="ul-small ul-mt">{c.checklist.note}</p>}
+                  {img(c.checklist?.image) && <img class="ul-photo ul-mt" src={img(c.checklist?.image)!.src} srcset={img(c.checklist?.image)!.srcset} sizes="(min-width: 1024px) 30rem, 100vw" width={img(c.checklist?.image)!.width} height={img(c.checklist?.image)!.height} alt={c.checklist?.image_alt || 'Documents to prepare'} loading="lazy" style={focus(c.checklist)} />}
+                </div>
+                <div class="ul-doc-groups">
+                  {c.checklist!.groups!.map((g, gi) => (
+                    <fieldset class="ul-doc-group">
+                      <legend>{g.title || `Checklist ${gi + 1}`}</legend>
+                      <ul>{(g.items ?? []).map((d) => <li><label><input type="checkbox" data-ul-doc value={d} /><span>{d}</span></label></li>)}</ul>
+                    </fieldset>
+                  ))}
+                </div>
+              </div>
+            </section>
+          );
+        case 'compare':
+          return (
+            <section id="compare" class="ul-section">
+              <div class="container-page">
+                <div class="ul-heading"><h2>{h(r, c.compare?.heading, 'What we do differently')}</h2><RichCopy text={c.compare?.intro} /></div>
+                <div class:list={['ul-compare', !c.compare?.bad?.length && 'ul-compare-single']}>
+                  {c.compare?.bad?.length ? <div class="ul-compare-muted"><h3>{c.compare.bad_title || 'How it usually goes'}</h3><ul>{c.compare.bad.map((x) => <li><Icon name="x" class="size-5" /><span>{x}</span></li>)}</ul></div> : null}
+                  <div class="ul-dark ul-decorated"><EmcWaves id="ul-compare" variant="dark" /><h3>{c.compare?.good_title || 'How we do it'}</h3><ul>{c.compare!.good!.map((x) => <li><Icon name="check-circle" class="size-5" /><span>{x}</span></li>)}</ul></div>
+                </div>
+              </div>
+            </section>
+          );
+        case 'benefits':
+          return (
+            <section id="why-us" class="ul-section ul-decorated">
+              <EmcWaves id="ul-benefits" />
+              <div class="container-page">
+                <div class="ul-heading"><h2>{h(r, c.benefits?.heading, 'Why choose Instacertify')}</h2></div>
+                <div class:list={[img(c.benefits?.image) && 'ul-split']}>
+                  <div class:list={['ul-benefits', img(c.benefits?.image) && 'ul-benefits-compact', img(c.benefits?.image) && left(c.benefits) && 'ul-order-last']}>
+                    {c.benefits!.items!.map((b) => <article class="ul-item"><MaterialIcon name={b.icon} src={b.iconImage} fallback="verified" class="ul-icon size-7" /><h3>{b.title}</h3>{b.text && <p>{b.text}</p>}</article>)}
+                  </div>
+                  {img(c.benefits?.image) && <img class:list={['ul-photo', left(c.benefits) && 'ul-order-first']} src={img(c.benefits?.image)!.src} srcset={img(c.benefits?.image)!.srcset} sizes="(min-width: 1024px) 34rem, 100vw" width={img(c.benefits?.image)!.width} height={img(c.benefits?.image)!.height} alt={c.benefits?.image_alt || 'Why choose Instacertify'} loading="lazy" style={focus(c.benefits)} />}
+                </div>
+              </div>
+            </section>
+          );
+        case 'work':
+          return (
+            <section id="work" class="ul-section">
+              <div class="container-page">
+                <div class="ul-heading ul-heading-row">
+                  <div><h2>{h(r, work.heading, 'Recent work by our team')}</h2><RichCopy text={work.intro ?? 'Factory audits, inspections and certification projects we have handled, in India and abroad.'} /></div>
+                  {workItems.length > 1 && <div class="ul-actions"><button type="button" class="ul-round" data-ul-work="-1" aria-label="Previous work photos">←</button><button type="button" class="ul-round" data-ul-work="1" aria-label="Next work photos">→</button></div>}
+                </div>
+                <ul class="ul-work" data-ul-work-strip tabindex="0" aria-label="Recent work photos">
+                  {workItems.map((w) => img(w.image) && <li><figure class="ul-figure"><img class="ul-photo" src={img(w.image)!.src} srcset={img(w.image)!.srcset} sizes="(min-width: 1024px) 25rem, 85vw" width={img(w.image)!.width} height={img(w.image)!.height} alt={w.alt || w.caption || 'Recent work'} loading="lazy" style={focus(w)} />{w.caption && <figcaption>{w.caption}</figcaption>}</figure></li>)}
+                </ul>
+              </div>
+            </section>
+          );
+        case 'video':
+          return <section id="video" class="ul-section"><div class="container-page ul-split"><div class="ul-heading"><h2>{h(r, c.video?.heading, 'See how it works')}</h2><RichCopy text={c.video?.text} /></div><LiteYouTube url={c.video!.url!} title={c.video?.title || c.video?.heading || headline} /></div></section>;
+        case 'library':
+          return <div class="ul-library"><LandingExplorer page={showcasePage} topic={topic} libraryOnly heading={r.heading?.trim() || undefined} /></div>;
+        case 'related':
+          return (
+            <section id="products" class="ul-section">
+              <div class="container-page">
+                <div class="ul-heading"><h2>{h(r, c.related?.heading, 'Related products')}</h2><RichCopy text={c.related?.intro} /></div>
+                <ul class="ul-related" id="ul-related-list">
+                  {related.map((x, i) => <li data-ul-related={i >= 8 ? 'extra' : undefined}>{x.href ? <a href={x.href}>{x.text}<Icon name="arrow-right" class="size-4" /></a> : <a href={enquiryTarget} data-ul-enquire={x.text}>{x.text}<Icon name="arrow-right" class="size-4" /></a>}</li>)}
+                </ul>
+                {related.length > 8 && <button type="button" class="ul-secondary ul-mt" data-ul-related-more aria-expanded="false" aria-controls="ul-related-list">Show all {related.length}</button>}
+                <p class="ul-copy ul-mt">{c.related?.ask_prefix || 'Product not listed?'} <a class="ul-link" href={enquiryTarget}>{c.related?.ask || 'Ask us – the check is free'}</a></p>
+              </div>
+            </section>
+          );
+        case 'reviews':
+          return (
+            <section id="reviews" class="ul-section">
+              <div class="container-page">
+                <div class="ul-heading ul-heading-row"><h2>{h(r, c.reviews?.heading, 'What our clients say')}</h2>
+                  {showRating && <p>{c.reviews?.rating_caption || `${rating.toFixed(1)} out of 5 from ${ratingCount.toLocaleString('en-IN')} reviews`} {site.rating?.url && <a class="ul-link" href={site.rating.url} target="_blank" rel="noopener">{c.reviews?.link_label || 'Read them all'}</a>}</p>}
+                </div>
+                <Testimonials items={reviews} terms={words} limit={3} large />
+              </div>
+            </section>
+          );
+        case 'faqs':
+          return (
+            <section id="faq" class="ul-section ul-decorated">
+              <EmcWaves id="ul-faq" flip />
+              <div class="container-page ul-faq-layout">
+                <div class="ul-heading">
+                  <h2>{h(r, c.faqs?.heading, 'Common questions')}</h2>
+                  <RichCopy text={c.faqs?.intro ?? 'Answers to questions customers ask before getting started.'} />
+                  <div class="ul-field ul-mt"><label for="ul-faq-search">Search questions</label><input id="ul-faq-search" type="search" placeholder="Type a question or keyword" data-ul-faq-search /></div>
+                  <p class="ul-mt"><strong>{c.faqs?.help_title || 'Still have a question?'}</strong></p>
+                  <p>{c.faqs?.help_text || 'Ask a specialist – the first check is free.'}</p>
+                  <a class="ul-link" href={telHref}><Icon name="phone" class="size-4" />{site.contact.phone}</a>
+                </div>
+                <div class="ul-faqs">
+                  {c.faqs!.items!.map((f, i) => <details id={`ul-faq-${i}`} open={i === 0} data-ul-faq><summary>{f.question}<Icon name="chevron-down" class="size-5" /></summary><RichCopy text={f.answer} class="ul-faq-answer" /></details>)}
+                  <p class="ul-copy" data-ul-faq-empty role="status" hidden>No matching questions. Try another search or contact our team.</p>
+                </div>
+              </div>
+            </section>
+          );
+        case 'offices':
+          return (
+            <section id="offices" class="ul-section">
+              <div class="container-page">
+                <div class="ul-heading"><h2>{h(r, c.offices?.heading, 'Our offices')}</h2><RichCopy text={c.offices?.intro ?? 'Prefer to meet in person? Visit one of our offices, or call us.'} /></div>
+                <div class="ul-grid">{offices.map((o) => <article class="ul-item"><h3><Icon name="map-pin" class="size-5" /> {o.name}</h3><address>{o.address}</address>{o.hours && <p>{o.hours}</p>}<div class="ul-actions">{o.mapLink && <a class="ul-link" href={o.mapLink} target="_blank" rel="noopener">{c.offices?.directions || 'Get directions'}</a>}{o.phone && <a class="ul-link" href={`tel:${o.phone.replace(/[^\d+]/g, '')}`}>{o.phone}</a>}</div></article>)}</div>
+              </div>
+            </section>
+          );
+        case 'closing':
+          return (
+            <section id="closing" class="ul-section">
+              <div class="container-page">
+                <div class="ul-closing ul-dark ul-decorated">
+                  <EmcWaves id="ul-closing" variant="dark" />
+                  <div>
+                    <h2>{h(r, c.closing?.heading, 'Start with a free check')}</h2>
+                    <RichCopy text={c.closing?.text || `Share your product details. We’ll explain the requirements for ${t.name} and the next steps.`} class="ul-copy" />
+                    <div class="ul-enquiry-summary" data-ul-summary hidden><strong>Your enquiry details</strong><p data-ul-summary-text></p></div>
+                    <div class="ul-contact">
+                      {c.closing?.show_call !== false && <a href={telHref} data-track="call"><Icon name="phone" class="size-5" />{c.closing?.call_label || site.contact.phone}</a>}
+                      {!e.hide_whatsapp && <a href={waHref} target="_blank" rel="noopener" data-track="whatsapp" data-ul-whatsapp><Icon name="whatsapp" class="size-5" />WhatsApp us</a>}
+                    </div>
+                  </div>
+                  <div class="ul-closing-form"><LeadForm {...formProps} id="landing-closing" title={e.closing?.form_title || hero.form_title || 'Send your requirements'} subtitle={e.closing?.form_subtitle || 'Our team will help you confirm the next steps.'} button={e.closing?.form_button || hero.form_button || cta} /></div>
+                </div>
+              </div>
+            </section>
+          );
+        case 'block':
+          return (
+            <section id={anchor(r)} class="ul-section">
+              <div class:list={['container-page', img(r.image) && 'ul-split']}>
+                <div class:list={[img(r.image) && left(r) && 'ul-order-last']}><div class="ul-heading">{r.heading && <h2>{r.heading}</h2>}</div><RichCopy text={r.text} class="ul-copy" />{r.points?.length ? <ul class="ul-checks">{r.points.map((p) => <li>{p}</li>)}</ul> : null}</div>
+                {img(r.image) && <figure class:list={['ul-figure', left(r) && 'ul-order-first']}><img class="ul-photo" src={img(r.image)!.src} srcset={img(r.image)!.srcset} sizes="(min-width: 1024px) 34rem, 100vw" width={img(r.image)!.width} height={img(r.image)!.height} alt={r.image_alt || r.heading || headline} loading="lazy" style={focus(r)} />{r.image_caption && <figcaption>{r.image_caption}</figcaption>}</figure>}
+              </div>
+            </section>
+          );
+        case 'tiles':
+        case 'gallery':
+        case 'features':
+          return (
+            <section id={anchor(r)} class="ul-section">
+              <div class="container-page">
+                {(r.heading || r.intro) && <div class="ul-heading">{r.heading && <h2>{r.heading}</h2>}<RichCopy text={r.intro} /></div>}
+                <div class="ul-grid">{(r.items ?? []).map((x) => (r.type === 'gallery' ? !!img(x.image) : r.type === 'features' ? !!x.title : !!(x.title || x.image)) && (
+                  <article class="ul-item">
+                    {img(x.image) ? <img class="ul-photo" src={img(x.image)!.src} srcset={img(x.image)!.srcset} sizes="(min-width: 1024px) 25rem, 100vw" width={img(x.image)!.width} height={img(x.image)!.height} alt={x.image_alt || x.alt || x.title || ''} loading="lazy" style={focus(x)} /> : (x.icon || x.iconImage) ? <MaterialIcon name={x.icon} src={x.iconImage} class="ul-icon size-7" /> : null}
+                    {x.title && <h3>{x.title}</h3>}{x.text && <p>{x.text}</p>}{x.caption && <p>{x.caption}</p>}
+                    {safeHref(x.href) && <a class="ul-link" href={safeHref(x.href)}>Read more<span class="sr-only">: {x.title}</span><Icon name="arrow-right" class="size-4" /></a>}
+                  </article>
+                ))}</div>
+              </div>
+            </section>
+          );
+        case 'cta':
+          return <section id={anchor(r)} class="ul-section"><div class="container-page"><div class="ul-cta ul-dark ul-decorated"><EmcWaves id={`ul-cta-${r.id}`} variant="dark" /><div>{r.heading && <h2>{r.heading}</h2>}<RichCopy text={r.text} class="ul-copy" /></div><a class="ul-primary" href={enquiryTarget}>{r.button || cta}<Icon name="arrow-right" class="size-4" /></a></div></div></section>;
+        default:
+          return null;
+      }
+    })();
+    return (
+      <>
+        {rowIndex === showcaseMiddle && <LandingImageShowcase page={showcasePage} unified serviceName={t.name} position="middle" />}
+        {rowIndex === (reviewIndex >= 0 ? reviewIndex : beforeFaq) && <LandingImageShowcase page={showcasePage} unified serviceName={t.name} position="bottom" />}
+        {rowIndex === beforeFaq && <>
+          <SampleCertificate path={page.path} title={page.title} standalone />
+          {extra.filter((x) => (!x.position || x.position === 'before-faq') && (x.heading || x.text || x.image)).map((x, i) => (
+            <section class="ul-section" id={stableExtraAnchor(x) ?? `extra-middle-${i}`}>
+              <div class="container-page"><div class:list={[img(x.image) && 'ul-split', x.style === 'blue' && 'ul-extra-blue ul-dark']}>
+                <div class="ul-heading"><h2>{x.heading}</h2><RichCopy text={x.text} />{x.button && <a class="ul-primary" href={safeHref(x.href) || enquiryTarget}>{x.button}</a>}</div>
+                {img(x.image) && <img class="ul-photo" src={img(x.image)!.src} srcset={img(x.image)!.srcset} width={img(x.image)!.width} height={img(x.image)!.height} alt={x.image_alt || x.heading || ''} loading="lazy" />}
+              </div></div>
+            </section>
+          ))}
+        </>}
+        {environmentalAfter === -1 && rowIndex === 0 && <>
+          {showUnShipping && <Un38LandingSections part="shipping" settings={unSettings} />}
+          {showUnSummary && <Un38LandingSections part="summary" settings={unSettings} />}
+        </>}
+        {showEnvironmental && environmentalAfter === -1 && rowIndex === 0 && <>{lmDedicated ? <Lm79LandingSections part="other" settings={lmSettings} /> : <IpLandingSections part="other" settings={ipSettings} />}</>}
+        {content}
+        {environmentalAfter === rowIndex && <>
+          {showUnShipping && <Un38LandingSections part="shipping" settings={unSettings} />}
+          {showUnSummary && <Un38LandingSections part="summary" settings={unSettings} />}
+        </>}
+        {showEnvironmental && environmentalAfter === rowIndex && <>{lmDedicated ? <Lm79LandingSections part="other" settings={lmSettings} /> : <IpLandingSections part="other" settings={ipSettings} />}</>}
+      </>
+    );
+  })}
+  {rows.length === 0 && <>
+    {showUnShipping && <Un38LandingSections part="shipping" settings={unSettings} />}
+    {showUnSummary && <Un38LandingSections part="summary" settings={unSettings} />}
+  </>}
+  {showEnvironmental && rows.length === 0 && <>{lmDedicated ? <Lm79LandingSections part="other" settings={lmSettings} /> : <IpLandingSections part="other" settings={ipSettings} />}</>}
+
+  {showcaseMiddle === -1 && <LandingImageShowcase page={showcasePage} unified serviceName={t.name} position="middle" />}
+  {(reviewIndex >= 0 ? reviewIndex : beforeFaq) === -1 && <LandingImageShowcase page={showcasePage} unified serviceName={t.name} position="bottom" />}
+  {beforeFaq === -1 && <>
+    <SampleCertificate path={page.path} title={page.title} standalone />
+    {extra.filter((x) => (!x.position || x.position === 'before-faq') && (x.heading || x.text || x.image)).map((x, i) => (
+      <section class="ul-section" id={stableExtraAnchor(x) ?? `extra-middle-${i}`}><div class="container-page"><div class:list={[img(x.image) && 'ul-split', x.style === 'blue' && 'ul-extra-blue ul-dark']}><div class="ul-heading"><h2>{x.heading}</h2><RichCopy text={x.text} />{x.button && <a class="ul-primary" href={safeHref(x.href) || enquiryTarget}>{x.button}</a>}</div>{img(x.image) && <img class="ul-photo" src={img(x.image)!.src} alt={x.image_alt || x.heading || ''} loading="lazy" />}</div></div></section>
+    ))}
+  </>}
+  {extra.filter((x) => x.position === 'bottom' && (x.heading || x.text || x.image)).map((x, i) => (
+    <section class="ul-section" id={stableExtraAnchor(x) ?? `extra-bottom-${i}`}><div class="container-page"><div class:list={[img(x.image) && 'ul-split', x.style === 'blue' && 'ul-extra-blue ul-dark']}><div class="ul-heading"><h2>{x.heading}</h2><RichCopy text={x.text} />{x.button && <a class="ul-primary" href={safeHref(x.href) || enquiryTarget}>{x.button}</a>}</div>{img(x.image) && <img class="ul-photo" src={img(x.image)!.src} alt={x.image_alt || x.heading || ''} loading="lazy" />}</div></div></section>
+  ))}
+
+  <section class="ul-declaration"><div class="container-page"><div><h2>{c.disclaimer_heading || 'Declaration'}</h2><RichCopy text={disclaimer} /></div></div></section>
+  <script type="application/json" id="ul-data" set:html={data} />
+</Layout>
+
+<script>
+  import '../scripts/unified-landing';
+</script>

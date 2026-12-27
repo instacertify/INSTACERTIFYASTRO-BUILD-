@@ -9,7 +9,7 @@ import PostCard from './PostCard.astro';
 import LeadForm from './LeadForm.astro';
 import CtaBand from './CtaBand.astro';
 import { fillCopy, formatDate, getPageCopy, getPosts, getServiceIndex, getSite, postTypes } from '../lib/content';
-import { servicesForPost } from '../lib/relatedContent';
+import { officialSources, servicesForPost } from '../lib/relatedContent';
 import { breadcrumbSchema } from '../lib/breadcrumbs';
 import { reviewerPerson } from '../lib/schema';
 import { createAutolinker } from '../lib/autolink';
@@ -43,6 +43,10 @@ const modifiedAt = post.updatedAt && post.publishedAt && Date.parse(post.updated
   : post.updatedAt ?? post.publishedAt;
 
 const pageUrl = `${site.url}${post.url}`;
+const articleSources = officialSources({ title: post.title, path }).filter((source) => {
+  const host = new URL(source.url).hostname.replace(/^www\./, '');
+  return !`${post.content ?? ''} ${post.governmentSource ?? ''}`.toLowerCase().includes(host);
+}).slice(0, 2);
 const imageWidth = post.imageWidth ?? null;
 const imageHeight = post.imageHeight ?? null;
 const imageObject = post.image
@@ -79,6 +83,7 @@ const jsonLd: Record<string, unknown>[] = [
     wordCount,
     inLanguage: 'en-IN',
     isAccessibleForFree: true,
+    ...(articleSources.length ? { citation: articleSources.map((source) => source.url) } : {}),
     ...(reviewerPerson(seo) ? { reviewedBy: reviewerPerson(seo) } : {}),
   },
 ];
@@ -180,6 +185,15 @@ if (post.faqs?.length) {
               ))}
             </ul>
           </section>
+        )}
+
+        {articleSources.length > 0 && (
+          <p class="article-block mt-10 text-sm leading-relaxed text-slate-600">
+            Official information:{' '}
+            {articleSources.map((source, i) => (
+              <>{i > 0 && ' · '}<a href={source.url} target="_blank" rel="noopener noreferrer" class="font-medium text-brand-700 underline hover:no-underline">{source.label}</a></>
+            ))}
+          </p>
         )}
 
         {!!post.faqs?.length && (

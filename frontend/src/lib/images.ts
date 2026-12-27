@@ -116,6 +116,12 @@ export async function responsive(src: string | null | undefined, widths: number[
     done.set(
       key,
       build(resolved, widths, quality)
+        .catch(async () => {
+          // A temporary failure should not leave the original image without dimensions.
+          natural.delete(await readableSrc(resolved));
+          await new Promise((done) => setTimeout(done, 300));
+          return build(resolved, widths, quality);
+        })
         .catch((error) => {
           console.warn(`Image not optimised (${resolved}): ${error}`);
           return { src: resolved };

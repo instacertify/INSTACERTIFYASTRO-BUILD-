@@ -1,0 +1,270 @@
+---
+import Icon from './Icon.astro';
+import EmcWaves from './EmcWaves.astro';
+import '../styles/ip-landing.css';
+import '../styles/lm79-landing.css';
+import {
+  lightingMeasurementCategories, lightingTestCategories, resolveLighting, defaultLightingTests,
+  type LightingSettings,
+} from '../lib/lm79Landing';
+
+interface Props { part: 'measurements' | 'other'; settings?: LightingSettings; heading?: string }
+const { part, settings = {}, heading } = Astro.props;
+const { ratings, tests, environments } = resolveLighting(settings);
+const categories = Object.entries(lightingMeasurementCategories).filter(([key]) => ratings.some((r) => r.category === key));
+const testCategories = Object.entries(lightingTestCategories).filter(([key]) => tests.some((t) => t.category === key));
+const findTest = (key: string) => {
+  const direct = tests.findIndex((t, i) => (t.key || `test-${i}`) === key || t.title === key);
+  if (direct >= 0) return direct;
+  const original = defaultLightingTests.find((t) => t.title === key);
+  return original ? tests.findIndex((t) => t.key === original.key) : -1;
+};
+const initialEnv = Math.max(0, environments.findIndex((v) => v.title === 'Street lights and flood lights'));
+---
+
+{part === 'measurements' ? (
+  <section id="service-explorer" class="ul-section ul-decorated ip-section lm-section" data-lm-section>
+    <EmcWaves id="lm-measurements" />
+    <div class="container-page">
+      <div class="ul-heading">
+        <p class="ul-kicker">Photometric and electrical measurements</p>
+        <h2>{heading || settings.ratings_heading || 'Explore what an LM-79 test measures'}</h2>
+        <p>{settings.ratings_intro || 'Choose a measurement to see what it tells you about your light. Add the measurements you need, or request a complete LM-79 test.'}</p>
+      </div>
+
+      <div class="ip-filters" role="group" aria-label="Filter lighting measurements">
+        <button type="button" data-ip-filter="all" aria-pressed="true">All measurements</button>
+        {categories.map(([key, label]) => <button type="button" data-ip-filter={key} aria-pressed="false">{label}</button>)}
+      </div>
+
+      <div class="ip-rating-buttons lm-measurements" role="group" aria-label="Lighting measurements">
+        {ratings.map((r, i) => (
+          <button type="button" data-ip-rating={i} data-category={r.category} aria-pressed={i === 0 ? 'true' : 'false'} aria-controls={`lm-panel-${i}`}>
+            <strong>{r.code}</strong><span>{r.title}</span>
+          </button>
+        ))}
+      </div>
+
+      <div class="ip-stage">
+        <div class="ip-visual ul-dark ul-decorated">
+          <EmcWaves id="lm-visual" variant="dark" />
+          <div class="ip-visual-top"><span>Explore the light</span><span data-lm-visual-label>{ratings[0]?.unit}</span></div>
+          <svg class="lm-scene" data-ip-scene data-mode={ratings[0]?.category || 'light'} viewBox="0 0 480 320" aria-hidden="true" focusable="false" data-lm-scene>
+            <defs>
+              <linearGradient id="lm-beam" x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0" stop-color="var(--lm-light, #fff4d6)" stop-opacity=".85"/>
+                <stop offset="1" stop-color="var(--lm-light, #fff4d6)" stop-opacity=".08"/>
+              </linearGradient>
+              <radialGradient id="lm-glow">
+                <stop offset="0" stop-color="var(--lm-light, #fff4d6)" stop-opacity=".9"/>
+                <stop offset="1" stop-color="var(--lm-light, #fff4d6)" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+            <g data-lm-mode="light">
+              <path d="M204 83 L100 270 Q240 302 380 270 L276 83Z" fill="url(#lm-beam)" data-lm-beam/>
+              <ellipse cx="240" cy="273" rx="140" ry="18" fill="var(--lm-light, #fff4d6)" opacity=".3" data-lm-floor/>
+              <circle cx="240" cy="82" r="75" fill="url(#lm-glow)"/>
+              <path d="M240 12 V40" stroke="#d5dde0" stroke-width="5"/>
+              <path d="M190 78 Q198 40 240 40 Q282 40 290 78Z" fill="#f6f5f0"/>
+              <rect x="184" y="76" width="112" height="12" rx="6" fill="var(--lm-light, #fff4d6)"/>
+            </g>
+            <g data-lm-mode="colour">
+              <path d="M55 245 H425" stroke="#cbd2d5" stroke-width="1.5"/>
+              <path d="M55 55 V245" stroke="#cbd2d5" stroke-width="1.5"/>
+              {[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35].map((i) => {
+                const x = 62 + i * 10;
+                const a = Math.exp(-Math.pow((i - 7) / 3.2, 2)) * 155;
+                const b = Math.exp(-Math.pow((i - 21) / 8, 2)) * 125;
+                const height = Math.max(8, a + b);
+                return <rect x={x} y={245 - height} width="8" height={height} rx="2" fill={`hsl(${270 - i * 270 / 35} 75% 65%)`}/>;
+              })}
+              <text x="55" y="270" fill="#fff" font-size="14">380 nm</text>
+              <text x="425" y="270" text-anchor="end" fill="#fff" font-size="14">780 nm</text>
+            </g>
+            <g data-lm-mode="electrical">
+              <rect x="55" y="45" width="370" height="220" rx="12" fill="#063b55" stroke="#8fa5ac"/>
+              {[85,125,165,205,245].map((y) => <path d={`M75 ${y} H405`} stroke="#cbd2d5" opacity=".18"/>)}
+              <path d="M75 155 C100 55 125 55 150 155 S200 255 225 155 S275 55 300 155 S350 255 375 155 S395 100 405 100" fill="none" stroke="#fff4d6" stroke-width="4"/>
+              <path d="M75 155 C100 85 125 85 150 155 S200 225 225 155 S275 85 300 155 S350 225 375 155 S395 115 405 115" fill="none" stroke="#a9dce5" stroke-width="3" stroke-dasharray="8 6"/>
+              <text x="240" y="292" text-anchor="middle" fill="#fff" font-size="14">Voltage and current</text>
+            </g>
+          </svg>
+
+          <div class="lm-simulator" data-lm-simulator>
+            <fieldset>
+              <legend>Light colour</legend>
+              <div class="lm-options">
+                <button type="button" data-lm-colour="warm" aria-pressed="false">Warm 3000 K</button>
+                <button type="button" data-lm-colour="neutral" aria-pressed="true">Neutral 4000 K</button>
+                <button type="button" data-lm-colour="cool" aria-pressed="false">Cool 6500 K</button>
+              </div>
+            </fieldset>
+            <label class="lm-range" for="lm-beam-width"><span>Beam angle</span><output for="lm-beam-width" data-lm-beam-output>60°</output></label>
+            <input id="lm-beam-width" type="range" min="20" max="120" step="10" value="60" data-lm-beam-width/>
+          </div>
+          <p class="ip-visual-caption">Illustrative visualisation. Actual values are measured by the partner laboratory.</p>
+        </div>
+
+        <div class="ip-details" aria-live="polite">
+          {ratings.map((r, i) => (
+            <article id={`lm-panel-${i}`} data-ip-panel={i} data-code={r.code} data-visual={r.category} hidden={i !== 0}>
+              <div class="ip-detail-head"><span class="ip-code">{r.code}</span><span class="ip-standard">{r.standard}</span></div>
+              <h3>{r.title}</h3>
+              <dl class="ip-digits">
+                <div><dt>What it tells you</dt><dd>{r.text}</dd></div>
+                <div><dt>How it is measured</dt><dd>{r.method}</dd></div>
+              </dl>
+              {r.conditions?.length ? <><h4>What to consider</h4><ul class="ul-checks">{r.conditions.map((x) => <li>{x}</li>)}</ul></> : null}
+              {r.applications && <p class="ip-applications"><strong>Typical products:</strong> <span>{r.applications}</span></p>}
+              <div class="ip-detail-actions">
+                <button type="button" class="ul-primary" data-ip-pick={`rating-${i}`} data-lm-pick data-label={`${r.title} (${r.standard})`} aria-pressed="false"><span data-ip-pick-label>Add to my test plan</span></button>
+                <label class="ip-compare-check"><input type="checkbox" data-ip-compare={i}/>Compare this measurement</label>
+              </div>
+            </article>
+          ))}
+          <div class="lm-complete">
+            <button type="button" class="ul-secondary" data-ip-pick="custom-lm79" data-label="Complete LM-79 lighting test (ANSI/IES LM-79)" aria-pressed="false"><span data-ip-pick-label>Add complete LM-79 test</span></button>
+            <p class="ul-small">Need the full report? Add a complete LM-79 test.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="ip-compare" data-ip-compare-box hidden>
+        <div class="ip-subhead"><h3>Compare lighting measurements</h3><button type="button" class="ul-link" data-ip-compare-clear>Clear comparison</button></div>
+        <div class="ul-table-wrap" tabindex="0" role="region" aria-label="Lighting measurement comparison">
+          <table class="ul-table"><thead data-ip-compare-head></thead><tbody data-ip-compare-body></tbody></table>
+        </div>
+      </div>
+      <p class="ul-small ip-compare-status" role="status" data-ip-compare-status>Select up to three measurements to compare them side by side.</p>
+
+      {!settings.hide_calculator && (
+        <div class="lm-calculator">
+          <div>
+            <p class="ul-kicker">Try your product specifications</p>
+            <h3>Calculate luminous efficacy</h3>
+            <p class="ul-copy">Enter the light output and power from your datasheet to calculate lumens per watt. This calculation does not replace a laboratory test.</p>
+          </div>
+          <div class="lm-calc-fields">
+            <div class="ul-field"><label for="lm-lumens">Light output (lumens)</label><input id="lm-lumens" type="number" min="0" max="10000000" step="any" value="12000" inputmode="decimal" data-lm-lumens/></div>
+            <div class="ul-field"><label for="lm-watts">Input power (watts)</label><input id="lm-watts" type="number" min="0" max="1000000" step="any" value="100" inputmode="decimal" data-lm-watts/></div>
+            <div class="lm-calc-result" aria-live="polite"><span>Luminous efficacy</span><strong data-lm-efficacy>120 lm/W</strong></div>
+          </div>
+          <button type="button" class="ul-secondary" data-lm-calc-add>Add these specifications to my plan</button>
+          <p class="ul-small lm-calc-status" role="status" data-lm-calc-status></p>
+        </div>
+      )}
+
+      {!settings.hide_chart && (
+        <details class="ip-chart lm-chart">
+          <summary><span>Understand LM-79, LM-80 and TM-21</span><Icon name="chevron-down" class="size-5"/></summary>
+          <div class="ip-chart-body">
+            <div class="ul-table-wrap" tabindex="0" role="region" aria-label="Lighting standards comparison">
+              <table class="ul-table">
+                <thead><tr><th scope="col">Standard</th><th scope="col">What is tested</th><th scope="col">What you learn</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row">ANSI/IES LM-79</th><td>Complete solid-state lighting products, such as LED lamps and luminaires</td><td>Light output, efficacy, colour, distribution and electrical performance</td></tr>
+                  <tr><th scope="row">ANSI/IES LM-80</th><td>LED packages, arrays and modules</td><td>Lumen and colour maintenance over time</td></tr>
+                  <tr><th scope="row">IES TM-21</th><td>Data collected from LM-80 testing</td><td>Projected long-term lumen maintenance</td></tr>
+                  <tr><th scope="row">IES TM-30</th><td>Spectral data from a light source</td><td>Detailed assessment of colour rendition</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="ul-copy ul-mt">For LM-79, the laboratory stabilises the product at a controlled ambient temperature of 25 °C before taking measurements. Tell us if your light is dimmable or has several colour settings so we can agree which modes to test.</p>
+          </div>
+        </details>
+      )}
+
+      <div class="ip-basket" data-ip-basket hidden>
+        <div><strong data-ip-basket-count></strong><p data-ip-basket-text></p></div>
+        <div class="ul-actions"><button type="button" class="ul-link" data-ip-clear>Clear selection</button><button type="button" class="ul-primary" data-ip-enquire>Get a quote for these tests<Icon name="arrow-right" class="size-4"/></button></div>
+      </div>
+    </div>
+  </section>
+) : (
+  <section id="environmental-tests" class="ul-section ul-decorated ip-section lm-section" data-lm-section>
+    <EmcWaves id="lm-other" flip />
+    <div class="container-page">
+      {!settings.hide_environments && environments.length > 0 && (
+        <div class="ip-environments">
+          <div class="ul-heading"><p class="ul-kicker">Start with your lighting product</p><h2>{settings.environments_heading || 'Which tests does your light need?'}</h2><p>Choose a type of light to see a suggested test plan. We’ll confirm the applicable standards for your product and market.</p></div>
+          <div class="ip-env-grid">
+            <div class="ip-env-list" role="group" aria-label="Lighting product">
+              {environments.map((v, i) => <button type="button" data-ip-env={i} aria-pressed={i === initialEnv ? 'true' : 'false'} aria-controls={`lm-env-${i}`}>{v.title}<Icon name="chevron-right" class="size-4"/></button>)}
+            </div>
+            <div class="ip-env-detail ul-dark ul-decorated">
+              <EmcWaves id="lm-env" variant="dark"/>
+              {environments.map((v, i) => {
+                const ri = ratings.findIndex((r) => r.code === v.rating);
+                const recommended = (v.tests ?? []).map(findTest).filter((n) => n >= 0);
+                const picks = ['custom-lm79', ...recommended.map((n) => `test-${n}`)];
+                return (
+                  <div id={`lm-env-${i}`} data-ip-env-panel={i} hidden={i !== initialEnv}>
+                    <p class="ip-env-label">{v.title}</p>
+                    <div class="ip-env-rating">LM-79</div>
+                    <p>{v.text}</p>
+                    {recommended.length > 0 && <><h3>Other tests to consider</h3><ul class="ul-checks">{recommended.map((n) => <li>{tests[n].title} <span class="ip-env-standard">({tests[n].standard})</span></li>)}</ul></>}
+                    <div class="ul-actions">
+                      <button type="button" class="ul-primary" data-ip-bundle={picks.join(',')}>Add suggested tests to my plan</button>
+                      {ri >= 0 && <button type="button" class="ul-link" data-ip-open={ri}>View {ratings[ri].title.toLowerCase()} details</button>}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div class="ul-heading"><p class="ul-kicker">Complete your lighting test plan</p><h2>{heading || settings.other_heading || 'Other safety, protection and EMC tests for lights'}</h2><p>{settings.other_intro || 'Combine LM-79 with ingress protection, lighting safety, impact, CISPR and environmental tests. We’ll coordinate the tests with independent partner laboratories.'}</p></div>
+
+      <div class="ip-test-toolbar">
+        <div class="ul-field"><label for="ip-test-search">Search other lighting tests</label><input id="ip-test-search" type="search" placeholder="IP65, IK10, IEC 60598, CISPR 15…" data-ip-test-search autocomplete="off"/></div>
+        <p class="ul-small" role="status" data-ip-test-status>{tests.length} tests available</p>
+      </div>
+      <div class="ip-filters" role="group" aria-label="Filter other lighting tests">
+        <button type="button" data-ip-test-filter="all" aria-pressed="true">All tests</button>
+        {testCategories.map(([key, label]) => <button type="button" data-ip-test-filter={key} aria-pressed="false">{label}</button>)}
+      </div>
+
+      <div class="ip-tests">
+        {tests.map((t, i) => (
+          <article class="ip-test" id={`ip-test-${i}`} data-ip-test={i} data-category={t.category} data-keywords={`${t.keywords ?? ''} ${t.standard}`}>
+            <p class="ip-test-category">{lightingTestCategories[t.category] || 'Lighting testing'}</p>
+            <h3>{t.title}</h3>
+            <p class="ip-test-standard">{t.standard}</p>
+            <p class="ip-test-text">{t.text}</p>
+            {t.points?.length ? <details class="ip-test-more"><summary>Test details<Icon name="chevron-down" class="size-4"/></summary><ul class="ul-checks">{t.points.map((p) => <li>{p}</li>)}</ul></details> : null}
+            <div class="ip-test-actions">
+              <button type="button" class="ul-secondary" data-ip-pick={`test-${i}`} data-label={`${t.title} — ${t.standard}`} aria-pressed="false"><span data-ip-pick-label>Add to my test plan</span><span class="sr-only">: {t.title}</span></button>
+              {t.key === 'ip' && <a class="ul-link" href="/lp/ingress-protection-testing">Explore IP testing<Icon name="arrow-right" class="size-4"/></a>}
+              {t.key === 'cispr' && <a class="ul-link" href="/lp/emi-emc-testing">Explore EMI/EMC testing<Icon name="arrow-right" class="size-4"/></a>}
+            </div>
+          </article>
+        ))}
+      </div>
+      <p class="ul-copy ip-empty" data-ip-test-empty hidden>No matching tests. Try another keyword or send us your requirement.</p>
+      <div class="ip-more"><button type="button" class="ul-secondary" data-ip-more aria-expanded="false">Show all tests</button></div>
+
+      <div class="ip-final ul-dark ul-decorated">
+        <EmcWaves id="lm-final" variant="dark"/>
+        <div>
+          <h3>Your combined lighting test plan</h3>
+          <p data-ip-final-empty>Add lighting measurements and other tests above. We’ll confirm the applicable standards, sample requirements and partner laboratory before testing.</p>
+          <ul class="ip-final-list" data-ip-final-list></ul>
+          <p class="ip-limit" data-ip-limit role="status" hidden></p>
+        </div>
+        <div class="ip-final-actions">
+          <button type="button" class="ul-primary" data-ip-enquire>Request a combined quote<Icon name="arrow-right" class="size-4"/></button>
+          <button type="button" class="ul-link" data-ip-download>Download my test plan</button>
+          <button type="button" class="ul-link" data-ip-clear>Clear selection</button>
+        </div>
+      </div>
+      <p class="ul-small ul-mt">Test availability and the laboratory’s accredited scope are confirmed for each product and standard before booking.</p>
+    </div>
+  </section>
+)}
+
+<script>
+  import '../scripts/ip-landing';
+  import '../scripts/lm79-landing';
+</script>

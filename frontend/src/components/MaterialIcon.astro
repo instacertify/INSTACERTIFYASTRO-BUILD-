@@ -33,7 +33,8 @@ function load(icon: string): string | null {
 const image = await atHeight(src, px);
 let body = '';
 if (!src) {
-  const key = (name ?? '').trim().toLowerCase().replace(/[\s-]+/g, '_');
+  const requested = (name ?? '').trim().toLowerCase().replace(/[\s-]+/g, '_');
+  const key = requested === 'smartphone' ? 'mobile_2' : requested;
   let svg = load(key);
   if (!svg) {
     if (key) console.warn(`[MaterialIcon] Unknown icon "${name}", using "${fallback}".`);

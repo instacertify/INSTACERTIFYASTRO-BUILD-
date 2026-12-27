@@ -3,6 +3,7 @@ import TechHeroBackdrop from './TechHeroBackdrop.astro';
 import SampleCertificate from './SampleCertificate.astro';
 import Layout from '../layouts/Layout.astro';
 import Icon from './Icon.astro';
+import { displayContent } from '../lib/unifiedLanding';
 import MaterialIcon from './MaterialIcon.astro';
 import LeadForm from './LeadForm.astro';
 import BisFeeFinder from './BisFeeFinder.astro';
@@ -11,6 +12,10 @@ import LiteYouTube from './LiteYouTube.astro';
 import HeroBackdrop from './HeroBackdrop.astro';
 import ReviewProof from './ReviewProof.astro';
 import RichCopy from './RichCopy.astro';
+import LandingExplorer from './LandingExplorer.astro';
+import EmcTestFinder from './EmcTestFinder.astro';
+import LandingImageShowcase from './LandingImageShowcase.astro';
+import '../styles/landing-explorer.css';
 import Testimonials from './Testimonials.astro';
 import { getHome, getLandingPage, getLatestPosts, getSite, getTestimonials } from '../lib/content';
 import { mainEntity } from '../lib/entities';
@@ -36,7 +41,7 @@ const [page, site, home, testimonials, audits] = await Promise.all([
 ]);
 if (!page) return Astro.redirect('/404');
 
-const c = page.content ?? {};
+const c = displayContent(page.content ?? {}, !!page.content?.finder?.enabled);
 const hero = c.hero ?? {};
 const seo = page.seo ?? {};
 const trust = c.trust ?? {};
@@ -156,12 +161,6 @@ const statsClass = {
   center: 'flex-col items-center text-center',
   right: 'flex-col items-end text-right sm:flex-row-reverse sm:items-center',
 }[align.stats];
-/* Steps run down the left on phones and sit in a row from tablets up. */
-const stepsClass = {
-  left: { li: 'sm:text-left', box: 'sm:mr-auto' },
-  center: { li: 'sm:text-center', box: 'sm:mx-auto' },
-  right: { li: 'sm:text-right', box: 'sm:ml-auto' },
-}[align.steps];
 
 const MENUS: Record<string, string> = { finder: 'Fees', options: 'Options', steps: 'Process', reviews: 'Reviews', checklist: 'Documents', faqs: 'FAQs', offices: 'Offices' };
 const DEFAULT_ORDER = ['trust', 'finder', 'intro', 'scope', 'options', 'compare', 'steps', 'work', 'video', 'reviews', 'benefits', 'checklist', 'related', 'faqs', 'offices', 'closing'];
@@ -233,6 +232,13 @@ const sections = rows.flatMap((row) => {
   return label && id && shown(row) ? [{ href: `#${id}`, label }] : [];
 });
 
+const explorerFaq = rows.findIndex((row) => row.type === 'faqs' && shown(row));
+const explorerIndex = explorerFaq >= 0 ? explorerFaq : rows.findIndex((row) => row.type === 'closing' && shown(row));
+const showcaseReviews = rows.findIndex((row) => row.type === 'reviews' && shown(row));
+const showcaseMiddleIndex = showcaseReviews >= 0 ? showcaseReviews : explorerIndex;
+const isEmc = ['emi-emc-testingi', 'emi-emc-testing', 'lp/emi-emc-testing'].includes(page.content?.experience?.duplicate?.source_path || page.path);
+const emcOptions = rows.findIndex((row) => row.type === 'options' && shown(row));
+const emcIndex = emcOptions >= 0 ? emcOptions : rows.findIndex((row) => shown(row) && row.type !== 'trust');
 const videoUrl = c.video?.url;
 const videoTitle = c.video?.title ?? c.video?.heading ?? headline;
 const introAlign = photoAlign(intro, photos, 'right');
@@ -246,7 +252,11 @@ const benefitsStacked = benefitsAlign === 'center';
 const checklistStacked = checklistAlign === 'center';
 const workSize = photoSize(null, photos, 'large');
 
-const publicPath = Astro.url.pathname.replace(/\.html$/, '').replace(/\/index$/, '').replace(/\/$/, '') || page.url;
+const requestedPath = Astro.url.pathname.replace(/\.html$/, '').replace(/\/index$/, '').replace(/\/$/, '');
+const previewPath = page?.path ? `/${page.path === 'emi-emc-testingi' || page.path === 'lp/emi-emc-testingi' ? 'emi-emc-testing' : page.path}` : page?.url;
+const publicPath = (Astro.locals.preview || requestedPath.startsWith('/preview/')) && previewPath
+  ? previewPath
+  : requestedPath || page.url;
 const jsonLd: Record<string, unknown>[] = [
   {
     '@context': 'https://schema.org',
@@ -288,13 +298,14 @@ jsonLd.push({
   ogTitle={seo.ogTitle}
   ogDescription={seo.ogDescription}
   minimal
+  bodyClass="ad-landing-enhanced previous-landing"
   sections={sections}
   landingHeader={{ quote: c.header?.quote, menuQuote: c.header?.menu_quote, showPhone: c.header?.show_phone !== false, call: c.header?.call, whatsapp: c.header?.whatsapp }}
   landingFooterNote={c.footer_note}
   whatsappText={waText}
   preloadImage={photoDisplay === 'hidden' ? null : faintPhoto ? { src: faintPhoto.src, srcset: faintPhoto.srcset, sizes: '100vw' } : photoDisplay === 'inline' ? (heroPhoto ? { src: heroPhoto.src, srcset: heroPhoto.srcset, sizes: '(min-width: 1024px) 36rem, calc(100vw - 2rem)' } : null) : backdropPhoto ? { src: backdropPhoto.src, srcset: backdropPhoto.srcset, sizes: '100vw' } : heroPhoto ? { src: heroPhoto.src, srcset: heroPhoto.srcset, sizes: heroBleed ? '100vw' : '(min-width: 1024px) 36rem, calc(100vw - 2rem)' } : null}
 >
-  <section class:list={['lp-angle-end relative isolate overflow-hidden text-slate-800 page-hero tech-hero']} data-tech-hero style={`--lp-angle-fill: ${!logos.length && c.stats?.length ? 'var(--color-brand-700)' : '#fff'}`}>
+  <section class:list={['lp-angle-end relative isolate overflow-hidden text-slate-800 page-hero tech-hero']} data-tech-hero style={`--lp-angle-fill: var(--color-tint, #f6f5f0)`}>
     {photoDisplay !== 'auto' ? null : backdropPhoto ? (
       <>
         <img
@@ -344,8 +355,8 @@ jsonLd.push({
       photoAlt={backdropPhoto ? (hero.backdrop_alt?.trim() || '') : altText(hero.image_alt, headline)}
       photoClass={heroFocus}
     />
-    <div class="container-page grid gap-4 py-4 pb-12 sm:gap-8 sm:py-10 sm:pb-16 lg:grid-cols-[minmax(0,1fr)_25rem] lg:items-start lg:gap-x-14 lg:py-14 lg:pb-20">
-      <div>
+    <div class="container-page lx-hero-grid grid gap-4 py-4 pb-12 sm:gap-8 sm:py-10 sm:pb-16 lg:grid-cols-[minmax(0,1fr)_25rem] lg:items-start lg:gap-x-14 lg:py-14 lg:pb-20">
+      <div class="lx-hero-copy">
         <h1 class="page-title text-brand-700">
           {headlineParts ? <>{headlineParts[0]}<span class="underline decoration-brand-300 decoration-2 underline-offset-4">{headlineParts[1]}</span>{headlineParts[2]}</> : headline}
         </h1>
@@ -363,6 +374,11 @@ jsonLd.push({
         {hero.price_note && <p class:list={['mt-2 font-semibold text-brand-700 sm:mt-5', textClass[iconAlign(hero.price_align)]]}>{hero.price_note}</p>}
         <div class="mt-3 flex flex-wrap gap-3 sm:mt-6">
           <a href="#quote" class={ctaClass} data-track="quote" data-focus-quote>{cta}<Icon name="arrow-right" class="size-5" /></a>
+          {isEmc ? (
+            <a href="#emc-test-finder" class="lx-hero-library">Find the tests for your product <Icon name="search" class="size-4" /></a>
+          ) : (
+            <a href="#compliance-planner" class="lx-hero-library">Plan your requirements <Icon name="sparkles" class="size-4" /></a>
+          )}
         </div>
         {showRating && <ReviewProof site={site} testimonials={testimonials} caption={trust.rating_caption} tone="light" class="mt-5" />}
         {finder && (
@@ -428,9 +444,20 @@ jsonLd.push({
         />
         {hero.form_note && <p class="mt-3 text-center text-sm text-slate-600">{hero.form_note}</p>}
       </div>
+
+      <nav class="lx-hero-explore" aria-label="Explore this landing page">
+        <a href="#knowledge-library"><Icon name="layers" class="size-5" /><span><strong>Knowledge library</strong><small>Services, standards and guides</small></span></a>
+        {rows.some((row) => row.type === 'steps' && shown(row)) && (
+          <a href="#how-it-works"><Icon name="check-circle" class="size-5" /><span><strong>How it works</strong><small>See the steps from start to finish</small></span></a>
+        )}
+        {rows.some((row) => row.type === 'checklist' && shown(row)) && (
+          <a href="#documents"><Icon name="file" class="size-5" /><span><strong>Document checklist</strong><small>Track what you have ready</small></span></a>
+        )}
+      </nav>
     </div>
   </section>
 
+  <LandingImageShowcase page={page} position="top" />
   {rows.map((row, rowIndex) => {
     if (!shown(row)) return null;
     const sampleIndex = faqsVisible
@@ -447,13 +474,13 @@ jsonLd.push({
               </div>
             )}
             {logos.length > 0 && (
-              <div class="border-b border-slate-200 pt-6 pb-7">
+              <div class="lx-trust-logos pt-6 pb-7">
                 <LogoMarquee logos={logos} title={logosTitle} />
               </div>
             )}
             {c.stats?.length ? (
-              <div class="bg-brand-700">
-                <ul class:list={['container-page grid grid-cols-2 gap-3 py-6 sm:gap-4 sm:py-8', c.stats.length >= 4 ? 'lg:grid-cols-4' : c.stats.length === 3 && 'lg:grid-cols-3']}>
+              <div class="lx-stats-blended">
+                <ul data-count={c.stats.length} data-align={align.stats} class:list={['container-page grid grid-cols-2 gap-3 py-6 sm:gap-4 sm:py-8', c.stats.length >= 4 ? 'lg:grid-cols-4' : c.stats.length === 3 && 'lg:grid-cols-3']}>
                   {c.stats.map((s) => (
                     <li class:list={['flex gap-2.5 rounded-2xl border border-white/15 bg-white p-4 shadow-[0_10px_24px_-18px_rgb(0_0_0/0.45)] sm:gap-4 sm:p-5', statsClass]}>
                       <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 sm:size-12">
@@ -626,18 +653,23 @@ jsonLd.push({
         return c.steps?.items?.length ? (
           <section id="how-it-works" class:list={[sectionClass, 'lp-angle-start lp-angle-end bg-brand-700 pb-16 sm:pb-20 [--lp-angle-fill:var(--color-tint)]']}>
             <div class="container-page">
-              <h2 class={h2OnDark}>{headingOf(row, c.steps.heading) || 'How it works'}</h2>
-              <ol class:list={['mt-10 grid gap-8 sm:grid-cols-2 sm:gap-8', c.steps.items.length === 2 && 'lg:grid-cols-2', c.steps.items.length === 3 && 'lg:grid-cols-3', c.steps.items.length === 4 && 'lg:grid-cols-4', c.steps.items.length >= 5 && 'lg:grid-cols-5 lg:gap-5']}>
+              <div class="lx-process-head">
+                <div>
+                  <h2 class={h2OnDark}>{headingOf(row, c.steps.heading) || 'How it works'}</h2>
+                  <p>Here’s what to expect at each stage, from your first enquiry to the final steps.</p>
+                </div>
+                <a href="#quote" class="lx-process-cta" data-track="quote" data-focus-quote>{cta}<Icon name="arrow-right" class="size-4" /></a>
+              </div>
+              <ol class="lx-process-list" data-count={c.steps.items.length} data-align={align.steps}>
                 {c.steps.items.map((s, i) => (
-                  <li class:list={['relative flex gap-5 sm:block', stepsClass.li]}>
-                    {i < c.steps.items.length - 1 && <span aria-hidden="true" class="absolute top-16 -bottom-8 left-6 w-px bg-white/25 sm:hidden" />}
-                    <span class:list={['relative flex size-12 shrink-0 items-center justify-center rounded-xl bg-white text-brand-700', stepsClass.box]}>
-                      <MaterialIcon name={s.icon || stepIcon(s.title)} src={s.iconImage} class="size-7" />
-                      <span class="absolute -top-1.5 -right-1.5 flex size-6 items-center justify-center rounded-full bg-cta text-xs font-bold text-white ring-2 ring-brand-700">{i + 1}</span>
-                    </span>
-                    <div class="min-w-0 pt-1 sm:pt-0">
-                      <h3 class:list={[h3OnDark, 'sm:mt-6 lg:min-h-[2.75rem]']}>{s.title}</h3>
-                      {s.text && <p class="mt-2.5 text-brand-100">{s.text}</p>}
+                  <li class="lx-process-step">
+                    <div class="lx-process-top">
+                      <span class="lx-process-icon"><MaterialIcon name={s.icon || stepIcon(s.title)} src={s.iconImage} class="size-6" /></span>
+                      <span class="lx-process-number">Step {String(i + 1).padStart(2, '0')}</span>
+                    </div>
+                    <div class="lx-process-copy">
+                      <h3>{s.title}</h3>
+                      {s.text && <p>{s.text}</p>}
                     </div>
                   </li>
                 ))}
@@ -649,13 +681,22 @@ jsonLd.push({
         return workItems.length > 0 && (
           <section id="work" class:list={[sectionClass, 'border-t border-slate-200 surface-tint']}>
             <div class="container-page">
-              <div class="max-w-2xl">
-                <h2 class={h2Class}>{headingOf(row, work.heading) || 'Recent work by our team'}</h2>
-                <RichCopy text={work.intro ?? 'Factory audits, inspections and certification projects we have handled, in India and abroad.'} class={leadClass} />
+              <div class="lx-work-head">
+                <div class="max-w-2xl">
+                  <h2 class={h2Class}>{headingOf(row, work.heading) || 'Recent work by our team'}</h2>
+                  <RichCopy text={work.intro ?? 'Factory audits, inspections and certification projects we have handled, in India and abroad.'} class={leadClass} />
+                </div>
+                {workItems.length > 1 && (
+                  <div class="lx-work-controls" data-work-controls hidden>
+                    <button type="button" data-work-toggle aria-pressed="false">Pause</button>
+                    <button type="button" data-work-prev aria-label="Previous work photos">←</button>
+                    <button type="button" data-work-next aria-label="Next work photos">→</button>
+                  </div>
+                )}
               </div>
-              <ul class:list={['-mx-4 mt-6 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:gap-5 sm:overflow-visible sm:px-0', workGridClass[workSize]]} data-list-pager="landing-work" data-per-page="12" data-pager-label="Work pages">
+              <ul class="lx-work-strip" data-work-strip data-count={workItems.length} tabindex="0" aria-label="Recent work photos">
                 {workItems.map((item) => (
-                  <li class="w-[80%] shrink-0 snap-start sm:w-auto">
+                  <li>
                     <figure class={photoFrame(item, photos, 'center')}>
                       <img src={item.img.src} srcset={item.img.srcset} sizes={workSizes(item.img)} width={item.img.width} height={item.img.height} alt={item.alt} loading="lazy" decoding="async" class:list={['aspect-[4/3] w-full rounded-xl bg-slate-100 object-cover', focusClass[photoFocus(item, photos)]]} />
                       {item.caption && (
@@ -737,7 +778,7 @@ jsonLd.push({
                 <div class:list={[checklistImage && checklistLeft && !checklistStacked && 'lg:order-2', checklistStacked && 'w-full']}>
                   <div class:list={['grid gap-6', c.checklist.groups.length > 1 && 'md:grid-cols-2']}>
                     {c.checklist.groups.map((g) => (
-                      <div>
+                      <div class="lx-document-group">
                         {g.title && <h3 class={h3Class}>{g.title}</h3>}
                         <ul class:list={['space-y-3', g.title && 'mt-4']}>
                           {g.items?.map((item) => (
@@ -1001,15 +1042,24 @@ jsonLd.push({
     })();
     return (
       <>
+        {isEmc && rowIndex === emcIndex && <EmcTestFinder servicePath={page.servicePath ?? undefined} redirect={thankYou} />}
+        {rowIndex === explorerIndex && <LandingExplorer page={page} topic={topic} />}
         {rowIndex === sampleIndex && <SampleCertificate path={page.path} title={page.title} standalone />}
+        {rowIndex === showcaseMiddleIndex && <LandingImageShowcase page={page} position="middle" />}
         {content}
       </>
     );
   })}
 
+  {isEmc && emcIndex === -1 && <EmcTestFinder servicePath={page.servicePath ?? undefined} redirect={thankYou} />}
+  {explorerIndex === -1 && <LandingExplorer page={page} topic={topic} />}
+
   {!rows.some((r) => shown(r) && (faqsVisible ? r.type === 'faqs' : r.type === 'closing')) && (
     <SampleCertificate path={page.path} title={page.title} standalone />
   )}
+
+  {showcaseMiddleIndex === -1 && <LandingImageShowcase page={page} position="middle" />}
+  <LandingImageShowcase page={page} position="bottom" />
 
   <section class="border-y border-slate-200 surface-tint" aria-labelledby="declaration-h">
     <div class="container-page py-8 sm:py-10">
@@ -1022,6 +1072,112 @@ jsonLd.push({
 </Layout>
 
 <script>
+  document.querySelectorAll<HTMLElement>('[data-work-strip]').forEach((strip) => {
+    const section = strip.closest('section');
+    const controls = section?.querySelector<HTMLElement>('[data-work-controls]');
+    if (!controls) return;
+    const originals = [...strip.children] as HTMLElement[];
+    if (originals.length < 2) return;
+
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const toggle = controls.querySelector<HTMLButtonElement>('[data-work-toggle]')!;
+    let paused = motion.matches;
+    let hovered = false;
+    let focused = false;
+    let visible = false;
+    let resumeAt = 0;
+    let last = 0;
+    let position = 0;
+
+    // Repeat the set enough times to fill wide screens and create a continuous loop.
+    const copies = Math.max(1, Math.ceil(6 / originals.length));
+    for (let copy = 0; copy < copies; copy++) {
+      originals.forEach((item) => {
+        const clone = item.cloneNode(true) as HTMLElement;
+        clone.setAttribute('aria-hidden', 'true');
+        clone.inert = true;
+        clone.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'));
+        strip.appendChild(clone);
+      });
+    }
+
+    const loopWidth = () => {
+      const next = strip.children[originals.length] as HTMLElement;
+      return next.offsetLeft - originals[0].offsetLeft;
+    };
+    const wrap = (value: number) => {
+      const width = loopWidth();
+      if (width <= 0) return value;
+      return ((value % width) + width) % width;
+    };
+    const updateToggle = () => {
+      toggle.textContent = paused ? 'Play' : 'Pause';
+      toggle.setAttribute('aria-label', paused ? 'Play automatic scrolling' : 'Pause automatic scrolling');
+    };
+    const hold = (ms = 2500) => { resumeAt = performance.now() + ms; };
+
+    controls.hidden = false;
+    updateToggle();
+    toggle.addEventListener('click', () => {
+      paused = !paused;
+      updateToggle();
+    });
+    motion.addEventListener('change', () => {
+      paused = motion.matches;
+      updateToggle();
+    });
+
+    const move = (direction: number) => {
+      hold(3000);
+      const step = originals[1].offsetLeft - originals[0].offsetLeft;
+      let current = strip.scrollLeft;
+      if (direction < 0 && current < step) {
+        current += loopWidth();
+        strip.scrollLeft = current;
+      }
+      const target = current + direction * step;
+      strip.scrollTo({ left: target, behavior: motion.matches ? 'auto' : 'smooth' });
+      position = target;
+    };
+    controls.querySelector('[data-work-prev]')!.addEventListener('click', () => move(-1));
+    controls.querySelector('[data-work-next]')!.addEventListener('click', () => move(1));
+
+    strip.addEventListener('pointerenter', (event) => { if (event.pointerType === 'mouse') hovered = true; });
+    strip.addEventListener('pointerleave', () => { hovered = false; });
+    strip.addEventListener('focusin', () => { focused = true; });
+    strip.addEventListener('focusout', () => { focused = false; });
+    strip.addEventListener('touchstart', () => hold(4000), { passive: true });
+    strip.addEventListener('touchmove', () => hold(4000), { passive: true });
+    strip.addEventListener('wheel', (event) => {
+      if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) hold();
+    }, { passive: true });
+    strip.addEventListener('pointerdown', () => hold(4000));
+    strip.addEventListener('scroll', () => {
+      if (performance.now() < resumeAt) return;
+      const width = loopWidth();
+      if (width > 0 && strip.scrollLeft >= width) {
+        strip.scrollLeft -= width;
+        position = strip.scrollLeft;
+      }
+    }, { passive: true });
+
+    new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; }).observe(strip);
+
+    const tick = (now: number) => {
+      const delta = last ? Math.min(now - last, 64) : 0;
+      last = now;
+      if (visible && !paused && !hovered && !focused && now >= resumeAt && !document.hidden) {
+        if (Math.abs(strip.scrollLeft - position) > 2) position = strip.scrollLeft;
+        position = wrap(position + delta * 0.035);
+        strip.scrollLeft = position;
+      } else {
+        position = strip.scrollLeft;
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+
   document.querySelectorAll<HTMLAnchorElement>('[data-focus-quote]').forEach((a) =>
     a.addEventListener('click', () => {
       setTimeout(() => document.querySelector<HTMLInputElement>('#quote input[name="name"]')?.focus({ preventScroll: true }), 400);
@@ -1049,8 +1205,11 @@ jsonLd.push({
   }
   @media (width >= 64rem) {
     #how-it-works {
-      padding-top: 3.36rem;
+      padding-top: 4.75rem;
     }
+  }
+  #how-it-works {
+    padding-bottom: 5.5rem;
   }
   .lp-angle-end,
   .lp-angle-start {

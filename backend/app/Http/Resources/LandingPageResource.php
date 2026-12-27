@@ -14,6 +14,18 @@ class LandingPageResource extends JsonResource
     {
         $full = $request->routeIs('api.landing-pages.show') || $request->boolean('full');
         $content = $this->content ?? [];
+        if ($full) {
+            $content = \App\Support\LandingDedicatedContent::migrate($this->path, $content);
+            // Older testing pages displayed the heading from Sections & header first.
+            $special = \App\Support\LandingLayout::specializedHeading($this->path, $content);
+            if ($special && empty($content['experience']['specialized_headings'])) {
+                foreach ((array) ($content['layout'] ?? []) as $row) {
+                    if (is_array($row) && ($row['type'] ?? '') === 'explorer' && filled($row['heading'] ?? null)) {
+                        \Illuminate\Support\Arr::set($content, $special, $row['heading']);
+                    }
+                }
+            }
+        }
         $seo = $this->seoMeta($content['hero']['headline'] ?? $this->title, $content['hero']['subheadline'] ?? null);
         if (! $this->indexable) {
             $seo['robots'] = 'noindex,follow';

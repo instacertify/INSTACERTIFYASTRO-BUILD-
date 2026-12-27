@@ -154,9 +154,13 @@ function expandTitle(title: string, path: string): string {
       candidates.push(base + suffix);
     }
   }
-  const fitting = candidates.filter((c) => c.length >= 50 && c.length <= 60);
+  const generic = /\s+\|\s+(?:Guide|Details|Explained|India Guide|Overview)$/;
+  const usable = base.length >= 35 && /\s+[|–—]\s+|:\s+/.test(base)
+    ? candidates.filter((c) => c === title || !generic.test(c))
+    : candidates;
+  const fitting = usable.filter((c) => c.length >= 50 && c.length <= 60);
   if (fitting.length) return fitting[0];
-  return best(candidates.filter((c) => c.length <= 60), 50, 60) || title;
+  return best(usable.filter((c) => c.length <= 60), 50, 60) || title;
 }
 
 function sentences(value: string): string[] {
@@ -299,11 +303,12 @@ function buildDescription(raw: string, path: string, title = ''): string {
     } else if (complete.length >= 40) {
       description = complete;
     } else if (title) {
-      const subject = clean(title).replace(/\s+[|–—-]\s+Instacertify.*$/i, '').replace(/[.!?]+$/, '');
-      description = path.startsWith('/resources/') || path.startsWith('/news-item/')
-        ? `${subject}: read this guide from Instacertify.`
-        : `${subject}: learn about the requirements and get guidance from Instacertify.`;
-      if (description.length > 155) description = finish(subject);
+      // Keep the original description when its first sentence is longer than a search snippet.
+      const limited = trimWords(body, 154);
+      const clauses = [...limited.matchAll(/[,;:]\s+|\s+[–—]\s+/g)]
+        .map((m) => limited.slice(0, m.index))
+        .filter((c) => c.length >= 90);
+      description = finish(trimWords(clauses.at(-1) ?? limited, 154));
     } else {
       const limited = body.length > 155 ? trimWords(body, 154) : body;
       const clauses = [...limited.matchAll(/[,;:]\s+|\s+[–—]\s+/g)]
@@ -326,20 +331,9 @@ function buildDescription(raw: string, path: string, title = ''): string {
   if (description.length > 155) return description;
 
   const base = finish(description);
-  const common = [
-    'Learn more.',
-    'See details.',
-    'Read the details.',
-    'Explore the details.',
-    'Find out more here.',
-    'Explore more details.',
-    'See the full details.',
-    'Read more about this topic.',
-    'Explore the details on this page.',
-    'Find more information on Instacertify.',
-    'Explore more information from Instacertify.',
-    'Find additional details and related information here.',
-  ];
+  // A complete, informative description does not need a generic sentence added to fill space.
+  if (description.length >= 70 && /[.!?)"'”’]$/.test(description)) return description;
+  const common: string[] = [];
   const candidates = [description, ...[...additions(path), ...common].map((a) => `${base} ${a}`)];
   // Combine two short additions only if needed for very short descriptions.
   if (base.length < 65) {

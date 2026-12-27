@@ -1,0 +1,272 @@
+---
+import '../styles/ip-landing.css';
+import Icon from './Icon.astro';
+import EmcWaves from './EmcWaves.astro';
+import {
+  defaultIpOtherTests, ipRatingCategories, ipTestCategories, ipSolidChart, ipWaterChart, ipVisual, resolveIpLanding,
+  type IpLandingSettings,
+} from '../lib/ipLanding';
+
+interface Props {
+  part: 'ratings' | 'other';
+  settings?: IpLandingSettings;
+  heading?: string;
+  showCustom?: boolean;
+}
+const { part, settings = {}, heading, showCustom = true } = Astro.props;
+const { ratings, tests, environments } = resolveIpLanding(settings);
+const initial = Math.max(0, ratings.findIndex((r) => r.code.toUpperCase() === 'IP65'));
+const categories = Object.entries(ipRatingCategories).filter(([key]) => ratings.some((r) => r.category === key));
+const testCategories = Object.entries(ipTestCategories).filter(([key]) => tests.some((t) => t.category === key));
+const testId = (i: number) => tests[i].key || `test-${i}`;
+const findTest = (key: string) => {
+  const direct = tests.findIndex((t, i) => testId(i) === key || t.title === key);
+  if (direct >= 0) return direct;
+  const original = defaultIpOtherTests.find((t) => t.title === key);
+  return original ? tests.findIndex((t) => t.key === original.key) : -1;
+};
+const initialEnv = Math.max(0, environments.findIndex((v) => v.rating === 'IP65'));
+---
+
+{part === 'ratings' ? (
+  <section id="service-explorer" class="ul-section ul-decorated ip-section">
+    <EmcWaves id="ip-ratings" />
+    <div class="container-page">
+      <div class="ul-heading">
+        <p class="ul-kicker">Dust, water and washdown testing</p>
+        <h2>{heading || settings.ratings_heading || 'Explore IP ratings, from IP20 to IP69K'}</h2>
+        <p>{settings.ratings_intro || 'Choose a rating to see how the test is carried out and where that protection is used. Add one or more ratings to build a test plan for your product.'}</p>
+      </div>
+
+      <div class="ip-filters" role="group" aria-label="Filter IP ratings">
+        <button type="button" data-ip-filter="all" aria-pressed="true">All ratings</button>
+        {categories.map(([key, label]) => <button type="button" data-ip-filter={key} aria-pressed="false">{label}</button>)}
+      </div>
+
+      <div class="ip-rating-buttons" role="group" aria-label="IP ratings">
+        {ratings.map((r, i) => (
+          <button type="button" id={`ip-rating-${i}`} data-ip-rating={i} data-category={r.category} aria-pressed={i === initial ? 'true' : 'false'} aria-controls={`ip-panel-${i}`}>
+            <strong>{r.code}</strong><span>{r.title}</span>
+          </button>
+        ))}
+      </div>
+
+      <div class="ip-stage">
+        <div class="ip-visual ul-dark ul-decorated">
+          <EmcWaves id="ip-visual" variant="dark" />
+          <div class="ip-visual-top"><span>Test illustration</span><button type="button" data-ip-motion aria-pressed="false">Pause animation</button></div>
+          <svg class="ip-scene" data-ip-scene data-mode={ipVisual(ratings[initial]?.code ?? '')} viewBox="0 0 480 320" aria-hidden="true" focusable="false">
+            <defs>
+              <linearGradient id="ip-enclosure" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#f6f5f0"/><stop offset="1" stop-color="#b9c8cc"/></linearGradient>
+              <linearGradient id="ip-water" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#8ed0df" stop-opacity=".38"/><stop offset="1" stop-color="#8ed0df" stop-opacity=".12"/></linearGradient>
+            </defs>
+            <ellipse cx="240" cy="278" rx="145" ry="15" fill="#032f43" opacity=".45"/>
+            <g class="ip-effect ip-effect-immersion">
+              <path d="M30 105 Q82 94 135 105 T240 105 T345 105 T450 105 V278 H30Z" fill="url(#ip-water)"/>
+              <path d="M30 105 Q82 94 135 105 T240 105 T345 105 T450 105" fill="none" stroke="#b5e3eb" stroke-width="2"/>
+              {[65, 105, 365, 410, 390].map((x, i) => <circle class="ip-bubble" cx={x} cy={245 - i * 24} r={4 + i % 3 * 2} fill="none" stroke="#c5edf2" stroke-width="2" style={`animation-delay:${-i * .7}s`}/>)}
+            </g>
+            <g class="ip-effect ip-effect-dust">
+              {Array.from({ length: 30 }, (_, i) => <circle cx={35 + (i * 67) % 410} cy={35 + (i * 43) % 225} r={1.5 + i % 3} fill="#d8d4c5" opacity=".7" style={`animation-delay:${-(i % 7) * .4}s`}/>)}
+            </g>
+            <path d="M155 112 L190 86 H337 L306 112Z" fill="#fffefa"/>
+            <path d="M306 112 L337 86 V239 L306 263Z" fill="#8fa5ac"/>
+            <rect x="155" y="112" width="151" height="151" rx="12" fill="url(#ip-enclosure)"/>
+            <rect x="169" y="126" width="123" height="123" rx="7" fill="none" stroke="#607985" stroke-width="2"/>
+            {[[177,134],[284,134],[177,241],[284,241]].map(([x,y]) => <circle cx={x} cy={y} r="3" fill="#607985"/>)}
+            <circle cx="230" cy="174" r="25" fill="#075477"/>
+            <path d="M230 159 L244 165 V176 C244 185 237 190 230 194 C223 190 216 185 216 176 V165Z" fill="none" stroke="#fff" stroke-width="2.5"/>
+            <path d="M224 176 L229 181 L237 171" fill="none" stroke="#fff" stroke-width="2.5"/>
+            <text x="230" y="230" text-anchor="middle" fill="#063b55" font-size="23" font-weight="700" data-ip-scene-code>{ratings[initial]?.code}</text>
+            <path d="M218 263 V278 H244 V263" fill="#8fa5ac"/>
+            <g class="ip-effect ip-effect-drip" stroke="#b5e3eb" stroke-width="4" stroke-linecap="round">
+              <path d="M175 30 H310" stroke="#d5dde0" stroke-width="8"/>
+              {[185,215,245,275,305].map((x,i) => <path class="ip-drop" d={`M${x} 45 v10`} style={`animation-delay:${-i * .27}s`}/>)}
+            </g>
+            <g class="ip-effect ip-effect-splash" fill="none" stroke="#b5e3eb" stroke-width="3.5" stroke-linecap="round">
+              <path d="M105 230 V100 Q105 35 240 35 Q375 35 375 100 V230" stroke="#cbd2d5" stroke-width="7"/>
+              <g class="ip-spray">
+                <path d="M125 90 l30 20 M145 65 l25 28 M180 48 l12 30 M300 48 l-12 30 M335 65 l-25 28 M355 90 l-30 20 M120 150 h22 M360 150 h-12 M120 205 h22 M360 205 h-12"/>
+              </g>
+            </g>
+            <g class="ip-effect ip-effect-jet">
+              <path d="M35 160 H85 L105 148 V190 L85 178 H35Z" fill="#d5dde0"/>
+              <path d="M105 153 L151 140 V198 L105 185Z" fill="url(#ip-water)"/>
+              <g class="ip-jet-lines" stroke="#b5e3eb" stroke-width="4" stroke-linecap="round" stroke-dasharray="16 9"><path d="M108 160 L150 150 M108 169 H150 M108 178 L150 188"/></g>
+              <path d="M445 160 H395 L375 148 V190 L395 178 H445Z" fill="#d5dde0"/>
+              <g class="ip-jet-lines" stroke="#b5e3eb" stroke-width="4" stroke-linecap="round" stroke-dasharray="16 9"><path d="M372 160 L341 150 M372 169 H341 M372 178 L341 188"/></g>
+            </g>
+            <g class="ip-effect ip-effect-wash">
+              <path d="M65 65 L95 48 L112 75 L82 94Z" fill="#d5dde0"/>
+              <path d="M415 65 L385 48 L368 75 L398 94Z" fill="#d5dde0"/>
+              <g class="ip-jet-lines" stroke="#ffe0b5" stroke-width="4" stroke-linecap="round" stroke-dasharray="12 8">
+                <path d="M102 78 L153 128 M94 85 L145 137 M110 72 L163 119 M378 78 L337 120 M386 85 L343 130 M370 72 L328 111"/>
+              </g>
+              <g fill="none" stroke="#e1e5e5" stroke-width="3" stroke-linecap="round" opacity=".7"><path d="M110 245 q-12 -15 0 -30 t0 -30 M375 245 q-12 -15 0 -30 t0 -30"/></g>
+              <path d="M145 282 H335" stroke="#cbd2d5" stroke-width="5" stroke-linecap="round"/>
+            </g>
+          </svg>
+          <p class="ip-visual-caption">Simplified illustration. The partner laboratory follows the conditions in the selected standard.</p>
+        </div>
+
+        <div class="ip-details" aria-live="polite">
+          {ratings.map((r, i) => (
+            <article id={`ip-panel-${i}`} data-ip-panel={i} data-code={r.code} data-visual={ipVisual(r.code)} hidden={i !== initial}>
+              <div class="ip-detail-head"><span class="ip-code">{r.code}</span><span class="ip-standard">{r.standard}</span></div>
+              <h3>{r.title}</h3>
+              <dl class="ip-digits">
+                <div><dt>Solid objects and dust</dt><dd>{r.solids}</dd></div>
+                <div><dt>Water protection</dt><dd>{r.water}</dd></div>
+              </dl>
+              {r.conditions?.length ? <><h4>How the laboratory tests it</h4><ul class="ul-checks">{r.conditions.map((x) => <li>{x}</li>)}</ul></> : null}
+              {r.applications && <p class="ip-applications"><strong>Typical products:</strong> <span>{r.applications}</span></p>}
+              {r.note && <p class="ul-small">{r.note}</p>}
+              <div class="ip-detail-actions">
+                <button type="button" class="ul-primary" data-ip-pick={`rating-${i}`} data-label={`${r.code} testing (${r.standard})`} aria-pressed="false"><span data-ip-pick-label>Add to my test plan</span></button>
+                <label class="ip-compare-check"><input type="checkbox" data-ip-compare={i}/>Compare this rating</label>
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+
+      <div class="ip-compare" data-ip-compare-box hidden>
+        <div class="ip-subhead"><h3>Compare IP ratings</h3><button type="button" class="ul-link" data-ip-compare-clear>Clear comparison</button></div>
+        <div class="ul-table-wrap" tabindex="0" role="region" aria-label="IP rating comparison">
+          <table class="ul-table"><thead data-ip-compare-head></thead><tbody data-ip-compare-body></tbody></table>
+        </div>
+      </div>
+      <p class="ul-small ip-compare-status" role="status" data-ip-compare-status>Select up to three ratings to compare them side by side.</p>
+
+      {!settings.hide_chart && (
+        <details class="ip-chart">
+          <summary><span>Read the full IP code chart</span><Icon name="chevron-down" class="size-5"/></summary>
+          <div class="ip-chart-body">
+            <p class="ul-copy">In IP65, the first digit, 6, describes protection against solid objects and dust. The second digit, 5, describes protection against water. An X means that part of the rating is not specified, as in IPX7 or IP6X.</p>
+            <div class="ip-chart-grid">
+              <div class="ul-table-wrap" tabindex="0" role="region" aria-label="Solid object and dust protection chart">
+                <table class="ul-table ip-chart-table"><caption>First digit: solid objects and dust</caption><thead><tr><th scope="col">Digit</th><th scope="col">Protection</th><th scope="col">Test method</th></tr></thead>
+                  <tbody>{ipSolidChart.map(([n, title, text]) => <tr><th scope="row">{n}</th><td>{title}</td><td>{text}</td></tr>)}</tbody>
+                </table>
+              </div>
+              <div class="ul-table-wrap" tabindex="0" role="region" aria-label="Water protection chart">
+                <table class="ul-table ip-chart-table"><caption>Second digit: water</caption><thead><tr><th scope="col">Digit</th><th scope="col">Protection</th><th scope="col">Test method</th></tr></thead>
+                  <tbody>{ipWaterChart.map(([n, title, text]) => <tr><th scope="row">{n}</th><td>{title}</td><td>{text}</td></tr>)}</tbody>
+                </table>
+              </div>
+            </div>
+            <p class="ul-copy ul-mt">Additional letters can describe access protection or test conditions. For example, IP2X and IPXXB both relate to protection against access with a finger, while IPX5 and IPX6 describe water tests only. Vehicle components may use ISO 20653 ratings such as IPX4K, IPX6K and IPX9K.</p>
+            <p class="ul-copy ul-mt">Immersion ratings do not automatically include protection against water jets. If your product faces both, ask about a dual rating such as IP66/IP68. An IP rating also does not establish resistance to salt corrosion or mechanical impact.</p>
+          </div>
+        </details>
+      )}
+
+      {showCustom && (
+        <div class="ip-custom">
+          <div><h3>Need a different combination?</h3><p class="ul-small">Build a rating from the two digits, or choose X if you need only one type of test.</p></div>
+          <div class="ul-field"><label for="ip-custom-solid">Solid objects and dust</label>
+            <select id="ip-custom-solid" data-ip-custom-solid><option value="X">X — Not specified</option>{ipSolidChart.map(([n, title]) => <option value={n} selected={n === '6'}>{n} — {title}</option>)}</select>
+          </div>
+          <div class="ul-field"><label for="ip-custom-water">Water</label>
+            <select id="ip-custom-water" data-ip-custom-water><option value="X">X — Not specified</option>{ipWaterChart.map(([n, title]) => <option value={n} selected={n === '5'}>{n} — {title}</option>)}</select>
+          </div>
+          <button type="button" class="ul-secondary" data-ip-custom-add>Add <span data-ip-custom-code>IP65</span></button>
+        </div>
+      )}
+
+      <div class="ip-basket" data-ip-basket hidden>
+        <div><strong data-ip-basket-count></strong><p data-ip-basket-text></p></div>
+        <div class="ul-actions"><button type="button" class="ul-link" data-ip-clear>Clear selection</button><button type="button" class="ul-primary" data-ip-enquire>Get a quote for these tests<Icon name="arrow-right" class="size-4"/></button></div>
+      </div>
+    </div>
+  </section>
+) : (
+  <section id="environmental-tests" class="ul-section ul-decorated ip-section">
+    <EmcWaves id="ip-environmental" flip />
+    <div class="container-page">
+      {!settings.hide_environments && environments.length > 0 && (
+        <div class="ip-environments">
+          <div class="ul-heading"><p class="ul-kicker">Start with where your product is used</p><h2>{settings.environments_heading || 'Which tests suit your working environment?'}</h2><p>Choose an environment to see a suggested starting point. Your product standard, buyer or tender may specify different tests.</p></div>
+          <div class="ip-env-grid">
+            <div class="ip-env-list" role="group" aria-label="Working environment">
+              {environments.map((v, i) => <button type="button" data-ip-env={i} aria-pressed={i === initialEnv ? 'true' : 'false'} aria-controls={`ip-env-${i}`}>{v.title}<Icon name="chevron-right" class="size-4"/></button>)}
+            </div>
+            <div class="ip-env-detail ul-dark ul-decorated">
+              <EmcWaves id="ip-env" variant="dark"/>
+              {environments.map((v, i) => {
+                const ri = ratings.findIndex((r) => r.code === v.rating);
+                const recommended = (v.tests ?? []).map(findTest).filter((n) => n >= 0);
+                const picks = [
+                  ...(ri >= 0 ? [`rating-${ri}`] : []),
+                  ...recommended.map((n) => `test-${n}`),
+                ];
+                return (
+                  <div id={`ip-env-${i}`} data-ip-env-panel={i} hidden={i !== initialEnv}>
+                    <p class="ip-env-label">{v.title}</p>
+                    <div class="ip-env-rating">{v.rating}</div>
+                    <p>{v.text}</p>
+                    {recommended.length > 0 && <><h3>Other tests to consider</h3><ul class="ul-checks">{recommended.map((n) => <li>{tests[n].title} <span class="ip-env-standard">({tests[n].standard})</span></li>)}</ul></>}
+                    <div class="ul-actions">
+                      {picks.length > 0 && <button type="button" class="ul-primary" data-ip-bundle={picks.join(',')}>Add suggested tests to my plan</button>}
+                      {ri >= 0 && <button type="button" class="ul-link" data-ip-open={ri}>View {v.rating} details</button>}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div class="ul-heading"><p class="ul-kicker">Beyond ingress protection</p><h2>{heading || settings.other_heading || 'Other environmental, safety and performance tests'}</h2><p>{settings.other_intro || 'Combine IP testing with the other tests your product needs. Instacertify coordinates testing with independent partner laboratories and helps you prepare one test plan.'}</p></div>
+
+      <div class="ip-test-toolbar">
+        <div class="ul-field"><label for="ip-test-search">Search other tests</label><input id="ip-test-search" type="search" placeholder="IK10, JSS 55555, salt spray, LM-79…" data-ip-test-search autocomplete="off"/></div>
+        <p class="ul-small" role="status" data-ip-test-status>{tests.length} tests available</p>
+      </div>
+      <div class="ip-filters" role="group" aria-label="Filter other tests">
+        <button type="button" data-ip-test-filter="all" aria-pressed="true">All tests</button>
+        {testCategories.map(([key, label]) => <button type="button" data-ip-test-filter={key} aria-pressed="false">{label}</button>)}
+      </div>
+
+      <div class="ip-tests">
+        {tests.map((t, i) => (
+          <article class="ip-test" id={`ip-test-${i}`} data-ip-test={i} data-category={t.category} data-keywords={`${t.keywords ?? ''} ${t.standard}`}>
+            <p class="ip-test-category">{ipTestCategories[t.category] || 'Product testing'}</p>
+            <h3>{t.title}</h3>
+            <p class="ip-test-standard">{t.standard}</p>
+            <p class="ip-test-text">{t.text}</p>
+            {t.points?.length ? <details class="ip-test-more"><summary>Test details<Icon name="chevron-down" class="size-4"/></summary><ul class="ul-checks">{t.points.map((p) => <li>{p}</li>)}</ul></details> : null}
+            <div class="ip-test-actions">
+              <button type="button" class="ul-secondary" data-ip-pick={`test-${i}`} data-label={`${t.title} — ${t.standard}`} aria-pressed="false"><span data-ip-pick-label>Add to my test plan</span><span class="sr-only">: {t.title}</span></button>
+              {t.key === 'lm79' && <a class="ul-link" href="/lp/lm79-testing">Explore LM-79 lighting testing<Icon name="arrow-right" class="size-4"/></a>}
+              {t.key === 'emc' && <a class="ul-link" href="/lp/emi-emc-testing">Explore EMI/EMC testing<Icon name="arrow-right" class="size-4"/></a>}
+            </div>
+          </article>
+        ))}
+      </div>
+      <p class="ul-copy ip-empty" data-ip-test-empty hidden>No matching tests. Try another keyword or send us your requirement.</p>
+      <div class="ip-more"><button type="button" class="ul-secondary" data-ip-more aria-expanded="false">Show all tests</button></div>
+
+      <div class="ip-final ul-dark ul-decorated">
+        <EmcWaves id="ip-final" variant="dark"/>
+        <div>
+          <h3>Your combined test plan</h3>
+          <p data-ip-final-empty>Add IP ratings and other tests above. We’ll confirm the applicable standards, sample requirements and partner laboratory before testing.</p>
+          <ul class="ip-final-list" data-ip-final-list></ul>
+          <p class="ip-limit" data-ip-limit role="status" hidden></p>
+        </div>
+        <div class="ip-final-actions">
+          <button type="button" class="ul-primary" data-ip-enquire>Request a combined quote<Icon name="arrow-right" class="size-4"/></button>
+          <button type="button" class="ul-link" data-ip-download>Download my test plan</button>
+          <button type="button" class="ul-link" data-ip-clear>Clear selection</button>
+        </div>
+      </div>
+      <p class="ul-small ul-mt">Test availability and the laboratory’s accredited scope are confirmed for each product and standard before booking.</p>
+    </div>
+  </section>
+)}
+
+<script>
+  import '../scripts/ip-landing';
+</script>

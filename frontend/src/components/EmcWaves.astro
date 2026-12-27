@@ -1,0 +1,144 @@
+---
+interface Props {
+  id: string;
+  variant?: 'hero' | 'soft' | 'dark' | 'panel' | 'form';
+  flip?: boolean;
+}
+const { id, variant = 'soft', flip = false } = Astro.props;
+const uid = `ec-waves-${id}`;
+const dark = variant === 'dark' || variant === 'form';
+
+function ribbon(count: number, base: number, spacing: number, phase = 0) {
+  return Array.from({ length: count }, (_, i) => {
+    const points: string[] = [];
+    for (let x = -40; x <= 1640; x += 80) {
+      const t = x / 1600;
+      const y = base + i * spacing
+        + Math.sin(t * Math.PI * 1.8 + phase + i * 0.045) * 65
+        + Math.cos(t * Math.PI * 3 + phase + i * 0.035) * 20;
+      points.push(`${x === -40 ? 'M' : 'L'}${x} ${Math.round(y)}`);
+    }
+    return points.join('');
+  }).join('');
+}
+
+const lower = ribbon(12, 500, 11, 0.1);
+const upper = ribbon(9, 55, 12, 1.6);
+---
+
+<div class:list={['ec-waves', `ec-waves-${variant}`, flip && 'ec-waves-flip']} aria-hidden="true">
+  <svg viewBox="0 0 1600 720" preserveAspectRatio="none" focusable="false">
+    <defs>
+      <linearGradient id={`${uid}-blue`} x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#075477" />
+        <stop offset=".6" stop-color="#075477" />
+        <stop offset="1" stop-color="#063b55" />
+      </linearGradient>
+      <linearGradient id={`${uid}-grey`} x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color={dark ? '#cbd2d5' : '#777f83'} stop-opacity={dark ? '.3' : '.3'} />
+        <stop offset=".5" stop-color={dark ? '#cbd2d5' : '#777f83'} stop-opacity={dark ? '.48' : '.5'} />
+        <stop offset="1" stop-color={dark ? '#cbd2d5' : '#777f83'} stop-opacity={dark ? '.55' : '.45'} />
+      </linearGradient>
+    </defs>
+
+    {variant === 'form' ? (
+      <g>
+        <path d="M180 0H1600V720H100C-30 570 100 470 40 330C-20 190 80 70 180 0Z" fill={`url(#${uid}-blue)`} />
+        <path d="M40 330C350 220 570 570 900 430C1190 310 1390 250 1600 330V720H100C-30 570 100 470 40 330Z" fill="#0d6a86" opacity=".35" />
+      </g>
+    ) : (
+      <g>
+        <path
+          d="M-40 180C240 40 490 250 790 150C1080 50 1320-20 1640 80V400C1320 300 1100 480 790 430C450 375 230 250-40 400Z"
+          fill={dark ? '#cbd2d5' : '#075477'}
+          opacity={dark ? '.07' : '.09'}
+        />
+        <path
+          d="M720-40C850 120 1050 20 1200 100C1370 190 1450 80 1640 40V520C1430 600 1280 440 1110 400C900 350 650 180 720-40Z"
+          fill={dark ? '#0d6a86' : '#075477'}
+          opacity={dark ? '.4' : '.1'}
+        />
+        <path
+          d="M-40 390C230 270 440 530 760 420C1080 310 1260 190 1640 290V760H-40Z"
+          fill={dark ? '#cbd2d5' : '#8b9295'}
+          opacity={dark ? '.08' : '.13'}
+        />
+        <path
+          d="M-40 570C260 690 510 440 850 530C1130 610 1340 420 1640 470V760H-40Z"
+          fill={dark ? '#063b55' : '#075477'}
+          opacity={dark ? '.45' : '.08'}
+        />
+      </g>
+    )}
+    <path d={upper} fill="none" stroke={`url(#${uid}-grey)`} stroke-width="1" vector-effect="non-scaling-stroke" opacity=".7" />
+    <path d={lower} fill="none" stroke={`url(#${uid}-grey)`} stroke-width="1.15" vector-effect="non-scaling-stroke" />
+    <path
+      d="M-40 390C230 270 440 530 760 420C1080 310 1260 190 1640 290"
+      fill="none"
+      stroke={dark ? '#cbd2d5' : '#075477'}
+      stroke-width="1.6"
+      opacity={dark ? '.35' : '.4'}
+      vector-effect="non-scaling-stroke"
+    />
+  </svg>
+</div>
+
+<style>
+  .ec-waves {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+    border-radius: inherit;
+  }
+  svg { display: block; width: 100%; height: 100%; }
+  .ec-waves-flip { transform: scaleX(-1); }
+  .ec-waves-soft,
+  .ec-waves-hero {
+    mask-image: linear-gradient(180deg, transparent 0%, #000 12%, #000 85%, transparent 100%);
+  }
+  .ec-waves-panel { opacity: .7; }
+  .ec-waves-dark svg { opacity: .7; }
+  .ec-waves-form {
+    inset: -3rem -100vw -2.5rem -2.5rem;
+    border-radius: 8rem 0 0 10rem;
+    background: linear-gradient(135deg, #075477, #064560);
+  }
+
+  @media (min-width: 64rem) {
+    .ec-waves-form svg { width: 48vw; }
+  }
+
+  @media (max-width: 63.99rem) {
+    .ec-waves-form {
+      inset: -.75rem -.6rem 2.25rem -.6rem;
+      border-radius: 2rem .75rem 2rem .75rem;
+    }
+  }
+  @media (max-width: 47.99rem) {
+    .ec-waves-soft,
+    .ec-waves-hero {
+      opacity: .7;
+      bottom: auto;
+      height: min(100%, 24rem);
+    }
+    .ec-waves-panel { opacity: .5; }
+    .ec-waves-form { inset: -.6rem -.5rem 2.25rem -.5rem; }
+  }
+  @media (forced-colors: active) {
+    .ec-waves { display: none; }
+  }
+</style>
+
+<script>
+  const mobileWaves = window.matchMedia('(max-width: 63.99rem)');
+  const updateWaves = () => {
+    document.querySelectorAll('.ec-waves > svg').forEach((svg) => {
+      svg.setAttribute('preserveAspectRatio', mobileWaves.matches ? 'xMidYMid slice' : 'none');
+    });
+  };
+  updateWaves();
+  mobileWaves.addEventListener('change', updateWaves);
+  document.addEventListener('astro:page-load', updateWaves);
+</script>

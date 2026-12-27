@@ -92,7 +92,15 @@ const sitemapFiles = walk(DIST).filter((f) => /sitemap[^/\\]*\.xml$/.test(f));
 const inSitemap = new Set();
 for (const f of sitemapFiles) for (const m of readFileSync(f, 'utf8').matchAll(/<loc>https?:\/\/[^/<]+(\/[^<]*)<\/loc>/g)) if (!m[1].endsWith('.xml')) inSitemap.add(m[1] === '/' ? '/' : m[1].replace(/\/$/, ''));
 for (const u of inSitemap) if (!indexable.has(u)) flag('sitemap lists a noindex/missing page', u);
-const missing = [...indexable].filter((u) => !inSitemap.has(u) && u !== '/404' && !/\/page\/\d+$/.test(u));
+// URLs redirected by the web server are intentionally absent from the sitemap.
+const redirected = new Set();
+if (existsSync(join(DIST, 'redirects.caddy'))) {
+  for (const line of readFileSync(join(DIST, 'redirects.caddy'), 'utf8').split('\n')) {
+    const [kind, from] = line.trim().split(/\s+/);
+    if (kind === 'redir' && from) redirected.add(from);
+  }
+}
+const missing = [...indexable].filter((u) => !inSitemap.has(u) && u !== '/404' && !/\/page\/\d+$/.test(u) && !redirected.has(u));
 if (missing.length) flag('indexable page not in sitemap', missing.slice(0, 5).join(', '), `${missing.length} pages`);
 if (!existsSync(join(DIST, 'robots.txt'))) flag('robots.txt missing', '/');
 

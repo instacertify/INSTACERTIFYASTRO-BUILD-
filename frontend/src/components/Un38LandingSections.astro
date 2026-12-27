@@ -1,0 +1,283 @@
+---
+import Icon from './Icon.astro';
+import EmcWaves from './EmcWaves.astro';
+import {
+  resolveUn38Tests, un38Applicable, un38Chemistries, un38Levels, un38SummaryItems,
+  type Un38Settings,
+} from '../lib/un38Landing';
+import { un38AirNote, un38Classification, un38Modes, un38Shipments } from '../lib/un38Shipping';
+import '../styles/un38-landing.css';
+
+interface Props { part: 'tests' | 'shipping' | 'summary'; settings?: Un38Settings; heading?: string }
+const { part, settings = {}, heading } = Astro.props;
+const tests = resolveUn38Tests(settings);
+const initial = un38Applicable('ion', 'battery');
+const changes = [
+  { id: 'none', title: 'No changes to the tested design', result: 'If the report covers your exact model and the design is unchanged, you can generally continue to use it. Check that the model number and specifications match.', retest: false },
+  { id: 'energy', title: 'Change in energy or voltage', result: 'For rechargeable cells and batteries, a change of more than 20% in nominal watt-hours or an increase of more than 20% in nominal voltage creates a new type that needs testing. Smaller changes still need review if they could affect safety.', retest: true },
+  { id: 'material', title: 'Change in cell materials', result: 'Changing the anode, cathode, separator or electrolyte can affect test results. Send us the previous and updated specifications so we can check whether the cell needs retesting.', retest: true },
+  { id: 'protection', title: 'Change in protection circuit or BMS', result: 'Changes to protective hardware or software may affect the results of short-circuit, overcharge or other tests. Have the change assessed before shipping.', retest: true },
+  { id: 'assembly', title: 'Change in cell count or connections', result: 'Changing the number of cells or the way they are connected can create a new battery type. Share both configurations for a review.', retest: true },
+  { id: 'label', title: 'Change to branding or label only', result: 'A change to the brand or label alone does not necessarily require new tests. The documents must still clearly identify the tested battery and link it to the product being shipped.', retest: false },
+];
+---
+
+{part === 'tests' && (
+  <section id="service-explorer" class="ul-section ul-decorated un-section" data-un-tests>
+    <EmcWaves id="un-tests" />
+    <div class="container-page">
+      <div class="ul-heading">
+        <p class="ul-kicker">UN 38.3 tests T.1 to T.8</p>
+        <h2>{heading || settings.heading || 'Find the UN 38.3 tests for your battery'}</h2>
+        <p>{settings.intro || 'Choose your battery chemistry and what you want to test. We’ll show the applicable tests and explain what the laboratory checks.'}</p>
+      </div>
+
+      <fieldset class="un-fieldset">
+        <legend>1. Choose the battery chemistry</legend>
+        <div class="un-chemistries">
+          {un38Chemistries.map((c, i) => (
+            <label class="un-choice">
+              <input type="radio" name="un-chemistry" value={c.id} checked={i === 0} data-un-chemistry />
+              <span><strong>{c.title}</strong><small>{c.text}</small></span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <div class="un-level-row">
+        <div class="ul-field">
+          <label for="un-level">2. What are you testing?</label>
+          <select id="un-level" data-un-level>
+            {un38Levels.map((l) => <option value={l.id}>{l.title}</option>)}
+          </select>
+        </div>
+        <div class="ul-field" data-un-recharge-wrap hidden>
+          <label for="un-rechargeable">Can your lithium metal battery be recharged?</label>
+          <select id="un-rechargeable" data-un-rechargeable>
+            <option value="no">No, it is a primary battery</option>
+            <option value="yes">Yes, it is rechargeable</option>
+          </select>
+        </div>
+        <div class="un-count" aria-live="polite" aria-atomic="true">
+          <strong data-un-count>{initial.length}</strong>
+          <div><span>applicable tests</span><small data-un-test-list>{initial.map((n) => `T.${n}`).join(', ')}</small></div>
+        </div>
+      </div>
+
+      <div class="un-explorer">
+        <div>
+          <p class="un-step-label">3. Select a test to see the details</p>
+          <div class="un-test-grid" role="group" aria-label="UN 38.3 tests">
+            {tests.map((t, i) => (
+              <button type="button" class="un-test" data-un-test={i + 1} data-applicable={initial.includes(i + 1) ? 'true' : 'false'} aria-pressed={i === 0 ? 'true' : 'false'} aria-controls={`un-test-detail-${i + 1}`}>
+                <span class="un-test-code">{t.code}</span>
+                <strong>{t.title}</strong>
+                <small><span data-un-yes hidden={!initial.includes(i + 1)}>Applicable</span><span data-un-no hidden={initial.includes(i + 1)}>Not normally required</span></small>
+              </button>
+            ))}
+          </div>
+        </div>
+        <div class="un-detail ul-dark ul-decorated">
+          <EmcWaves id="un-test-detail" variant="dark" />
+          {tests.map((t, i) => (
+            <div id={`un-test-detail-${i + 1}`} data-un-detail={i + 1} hidden={i !== 0}>
+              <div class="un-detail-head">
+                <span class="un-detail-code">{t.code}</span>
+                <span class="un-detail-status"><span data-un-yes hidden={!initial.includes(i + 1)}>Applicable to your selection</span><span data-un-no hidden={initial.includes(i + 1)}>Not normally required for your selection</span></span>
+              </div>
+              <h3>{t.title}</h3>
+              <p>{t.text}</p>
+              <dl>
+                {t.conditions && <div><dt>Test conditions</dt><dd>{t.conditions}</dd></div>}
+                {t.criteria && <div><dt>Passing criteria</dt><dd>{t.criteria}</dd></div>}
+                {t.sequence && <div><dt>Samples and sequence</dt><dd>{t.sequence}</dd></div>}
+              </dl>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div class="un-bottom">
+        <p>Initial guidance only. The laboratory will confirm the tests and any exceptions for your design, including single-cell batteries and assembled batteries.</p>
+        <div class="ul-actions">
+          <button type="button" class="ul-secondary" data-un-download>Download my test plan</button>
+          <button type="button" class="ul-primary" data-un-quote="tests">Get a quote for these tests<Icon name="arrow-right" class="size-4" /></button>
+        </div>
+      </div>
+    </div>
+  </section>
+)}
+
+{part === 'shipping' && (
+  <section id="un-shipping" class="ul-section un-section" data-un-shipping>
+    <div class="container-page">
+      <div class="ul-heading">
+        <p class="ul-kicker">Prepare your shipment</p>
+        <h2>{settings.shipping_heading || 'Find the UN number for your battery shipment'}</h2>
+        <p>{settings.shipping_intro || 'The shipping classification depends on the battery chemistry and whether the battery travels on its own or with equipment.'}</p>
+      </div>
+      <div class="un-two">
+        <div class="un-card un-form">
+          <div class="un-fields">
+            <div class="ul-field">
+              <label for="un-ship-chemistry">Battery chemistry</label>
+              <select id="un-ship-chemistry" data-un-ship-chemistry>
+                {un38Chemistries.map((c) => <option value={c.id}>{c.title}</option>)}
+              </select>
+            </div>
+            <div class="ul-field">
+              <label for="un-ship-type">How will you ship it?</label>
+              <select id="un-ship-type" data-un-ship-type>
+                {un38Shipments.map((s) => <option value={s.id}>{s.title}</option>)}
+              </select>
+            </div>
+          </div>
+          <div class="ul-field">
+            <label for="un-ship-mode">Transport method</label>
+            <select id="un-ship-mode" data-un-ship-mode>
+              {un38Modes.map((m) => <option value={m.id}>{m.title}</option>)}
+            </select>
+          </div>
+
+          <div class="un-calc" data-un-energy hidden={false}>
+            <h3>Calculate or enter the battery energy</h3>
+            <div class="un-fields">
+              <div class="ul-field">
+                <label for="un-unit">Cell or complete battery</label>
+                <select id="un-unit" data-un-unit>
+                  <option value="battery">Complete battery</option>
+                  <option value="cell">Individual cell</option>
+                </select>
+              </div>
+              <div class="ul-field">
+                <label for="un-calc-method">Information you have</label>
+                <select id="un-calc-method" data-un-calc-method>
+                  <option value="capacity">Voltage and capacity</option>
+                  <option value="energy">Watt-hour rating</option>
+                </select>
+              </div>
+            </div>
+            <div class="un-fields" data-un-capacity>
+              <div class="ul-field"><label for="un-voltage">Nominal voltage (V)</label><input id="un-voltage" type="number" inputmode="decimal" min="0" max="10000" step="any" placeholder="For example, 3.7" data-un-voltage /></div>
+              <div class="ul-field"><label for="un-mah">Capacity (mAh)</label><input id="un-mah" type="number" inputmode="decimal" min="0" max="100000000" step="any" placeholder="For example, 10000" data-un-mah /></div>
+            </div>
+            <div class="ul-field" data-un-wh-wrap hidden><label for="un-wh">Rated energy (Wh)</label><input id="un-wh" type="number" inputmode="decimal" min="0" max="100000000" step="any" placeholder="For example, 37" data-un-wh /></div>
+            <p class="ul-small">For power banks, use the watt-hour rating on the label or the voltage and capacity of the internal cells.</p>
+          </div>
+          <div class="un-calc" data-un-lithium hidden>
+            <h3>Enter the lithium content</h3>
+            <div class="un-fields">
+              <div class="ul-field">
+                <label for="un-metal-unit">Cell or complete battery</label>
+                <select id="un-metal-unit" data-un-metal-unit>
+                  <option value="battery">Complete battery</option>
+                  <option value="cell">Individual cell</option>
+                </select>
+              </div>
+              <div class="ul-field"><label for="un-grams">Lithium content (grams)</label><input id="un-grams" type="number" inputmode="decimal" min="0" max="1000000" step="any" placeholder="See the battery datasheet" data-un-grams /></div>
+            </div>
+            <p class="ul-small">Lithium content is different from the total weight of the battery.</p>
+          </div>
+        </div>
+
+        <div class="un-ship-result ul-dark ul-decorated">
+          <EmcWaves id="un-shipping-result" variant="dark" />
+          <p class="un-result-label">Your shipping classification</p>
+          {un38Chemistries.flatMap((c) => un38Shipments.map((s) => {
+            const x = un38Classification(c.id, s.id);
+            const active = c.id === 'ion' && s.id === 'alone';
+            return (
+              <div data-un-class={x.key} data-un-number={x.un} data-un-pi={x.pi} hidden={!active}>
+                <div class="un-number">{x.un}</div>
+                <h3>{x.name}</h3>
+                {s.id === 'powerbank' && <p>Power banks are classified as batteries shipped on their own, even when they are packed with another device.</p>}
+                <p data-un-class-air><strong>Air packing instruction:</strong> <span>{x.pi}</span></p>
+                <p data-un-class-air>{un38AirNote(c.id, s.id)}</p>
+              </div>
+            );
+          }))}
+          <div class="un-result-block">
+            <h4>Transport requirements</h4>
+            <p data-un-mode-note="air">Check the current IATA Dangerous Goods Regulations and any additional rules of your airline or courier.</p>
+            <p data-un-mode-note="sea" hidden>Check the IMDG Code for packaging, marks, labels and dangerous goods documentation for sea freight.</p>
+            <p data-un-mode-note="road" hidden>Check the dangerous goods rules for each country on the route, including packaging, marks and transport documents.</p>
+          </div>
+          <div class="un-result-block" aria-live="polite" aria-atomic="true">
+            <h4>Battery size</h4>
+            <strong class="un-energy-value" data-un-energy-value hidden></strong>
+            <p data-un-size-note="initial">Enter your battery details to compare it with the usual size limits for reduced transport requirements.</p>
+            <p data-un-size-note="invalid" hidden>Enter values greater than zero within the allowed range.</p>
+            <p data-un-size-note="small" hidden>This is within the usual size limit for reduced requirements. Packaging, quantity, marking and other conditions must still be met.</p>
+            <p data-un-size-note="large" hidden>This exceeds the usual size limit for reduced requirements. Fully regulated dangerous goods provisions generally apply.</p>
+            <p class="un-limit" data-un-limit>Usual limits: 20 Wh for lithium-ion and sodium-ion cells; 100 Wh for complete batteries.</p>
+          </div>
+          <div class="un-result-actions">
+            <button type="button" class="ul-primary" data-un-quote="shipping">Ask about this shipment<Icon name="arrow-right" class="size-4" /></button>
+          </div>
+        </div>
+      </div>
+      <p class="ul-small un-note">This guide covers normal commercial shipments of cells, batteries and equipment. Vehicles, damaged or defective batteries, waste batteries and prototypes have additional requirements. Confirm the final classification with your carrier.</p>
+    </div>
+  </section>
+)}
+
+{part === 'summary' && (
+  <section id="un-summary" class="ul-section ul-decorated un-section" data-un-summary>
+    <EmcWaves id="un-summary" flip />
+    <div class="container-page">
+      <div class="ul-heading">
+        <p class="ul-kicker">UN 38.3.5</p>
+        <h2>{settings.summary_heading || 'Check your UN 38.3 test summary'}</h2>
+        <p>{settings.summary_intro || 'Already have a report from your supplier? Compare its test summary with the information below and check whether your battery design has changed.'}</p>
+      </div>
+      <div class="un-two">
+        <div class="un-card">
+          <div class="un-summary-head">
+            <h3>What the test summary should contain</h3>
+            <span data-un-summary-count aria-live="polite">0 / 6</span>
+          </div>
+          <progress class="un-progress" max="6" value="0" aria-label="Test summary items checked" data-un-summary-progress></progress>
+          <ul class="un-summary-list">
+            {un38SummaryItems.map((s, i) => (
+              <li><label><input type="checkbox" data-un-summary-item={i} /><span><strong>{s.title}</strong><small>{s.text}</small></span></label></li>
+            ))}
+          </ul>
+        </div>
+        <div class="un-card un-changes">
+          <h3>Has your battery changed since testing?</h3>
+          <fieldset class="un-fieldset">
+            <legend>Choose the change that best describes your battery</legend>
+            <div class="un-change-options">
+              {changes.map((c, i) => (
+                <label class="un-change">
+                  <input type="radio" name="un-change" value={c.id} checked={i === 0} data-un-change />
+                  <span>{c.title}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <div class="un-change-result" aria-live="polite">
+            {changes.map((c, i) => (
+              <div data-un-change-result={c.id} hidden={i !== 0}>
+                <h4>{c.retest ? 'Review the change before shipping' : 'Check that the documents match'}</h4>
+                <p>{c.result}</p>
+              </div>
+            ))}
+          </div>
+          <div class="un-change-actions">
+            <button type="button" class="ul-primary" data-un-quote="summary">Ask us to review my battery report<Icon name="arrow-right" class="size-4" /></button>
+          </div>
+          <div class="un-links">
+            <a class="ul-link" href="/lp/msds-for-export">MSDS for export and shipping<Icon name="arrow-right" class="size-4" /></a>
+            <a class="ul-link" href="/safety-testing-is-16046-2-2018-lithium-system-cells-batteries">Lithium battery safety testing<Icon name="arrow-right" class="size-4" /></a>
+            <a class="ul-link" href="/services/indian-registration-compliances/environment-compliance/epr-for-battery-waste">Battery waste EPR registration<Icon name="arrow-right" class="size-4" /></a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+)}
+
+<script>
+  import '../scripts/un38-landing';
+</script>

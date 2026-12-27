@@ -176,14 +176,8 @@ body.contact-ref main > section.contact-top#enquiry {
 }
 
 .contact-top-form {
-  border: 1px solid var(--line);
-  background: #fff;
-  padding: 1.4rem 1.3rem 1.5rem;
-}
-
-.contact-top-form form[data-lead-form] > div:first-child > p:first-child {
-  font-size: calc(1.125rem * 1.4);
-  line-height: 1.25;
+  width: 100%;
+  min-width: 0;
 }
 
 .contact-btn {
@@ -467,11 +461,11 @@ body.contact-ref main > section.contact-top#enquiry {
 }
 
 .contact-international .contact-btn-primary {
-  background: var(--orange);
+  background: #b8460c;
 }
 
 .contact-international .contact-btn-primary:hover {
-  background: #d85c18;
+  background: #963a0a;
 }
 
 .contact-international-inner {
@@ -557,61 +551,169 @@ body.contact-ref main > section.contact-top#enquiry {
   }
 }
 
+/* Use the same single-step enquiry form and layout as the service pages. */
+@media (min-width: 40rem) and (max-width: 63.99rem) {
+  .contact-ref .contact-top-form {
+    max-width: 32rem;
+  }
+
+  .contact-ref .contact-top .contact-channels {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 1.5rem;
+  }
+}
+
 @media (min-width: 64rem) {
   .contact-ref .contact-top-grid {
-    align-items: stretch;
+    grid-template-columns: minmax(0, 1fr) 23.75rem;
+    gap: 3rem;
+    align-items: start;
   }
 
   .contact-ref .contact-top-copy {
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
-  }
-
-  .contact-ref .contact-top-form {
-    display: flex;
-    flex-direction: column;
-  }
-
-  .contact-ref .contact-top-form > .card {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-  }
-
-  .contact-ref .contact-top-form form[data-lead-form] {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    justify-content: space-between;
+    align-self: stretch;
+    justify-content: flex-start;
     gap: 1rem;
   }
 
-  .contact-ref .contact-top-form form[data-lead-form] > *,
-  .contact-ref .contact-top-form fieldset[data-step] > * {
+  .contact-ref .contact-top-copy > * {
     margin-block: 0;
   }
 
-  .contact-ref .contact-top-form fieldset[data-step]:not([hidden]) {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    justify-content: space-between;
+  .contact-ref .contact-top-copy > nav[aria-label="Breadcrumb"] {
+    margin-bottom: 0;
+  }
+
+  .contact-ref .contact-top-copy > h1#contact-hero-h {
+    margin-top: 1.25rem;
+  }
+
+  .contact-ref .contact-top-copy > .contact-lead {
+    margin-top: 0.25rem;
+  }
+
+  .contact-ref .contact-top-copy > :is(.contact-points, .contact-note, .contact-channels) {
+    margin-top: auto;
+  }
+
+  .contact-ref .contact-top .contact-channels {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 1.5rem;
+  }
+}
+
+@media (min-width: 80rem) {
+  .contact-ref .contact-top .contact-channels {
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1fr) minmax(0, 0.9fr) minmax(0, 1.35fr);
+  }
+}
+
+/* Keep office details and actions aligned across screen sizes. */
+.contact-ref .contact-offices .contact-section-head p {
+  white-space: normal;
+}
+
+.contact-ref .contact-channels li {
+  align-content: start;
+}
+
+.contact-ref .office-strip,
+.contact-ref .office-stage-details {
+  min-width: 0;
+}
+
+@media (min-width: 40rem) and (max-width: 63.99rem) {
+  .contact-ref .contact-top-form {
+    max-width: none;
+  }
+
+  .contact-ref .contact-top-form form[data-lead-form] > div:has(#contact-name) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1rem;
+    align-items: start;
+  }
+
+  .contact-ref .contact-top-form form[data-lead-form] > div:has(#contact-name) > div {
     min-width: 0;
+    margin: 0;
   }
 
-  .contact-ref .contact-top-form fieldset[data-step="1"] .field {
-    min-height: 3.25rem;
+  .contact-ref .office-strip {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    column-gap: 1rem;
   }
 
-  .contact-ref .contact-top-form fieldset[data-step="2"] > div:has(textarea) {
+  .contact-ref .office-strip-group {
+    align-content: start;
+  }
+
+  .contact-ref .office-strip-group:first-child {
+    display: grid;
+    grid-template-rows: auto auto;
+  }
+
+  .contact-ref .office-strip-group:last-child {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+  }
+
+  .contact-ref .office-strip-group:last-child .office-strip-label {
+    grid-column: 1 / -1;
+  }
+
+  .contact-ref .office-meta {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr) minmax(0, 1.4fr);
+    gap: 1rem;
+  }
+}
+
+@media (min-width: 64rem) {
+  .contact-ref .office-stage {
+    grid-template-columns: minmax(19rem, 22rem) minmax(0, 1fr);
+  }
+
+  .contact-ref .office-stage-details > article:not([hidden]) {
     display: flex;
-    flex: 1;
+    flex-direction: column;
+    height: 100%;
+  }
+
+  .contact-ref .office-stage-details {
+    display: flex;
     flex-direction: column;
   }
 
-  .contact-ref .contact-top-form fieldset[data-step="2"] textarea {
+  .contact-ref .office-stage-details > article:not([hidden]) {
     flex: 1;
   }
+
+  .contact-ref .office-actions {
+    margin-top: auto;
+    padding-top: 1.2rem;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .contact-ref .office-actions .contact-btn {
+    padding-inline: 0.75rem;
+    text-align: center;
+  }
+
+  .contact-ref .office-actions .contact-btn:only-child {
+    grid-column: 1 / -1;
+  }
+}
+
+.contact-ref .contact-more { border-block: 1px solid #dce3e8; }
+.contact-ref .contact-more > summary { cursor: pointer; padding: .7rem 0; color: #075477; font-size: .9rem; font-weight: 600; }
+.contact-ref .contact-more > summary:focus-visible { outline: 2px solid #075477; outline-offset: 2px; }
+.contact-ref .contact-more-content { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: .25rem 0 1rem; }
+.contact-ref .contact-more-content .field { width: 100%; min-width: 0; }
+.contact-ref .contact-more-content > div:last-child { grid-column: 1 / -1; }
+@media (max-width: 40rem) {
+  .contact-ref .contact-more-content { grid-template-columns: minmax(0, 1fr); }
 }

@@ -1,0 +1,266 @@
+---
+import Icon from './Icon.astro';
+import EmcWaves from './EmcWaves.astro';
+import RichCopy from './RichCopy.astro';
+import type { LandingPageRecord } from '../lib/types';
+import { mediaKind, responsive } from '../lib/images';
+import { photoFocus } from '../lib/photoLayout';
+
+interface Props {
+  page: LandingPageRecord;
+  emc?: boolean;
+  msds?: boolean;
+  lmpc?: boolean;
+  wpc?: boolean;
+  unified?: boolean;
+  serviceName?: string;
+  position: 'top' | 'middle' | 'bottom';
+}
+const { page, emc = false, msds = false, lmpc = false, wpc = false, unified = false, serviceName = "", position } = Astro.props;
+const useExisting = emc || msds || lmpc || wpc || unified;
+const c = page.content ?? {};
+const showcase = c.showcase ?? {};
+const placement = showcase.position && ['top', 'middle', 'bottom'].includes(showcase.position) ? showcase.position : 'middle';
+
+type Photo = { image?: string; alt?: string; caption?: string; image_focus?: string };
+const photos: Photo[] = [];
+const seen = new Set<string>();
+const text = (value: unknown) => typeof value === 'string' ? value.trim() : '';
+
+function add(photo: Photo) {
+  const image = text(photo.image);
+  if (!image || seen.has(image) || mediaKind(image) === 'video') return;
+  if (!/^(https?:\/\/|\/(?!\/))/i.test(image)) return;
+  if (/fmcs/i.test(`${photo.alt ?? ''} ${photo.caption ?? ''}`)) return;
+  seen.add(image);
+  photos.push({ ...photo, image });
+}
+
+const enabled = (type: string) => !c.layout?.some((row) => row.type === type && row.enabled === false);
+
+if (placement === position && !showcase.hidden) {
+  for (const photo of showcase.photos ?? []) add(photo);
+  if (useExisting && showcase.mode !== 'replace') {
+    const fallbackAlt: Record<string, { alt: string; caption: string }> = {
+      'emi-emc-testing-1.webp': {
+        alt: 'Antenna and test table inside an EMI/EMC test chamber',
+        caption: 'EMI/EMC test chamber',
+      },
+      'emc-testing.webp': {
+        alt: 'Measurement antenna facing absorber panels in an EMC chamber',
+        caption: 'Antenna used for emission and immunity testing',
+      },
+    };
+    const existing = (section: string, data?: { image?: string; image_alt?: string; image_caption?: string; image_focus?: string }, caption = '') => {
+      if (!data?.image || !enabled(section)) return;
+      const known = fallbackAlt[data.image.split('/').pop()?.split('?')[0] ?? ''];
+      const originalAlt = text(data.image_alt);
+      const genericAlt = !originalAlt || ['emi emc testings', 'medical devices', 'emi emc test', 'emc testing', ...(msds ? ['msds', 'why choose', 'documents required for msds certificate authoring'] : [])].includes(originalAlt.toLowerCase());
+      add({
+        image: data.image,
+        alt: known && genericAlt ? known.alt : genericAlt && msds ? caption : originalAlt || (unified ? caption || 'Photo of the service' : 'EMI/EMC testing equipment'),
+        caption: text(data.image_caption) || known?.caption || caption,
+        image_focus: data.image_focus,
+      });
+    };
+    existing('hero', c.hero, unified ? serviceName : lmpc ? 'LMPC registration for packaged goods' : msds ? 'MSDS and SDS preparation' : 'EMI/EMC testing setup');
+    existing('intro', c.intro, unified ? serviceName : lmpc ? 'Checking declarations on packaged products' : msds ? 'Safety data sheets for your business' : 'Understanding EMI/EMC testing');
+    existing('benefits', c.benefits, unified ? serviceName : lmpc ? 'Support throughout your LMPC application' : msds ? 'Product-specific safety documentation' : 'Product testing laboratory');
+    existing('checklist', c.checklist, unified ? serviceName : lmpc ? 'Documents and product samples for label review' : msds ? 'Information needed for your SDS' : 'Preparing products for testing');
+    if (enabled('options')) {
+      for (const item of c.options?.items ?? []) {
+        add({ image: item.image, alt: item.image_alt || item.title, caption: item.image_caption || item.title, image_focus: item.image_focus });
+      }
+    }
+    if (enabled('work') && !c.work?.hidden) {
+      for (const item of c.work?.photos ?? []) add(item);
+    }
+    for (const row of c.layout ?? []) {
+      if (row.enabled === false) continue;
+      if (row.type === 'block') add({ image: row.image, alt: row.image_alt || row.heading, caption: row.image_caption || row.heading, image_focus: row.image_focus });
+      if (['gallery', 'tiles', 'features'].includes(row.type)) {
+        for (const item of row.items ?? []) {
+          add({ image: item.image, alt: item.alt || item.image_alt || item.title || item.caption, caption: item.caption || item.title, image_focus: item.image_focus || row.image_focus });
+        }
+      }
+    }
+  }
+}
+
+const gallery = (await Promise.all(photos.map(async (photo) => {
+  const img = await responsive(photo.image, [480, 760, 1140, 1600]);
+  return img ? { ...photo, img, alt: text(photo.alt) || text(photo.caption) || 'Photo of the service' } : null;
+}))).flatMap((photo) => photo ? [photo] : []);
+const heading = text(showcase.heading) || (unified ? `A closer look at ${serviceName}` : wpc ? 'A closer look at wireless products and WPC approval' : lmpc ? 'A closer look at packaging and LMPC compliance' : emc ? 'A closer look at EMI/EMC testing' : msds ? 'A closer look at MSDS and SDS preparation' : 'Photos of our work');
+const intro = text(showcase.intro) || (unified ? '' : lmpc ? 'See how we review product labels and documents to help you prepare your packaged goods for sale in India.' : emc ? 'See the chambers, antennas and equipment used to check how products behave around electromagnetic interference. We’ll help you prepare your product for the tests it needs.' : msds ? 'Explore how safety data sheets help your customers, warehouses and shipping partners handle your products safely.' : '');
+---
+
+{gallery.length > 0 && (
+  <section id="image-showcase" class:list={['image-showcase', useExisting && 'image-showcase-emc', msds && 'image-showcase-msds']} aria-labelledby="image-showcase-heading" data-image-showcase>
+    {useExisting && <EmcWaves id={`showcase-${position}`} />}
+    <div class:list={['container-page', 'showcase-layout', gallery.length <= 2 && 'showcase-side']}>
+      <div class="showcase-copy">
+        <h2 id="image-showcase-heading">{heading}</h2>
+        {intro && <RichCopy text={intro} class="showcase-intro" />}
+        {unified && <a class="showcase-link" href="#compliance-planner">Plan your requirements <Icon name="arrow-right" class="size-4" /></a>}
+        {emc && <a class="showcase-link" href="#emc-test-finder">Find the tests for your product <Icon name="arrow-right" class="size-4" /></a>}
+        {wpc && <a class="showcase-link" href="#wpc-explorer">Build a WPC plan for your device <Icon name="arrow-right" class="size-4" /></a>}
+        {lmpc && <a class="showcase-link" href="#lmpc-label">Check your product label <Icon name="arrow-right" class="size-4" /></a>}
+        {msds && <a class="showcase-link" href="#msds-guide">Find the SDS requirements for your product <Icon name="arrow-right" class="size-4" /></a>}
+      </div>
+      <ul class="showcase-grid" data-count={gallery.length}>
+        {gallery.map((photo, i) => (
+          <li>
+            <figure>
+              <a href={photo.img.src} class="showcase-photo" data-showcase-open={i} aria-label={`View larger image: ${photo.alt}`} aria-haspopup="dialog">
+                <img
+                  src={photo.img.src}
+                  srcset={photo.img.srcset}
+                  sizes={photo.img.srcset ? '(min-width: 1024px) 40vw, (min-width: 768px) 50vw, 100vw' : undefined}
+                  alt={photo.alt}
+                  width={photo.img.width ?? 1200}
+                  height={photo.img.height ?? 900}
+                  loading="lazy"
+                  decoding="async"
+                  style={`object-position: ${!photo.image_focus && !c.images?.focus && photo.image?.includes('lp-emi-emc-testing.webp') ? '75% center' : photoFocus(photo, c.images)};`}
+                />
+              </a>
+              <figcaption>
+                <span>{photo.caption || photo.alt}</span>
+                <span class="showcase-view" aria-hidden="true"><Icon name="search" class="size-4" /></span>
+              </figcaption>
+            </figure>
+          </li>
+        ))}
+      </ul>
+    </div>
+    <dialog class="showcase-dialog" aria-labelledby="showcase-dialog-title" data-showcase-dialog>
+      <div class="showcase-dialog-head">
+        <p id="showcase-dialog-title" data-showcase-title></p>
+        <button type="button" data-showcase-close aria-label="Close image"><Icon name="x" class="size-5" /></button>
+      </div>
+      <img data-showcase-full alt="" />
+      <div class="showcase-dialog-controls">
+        <button type="button" data-showcase-prev hidden={gallery.length < 2}>Previous</button>
+        <p data-showcase-count aria-live="polite" aria-atomic="true"></p>
+        <button type="button" data-showcase-next hidden={gallery.length < 2}>Next</button>
+      </div>
+    </dialog>
+  </section>
+)}
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-image-showcase]').forEach((section) => {
+    const dialog = section.querySelector<HTMLDialogElement>('[data-showcase-dialog]');
+    const links = [...section.querySelectorAll<HTMLAnchorElement>('[data-showcase-open]')].filter((link) => {
+      const image = link.querySelector('img');
+      const hidden = !image || [link, image, link.closest('li')].some((el) =>
+        el instanceof HTMLElement && (el.hidden || el.style.display === 'none'));
+      if (hidden) {
+        const item = link.closest('li');
+        if (item) item.hidden = true;
+      }
+      return !hidden;
+    });
+    if (!dialog || !links.length || typeof dialog.showModal !== 'function') return;
+    section.querySelectorAll<HTMLElement>('[data-showcase-prev], [data-showcase-next]').forEach((button) => {
+      button.hidden = links.length < 2;
+    });
+    const full = dialog.querySelector<HTMLImageElement>('[data-showcase-full]')!;
+    const title = dialog.querySelector<HTMLElement>('[data-showcase-title]')!;
+    const count = dialog.querySelector<HTMLElement>('[data-showcase-count]')!;
+    let current = 0;
+    let opener: HTMLAnchorElement | null = null;
+
+    const show = (index: number) => {
+      current = (index + links.length) % links.length;
+      const link = links[current];
+      const image = link.querySelector('img')!;
+      full.src = link.href;
+      full.alt = image.alt;
+      title.textContent = link.closest('figure')?.querySelector('figcaption span')?.textContent || image.alt;
+      count.textContent = `${current + 1} of ${links.length}`;
+    };
+    links.forEach((link, index) => {
+      link.addEventListener('click', (event) => {
+        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        opener = link;
+        show(index);
+        dialog.showModal();
+      });
+    });
+    dialog.querySelector('[data-showcase-close]')?.addEventListener('click', () => dialog.close());
+    dialog.querySelector('[data-showcase-prev]')?.addEventListener('click', () => show(current - 1));
+    dialog.querySelector('[data-showcase-next]')?.addEventListener('click', () => show(current + 1));
+    dialog.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+        event.preventDefault();
+        show(current + (event.key === 'ArrowRight' ? 1 : -1));
+      }
+    });
+    dialog.addEventListener('click', (event) => {
+      if (event.target !== dialog) return;
+      const rect = dialog.getBoundingClientRect();
+      if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
+    });
+    dialog.addEventListener('close', () => opener?.focus({ preventScroll: true }));
+  });
+</script>
+
+<style>
+  .image-showcase { padding: 3rem 0; background: var(--color-tint, #f6f5f0); color: #28333b; scroll-margin-top: 5rem; }
+  .image-showcase-emc { position: relative; isolation: isolate; overflow: clip; }
+  .image-showcase-emc .showcase-photo { border: 1px solid rgb(7 84 119 / .2); }
+  .image-showcase-msds .showcase-photo { background: #fff; }
+  .image-showcase-msds .showcase-photo img { object-fit: contain; }
+  .showcase-layout { display: grid; gap: 1.5rem; }
+  .showcase-side { grid-template-columns: minmax(0, .65fr) minmax(0, 1.35fr); align-items: center; gap: 2.5rem; }
+  .showcase-copy { min-width: 0; max-width: 48rem; }
+  h2 { margin: 0; color: #063b55; font-size: clamp(1.65rem, 2.5vw, 2.15rem); line-height: 1.22; letter-spacing: -.02em; font-weight: 650; text-wrap: balance; }
+  .showcase-copy :global(.showcase-intro) { margin: .85rem 0 0; color: #46545c; font-size: 1rem; line-height: 1.7; }
+  .showcase-link { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; margin-top: .85rem; color: #075477; font-weight: 600; text-decoration: underline; text-underline-offset: .25em; }
+  .showcase-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; margin: 0; padding: 0; list-style: none; min-width: 0; }
+  .showcase-grid[data-count="1"] { grid-template-columns: minmax(0, 1fr); }
+  .showcase-grid[data-count="2"], .showcase-grid[data-count="4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .showcase-grid li, figure { margin: 0; min-width: 0; height: 100%; }
+  figure { display: flex; flex-direction: column; }
+  .showcase-photo { display: block; overflow: hidden; border-radius: 1rem; background: #ebe9df; aspect-ratio: 4 / 3; cursor: zoom-in; }
+  .showcase-grid[data-count="1"] .showcase-photo { aspect-ratio: 16 / 10; }
+  .showcase-photo img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .25s ease; }
+  .showcase-photo:hover img { transform: scale(1.025); }
+  figcaption { display: flex; justify-content: space-between; align-items: flex-start; gap: .75rem; padding-top: .75rem; color: #35434b; font-size: .95rem; line-height: 1.5; }
+  .showcase-view { display: flex; flex: none; padding-top: .2rem; color: #075477; }
+  .showcase-dialog { width: min(64rem, calc(100% - 2rem)); max-width: none; max-height: calc(100dvh - 2rem); margin: auto; padding: 1rem; border: 1px solid #d5d4c8; border-radius: 1rem; background: #fcfbf7; color: #28333b; overflow: auto; }
+  .showcase-dialog::backdrop { background: rgb(10 25 32 / .78); }
+  .showcase-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: .75rem; }
+  .showcase-dialog-head p { margin: 0; font-weight: 650; line-height: 1.4; }
+  .showcase-dialog button { display: inline-flex; align-items: center; justify-content: center; min-width: 2.75rem; min-height: 2.75rem; padding: .5rem .85rem; border: 1px solid #7f8177; border-radius: .6rem; background: #fcfbf7; color: #075477; font-weight: 600; cursor: pointer; }
+  .showcase-dialog > img { display: block; width: 100%; height: auto; max-height: 65dvh; object-fit: contain; background: #efeee6; border-radius: .5rem; }
+  .showcase-dialog-controls { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: .85rem; }
+  .showcase-dialog-controls p { margin: 0 auto; color: #46545c; }
+  :is(a, button):focus-visible { outline: 3px solid #075477; outline-offset: 3px; }
+  [hidden] { display: none !important; }
+  @media (min-width: 64rem) {
+    .showcase-layout:not(.showcase-side) .showcase-copy { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 1.5rem; max-width: none; align-items: start; }
+    .showcase-layout:not(.showcase-side) h2 { grid-column: 1; grid-row: 1 / span 2; }
+    .showcase-layout:not(.showcase-side) .showcase-copy :global(.showcase-intro) { grid-column: 2; grid-row: 1; margin-top: 0; }
+    .showcase-layout:not(.showcase-side) .showcase-link { grid-column: 2; grid-row: 2; justify-self: start; margin-top: .25rem; }
+    .showcase-grid[data-count="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .showcase-grid[data-count="4"] .showcase-photo { aspect-ratio: 4 / 3; }
+  }
+  @media (max-width: 63.99rem) {
+    .showcase-side { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+    .showcase-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .showcase-grid[data-count="1"] { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 47.99rem) {
+    .image-showcase { padding: 2.25rem 0; }
+    .showcase-grid, .showcase-grid[data-count] { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+    .showcase-dialog { padding: .75rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .showcase-photo img { transition: none; }
+    .showcase-photo:hover img { transform: none; }
+  }
+</style>

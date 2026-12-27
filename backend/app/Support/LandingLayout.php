@@ -10,7 +10,9 @@ class LandingLayout
     /** Built-in sections, in the order a page uses until an editor rearranges them. */
     public const SECTIONS = [
         'trust' => 'Trust strip (numbers and logos)',
+        'planner' => 'Guided planner',
         'finder' => 'BIS fee finder',
+        'explorer' => 'Explore requirements',
         'intro' => 'About the service',
         'scope' => 'Scope of services',
         'options' => 'Options',
@@ -21,6 +23,7 @@ class LandingLayout
         'reviews' => 'Reviews',
         'benefits' => 'Why choose us',
         'checklist' => 'Documents',
+        'library' => 'Knowledge library',
         'related' => 'Keywords',
         'faqs' => 'FAQ',
         'offices' => 'Our offices',
@@ -30,6 +33,18 @@ class LandingLayout
         'gallery' => 'Photo gallery',
         'features' => 'Feature cards',
         'cta' => 'Quote band',
+    ];
+
+    public const UNIFIED_ORDER = [
+        'trust', 'planner', 'finder', 'explorer', 'intro', 'options', 'scope', 'steps', 'checklist',
+        'compare', 'benefits', 'work', 'video', 'library', 'related', 'reviews', 'faqs', 'offices', 'closing',
+    ];
+
+    public const ANCHORS = [
+        'trust' => 'trust', 'planner' => 'compliance-planner', 'explorer' => 'service-explorer', 'library' => 'knowledge-library',
+        'finder' => 'bis-fees', 'intro' => 'about', 'options' => 'options', 'compare' => 'compare', 'steps' => 'how-it-works',
+        'scope' => 'scope', 'work' => 'work', 'video' => 'video', 'reviews' => 'reviews', 'benefits' => 'why-us', 'checklist' => 'documents',
+        'related' => 'products', 'faqs' => 'faq', 'offices' => 'offices', 'closing' => 'closing',
     ];
 
     /** Extra sections an editor can add more than once. */
@@ -71,22 +86,82 @@ class LandingLayout
     }
 
     /** The section list shown in the editor when the page has never been rearranged. */
-    public static function forForm(?array $content): array
+    public static function forForm(?array $content, ?string $path = null): array
     {
         $content ??= [];
+        $previous = ($content['experience']['template'] ?? 'auto') === 'previous';
+        $defaults = $previous
+            ? array_values(array_filter(array_keys(self::SECTIONS), fn ($type) => ! self::isRepeatable($type) && ! in_array($type, ['planner', 'explorer', 'library'], true)))
+            : self::UNIFIED_ORDER;
+        $menus = $previous ? self::MENUS : [
+            'planner' => 'Your plan', 'explorer' => 'Explore', 'steps' => 'Process', 'checklist' => 'Documents', 'faqs' => 'FAQs',
+        ];
+        $sourcePath = LandingDuplicate::sourcePath($path, $content);
+        if (str_contains(strtolower((string) $sourcePath), 'ingress-protection') && in_array($content['experience']['template'] ?? 'auto', ['auto', ''], true)) {
+            $defaults = ['trust', 'explorer', ...array_values(array_diff(self::UNIFIED_ORDER, ['trust', 'explorer']))];
+            $menus = ['explorer' => 'IP ratings', 'steps' => 'Process', 'checklist' => 'Documents', 'faqs' => 'FAQs'];
+        }
+        if (LandingEditor::isLm79($sourcePath) && in_array($content['experience']['template'] ?? 'auto', ['auto', ''], true)) {
+            $defaults = ['trust', 'explorer', ...array_values(array_diff(self::UNIFIED_ORDER, ['trust', 'explorer']))];
+            $menus = ['explorer' => 'LM-79 tests', 'steps' => 'Process', 'checklist' => 'Documents', 'faqs' => 'FAQs'];
+        }
+        if (LandingEditor::isUn38($sourcePath) && in_array($content['experience']['template'] ?? 'auto', ['auto', ''], true)) {
+            $defaults = ['trust', 'explorer', ...array_values(array_diff(self::UNIFIED_ORDER, ['trust', 'explorer']))];
+            $menus = ['explorer' => 'UN 38.3 tests', 'steps' => 'Process', 'checklist' => 'Documents', 'faqs' => 'FAQs'];
+        }
         $rows = filled($content['layout'] ?? null)
             ? array_values($content['layout'])
-            : collect(array_keys(self::SECTIONS))
-                ->reject(fn (string $type) => self::isRepeatable($type))
-                ->map(fn (string $type) => array_filter([
-                    'type' => $type,
-                    'menu' => self::MENUS[$type] ?? null,
-                ]))
-                ->values()
-                ->all();
+            : array_map(fn (string $type) => array_filter([
+                'type' => $type,
+                'menu' => $menus[$type] ?? null,
+            ]), $defaults);
+
+        if (! $previous && filled($content['layout'] ?? null) && empty($content['interactive_layout'])) {
+            $index = function (array $types) use (&$rows) {
+                return collect($rows)->search(fn ($r) => is_array($r) && in_array($r['type'] ?? null, $types, true));
+            };
+            foreach (['planner', 'explorer', 'library'] as $type) {
+                if ($index([$type]) !== false) {
+                    continue;
+                }
+                if ($type === 'library') {
+                    $at = $index(['faqs', 'closing']);
+                    $at = $at === false ? count($rows) : $at;
+                } else {
+                    $at = $index([$type === 'planner' ? 'trust' : 'planner']);
+                    $at = $at === false ? 0 : $at + 1;
+                }
+                array_splice($rows, $at, 0, [array_filter(['type' => $type, 'menu' => $menus[$type] ?? null])]);
+            }
+        }
+
+        $dedicated = LandingEditor::isDedicated($path, $content);
+        if (! $dedicated && filled($content['layout'] ?? null)
+            && array_key_exists('custom_order', (array) ($content['experience'] ?? []))
+            && $content['experience']['custom_order'] === false) {
+            $rows = array_values(self::sortDefault($rows, (string) $path, $content));
+        }
+        if ($dedicated && ! in_array('layout.order', (array) ($content['experience']['edited_fields'] ?? []), true)) {
+            // Show the same default order that visitors see on the website.
+            $groups = [];
+            foreach ($rows as $row) {
+                if (! is_array($row)) {
+                    continue;
+                }
+                $type = (string) ($row['type'] ?? '');
+                $rank = array_search($type, self::UNIFIED_ORDER, true);
+                if ($rank !== false || $groups === []) {
+                    $groups[] = ['rank' => $rank === false ? -1 : $rank, 'rows' => [$row]];
+                } else {
+                    $groups[count($groups) - 1]['rows'][] = $row;
+                }
+            }
+            usort($groups, fn ($a, $b) => $a['rank'] <=> $b['rank']);
+            $rows = array_merge([], ...array_map(fn ($g) => $g['rows'], $groups));
+        }
 
         return collect($rows)
-            ->map(function ($row) use ($content) {
+            ->map(function ($row) use ($content, $dedicated) {
                 if (! is_array($row)) {
                     return null;
                 }
@@ -94,7 +169,12 @@ class LandingLayout
                 $row['enabled'] = ($row['enabled'] ?? true) !== false && ($row['enabled'] ?? true) !== 0 && ($row['enabled'] ?? true) !== '0';
                 $heading = trim((string) ($row['heading'] ?? ''));
                 if ($heading === '') {
-                    $heading = (string) (self::headingFrom($type, $content, $row) ?? '');
+                    if ($dedicated && ! self::isRepeatable($type)) {
+                        $section = $content[$type] ?? null;
+                        $heading = is_array($section) ? trim((string) ($section['heading'] ?? '')) : '';
+                    } else {
+                        $heading = (string) (self::headingFrom($type, $content, $row) ?? '');
+                    }
                 }
                 if ($heading !== '') {
                     $row['heading'] = $heading;
@@ -105,6 +185,198 @@ class LandingLayout
             ->filter()
             ->values()
             ->all();
+    }
+
+    public static function rowKey(array $row): string
+    {
+        $type = (string) ($row['type'] ?? '');
+
+        return self::isRepeatable($type) ? $type.'-'.($row['id'] ?? '') : $type;
+    }
+
+    public static function enabled(array $row): bool
+    {
+        $enabled = $row['enabled'] ?? true;
+
+        return $enabled !== false && $enabled !== 0 && $enabled !== '0';
+    }
+
+    /** Whether the relative order of sections present in both lists changed. */
+    public static function reordered(array $before, array $after, bool $includeBlocks = true): bool
+    {
+        $keys = function (array $rows) use ($includeBlocks): array {
+            $out = [];
+            foreach ($rows as $row) {
+                if (! is_array($row)) {
+                    continue;
+                }
+                if (! $includeBlocks && self::isRepeatable((string) ($row['type'] ?? ''))) {
+                    continue;
+                }
+                $out[] = self::rowKey($row);
+            }
+
+            return array_values(array_unique($out));
+        };
+        $a = $keys($before);
+        $b = $keys($after);
+
+        return array_values(array_intersect($a, $b)) !== array_values(array_intersect($b, $a));
+    }
+
+    /** Whether visitors see an order chosen by the editor. */
+    public static function hasCustomOrder(array $content, ?string $path): bool
+    {
+        $e = (array) ($content['experience'] ?? []);
+        $layout = array_values(array_filter((array) ($content['layout'] ?? []), 'is_array'));
+        if (! $layout) {
+            return false;
+        }
+        if (array_key_exists('custom_order', $e) && $e['custom_order'] !== null && $e['custom_order'] !== '') {
+            return filter_var($e['custom_order'], FILTER_VALIDATE_BOOLEAN);
+        }
+        if (in_array('layout.order', (array) ($e['edited_fields'] ?? []), true)) {
+            return true;
+        }
+        if (LandingEditor::isDedicated($path, $content)) {
+            return false;
+        }
+
+        $source = LandingDuplicate::sourcePath($path, $content);
+        $template = $e['template'] ?? 'auto';
+        $actual = array_values(array_filter(array_map(fn ($r) => (string) ($r['type'] ?? ''), $layout),
+            fn ($type) => ! self::isRepeatable($type)));
+        $expected = self::defaultOrder($source, $template);
+        $subsequence = function (array $expected) use ($actual): bool {
+            $i = 0;
+            foreach ($expected as $type) {
+                if (($actual[$i] ?? null) === $type) {
+                    $i++;
+                }
+            }
+
+            return $i === count($actual);
+        };
+        if ($subsequence($expected)) {
+            return false;
+        }
+        $testing = in_array($template, ['auto', '', null], true) && str_contains(strtolower($source), 'ingress-protection');
+        if ($testing && $subsequence(self::UNIFIED_ORDER)) {
+            return false;
+        }
+
+        return true;
+    }
+
+    public static function defaultOrder(?string $path, ?string $template): array
+    {
+        if ($template === 'previous') {
+            return array_values(array_filter(array_keys(self::SECTIONS),
+                fn ($type) => ! self::isRepeatable($type) && ! in_array($type, ['planner', 'explorer', 'library'], true)));
+        }
+        $source = strtolower((string) $path);
+        if (in_array($template, ['auto', '', null], true)
+            && (str_contains($source, 'ingress-protection') || LandingEditor::isLm79($path) || LandingEditor::isUn38($path))) {
+            return ['trust', 'explorer', ...array_values(array_diff(self::UNIFIED_ORDER, ['trust', 'explorer']))];
+        }
+
+        return self::UNIFIED_ORDER;
+    }
+
+    /** Sort saved rows into a design's default order, keeping added blocks beside the preceding section. */
+    public static function sortDefault(array $rows, string $path, array $content): array
+    {
+        $order = self::defaultOrder(LandingDuplicate::sourcePath($path, $content), $content['experience']['template'] ?? 'auto');
+        $groups = [];
+        foreach ($rows as $key => $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+            $type = (string) ($row['type'] ?? '');
+            $rank = array_search($type, $order, true);
+            if ($rank !== false || $groups === []) {
+                $groups[] = ['rank' => $rank === false ? -1 : $rank, 'rows' => [$key => $row]];
+            } else {
+                $groups[count($groups) - 1]['rows'][$key] = $row;
+            }
+        }
+        usort($groups, fn ($a, $b) => $a['rank'] <=> $b['rank']);
+        $out = [];
+        foreach ($groups as $group) {
+            foreach ($group['rows'] as $key => $row) {
+                // Preserve Filament's repeater keys.
+                if (is_string($key)) {
+                    $out[$key] = $row;
+                } else {
+                    $out[] = $row;
+                }
+            }
+        }
+
+        return $out;
+    }
+
+    /** Add interactive sections to a layout saved before those sections were introduced. */
+    public static function addInteractive(array $rows, string $path, array $content): array
+    {
+        $rows = array_values($rows);
+        $source = LandingDuplicate::sourcePath($path, $content);
+        $template = $content['experience']['template'] ?? 'auto';
+        $menus = ['planner' => 'Your plan', 'explorer' => 'Explore'];
+        if (in_array($template, ['auto', ''], true)) {
+            if (str_contains(strtolower($source), 'ingress-protection')) {
+                $menus = ['explorer' => 'IP ratings'];
+            } elseif (LandingEditor::isLm79($source)) {
+                $menus = ['explorer' => 'LM-79 tests'];
+            } elseif (LandingEditor::isUn38($source)) {
+                $menus = ['explorer' => 'UN 38.3 tests'];
+            }
+        }
+        $index = function (array $types) use (&$rows) {
+            foreach ($rows as $i => $r) {
+                if (is_array($r) && in_array($r['type'] ?? null, $types, true)) {
+                    return $i;
+                }
+            }
+
+            return false;
+        };
+        foreach (['planner', 'explorer', 'library'] as $type) {
+            if ($index([$type]) !== false) {
+                continue;
+            }
+            if ($type === 'library') {
+                $at = $index(['faqs', 'closing']);
+                $at = $at === false ? count($rows) : $at;
+            } else {
+                $at = $index([$type === 'planner' ? 'trust' : 'planner']);
+                $at = $at === false ? 0 : $at + 1;
+            }
+            array_splice($rows, $at, 0, [array_filter(['type' => $type, 'menu' => $menus[$type] ?? null, 'enabled' => true])]);
+        }
+
+        return $rows;
+    }
+
+    /** The specialized settings that control the main explorer on testing pages. */
+    public static function specializedHeading(?string $path, array $content): ?string
+    {
+        $template = $content['experience']['template'] ?? 'auto';
+        if (! in_array($template, ['auto', '', null], true)) {
+            return null;
+        }
+        $source = LandingDuplicate::sourcePath($path, $content);
+        if (str_contains(strtolower($source), 'ingress-protection')) {
+            return 'experience.ip.ratings_heading';
+        }
+        if (LandingEditor::isLm79($source)) {
+            return 'experience.lm79.ratings_heading';
+        }
+        if (LandingEditor::isUn38($source)) {
+            return 'experience.un38.heading';
+        }
+
+        return null;
     }
 
     /** A page on this site, a jump on the same page, or a full https:// address. */
@@ -176,8 +448,14 @@ class LandingLayout
                 ->all();
         }
 
+        $content = LandingEditor::normalize($content);
+
         if (! isset($content['layout']) || ! is_array($content['layout'])) {
             return $content;
+        }
+        if (($content['experience']['template'] ?? 'auto') !== 'previous') {
+            // The editor has shown the interactive sections, so a deleted section stays deleted.
+            $content['interactive_layout'] = true;
         }
 
         $seen = [];

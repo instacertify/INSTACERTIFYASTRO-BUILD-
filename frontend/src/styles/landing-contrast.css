@@ -1,0 +1,207 @@
+/* Readable text and consistent interactive states across landing page designs. */
+body.ad-landing-enhanced main#main .ec-waves:is(.ec-waves-soft, .ec-waves-hero) {
+  opacity: .38;
+}
+body.ad-landing-enhanced main#main .ec-waves.ec-waves-panel {
+  opacity: .3;
+}
+body.ad-landing-enhanced main#main .ec-waves.ec-waves-dark svg {
+  opacity: .4;
+}
+
+body.ad-landing-enhanced.unified-landing main#main .ul-explorer-detail {
+  color: #fff;
+}
+body.ad-landing-enhanced.unified-landing main#main .ul-explorer-detail :is(h2, h3, h4, p, ul, li, label, label span, strong, small, dt, dd) {
+  color: #fff;
+}
+body.ad-landing-enhanced.unified-landing main#main .ul-explorer-detail .ul-detail-badge {
+  align-self: flex-start;
+  width: fit-content;
+  max-width: 100%;
+}
+body.ad-landing-enhanced.unified-landing main#main .ul-explorer-detail .ul-checks li::before {
+  border-color: #fff;
+}
+body.ad-landing-enhanced.unified-landing main#main .ul-explorer-detail .ul-select-check {
+  background: rgb(6 59 85 / .45);
+  border-color: rgb(255 255 255 / .7);
+}
+body.ad-landing-enhanced.unified-landing main#main .ul-explorer-detail .ul-select-check:hover {
+  background: rgb(6 59 85 / .7);
+}
+body.ad-landing-enhanced.unified-landing main#main .ul-explorer-detail .ul-select-check input {
+  accent-color: #075477;
+  background: #fff;
+}
+
+body.ad-landing-enhanced.unified-landing main#main > section#options .ul-services article.ul-dark,
+body.ad-landing-enhanced.unified-landing main#main > section#options .ul-services article.ul-dark:hover {
+  background: linear-gradient(145deg, #075477, #063b55);
+  color: #fff;
+}
+
+/* Quote buttons */
+body.ad-landing-enhanced :is([data-landing-header] .bg-cta, [data-mobile-cta] a:last-child, main#main .lx-btn-primary, main#main .lx-process-cta, main#main .btn-primary, main#main .bg-cta) {
+  background: #b8460c;
+  color: #fff;
+}
+body.ad-landing-enhanced :is([data-landing-header] .bg-cta, [data-mobile-cta] a:last-child, main#main .lx-btn-primary, main#main .lx-process-cta, main#main .btn-primary, main#main .bg-cta):hover {
+  background: #963a0a;
+  color: #fff;
+}
+body.ad-landing-enhanced main#main :is(.ul-primary, .ec-primary, .ms-primary, .lm-primary, .wp-primary, .lc-button, .lq-quote),
+body.ad-landing-enhanced main#main :is(.ul-primary, .ec-primary, .ms-primary, .lm-primary, .wp-primary, .lc-button, .lq-quote):hover {
+  color: #fff;
+}
+
+/* Search and input placeholders */
+body.ad-landing-enhanced main#main :is(input, textarea)::placeholder {
+  color: #43525a;
+  -webkit-text-fill-color: #43525a;
+  opacity: 1;
+}
+body.ad-landing-enhanced main#main #knowledge-library .lx-search {
+  background: #fffefa;
+  border-color: #7f8987;
+}
+
+/* Keep selected controls readable when hovered or focused. */
+body.ad-landing-enhanced main#main .lx-filters button[aria-pressed="true"],
+body.ad-landing-enhanced main#main .lx-filters button[aria-pressed="true"]:hover,
+body.ad-landing-enhanced main#main .lx-filters button[aria-pressed="true"]:focus-visible {
+  background: #075477;
+  border-color: #075477;
+  color: #fff;
+}
+body.ad-landing-enhanced main#main .lx-filters button[aria-pressed="true"]:hover {
+  background: #063b55;
+  border-color: #063b55;
+}
+body.ad-landing-enhanced main#main :is(.ec-tabs, .ms-tabs, .lm-tabs, .wp-tabs) button[aria-selected="true"]:hover,
+body.ad-landing-enhanced main#main :is(.ec-sds-grid, .ms-sds-grid, .lm-sds-grid, .wp-sds-grid) button[aria-pressed="true"]:hover {
+  background: #063b55;
+  border-color: #063b55;
+  color: #fff;
+}
+body.ad-landing-enhanced main#main :is(.ec-tabs, .ms-tabs, .lm-tabs, .wp-tabs) button[aria-selected="true"]:hover *,
+body.ad-landing-enhanced main#main :is(.ec-sds-grid, .ms-sds-grid, .lm-sds-grid, .wp-sds-grid) button[aria-pressed="true"]:hover * {
+  color: #fff;
+}
+body.ad-landing-enhanced.wpc-landing main#main .wp-hero-devices button[aria-pressed="true"]:hover {
+  background: #e8f0f2;
+  border-color: #fff;
+  color: #063b55;
+}
+
+body.ad-landing-enhanced main#main > section#closing :is(.ul-closing, .ec-closing, .ms-closing, .lm-closing, .wp-closing) :is(.ul-contact, .ec-contact, .ms-contact, .lm-contact, .wp-contact) a,
+body.ad-landing-enhanced main#main > section#closing :is(.ul-closing, .ec-closing, .ms-closing, .lm-closing, .wp-closing) :is(.ul-contact, .ec-contact, .ms-contact, .lm-contact, .wp-contact) a:hover {
+  color: #fff;
+  background: transparent;
+}
+body.ad-landing-enhanced main#main > section#closing :is(.ul-closing, .ec-closing, .ms-closing, .lm-closing, .wp-closing) :is(.ul-contact, .ec-contact, .ms-contact, .lm-contact, .wp-contact) a:hover {
+  text-decoration: underline;
+  text-underline-offset: .25em;
+}
+
+/* Keep contact links below the hero form readable at every width. */
+@media (min-width: 64rem) {
+  body.ad-landing-enhanced main#main #quote:has(> .ec-waves-form) > :is(.ul-whatsapp, .ec-whatsapp, .ms-whatsapp, .lm-whatsapp, .wp-whatsapp, .ul-form-under) {
+    color: #fff;
+  }
+}
+body.ad-landing-enhanced.ul-no-waves main#main #quote > :is(.ul-whatsapp, .ul-form-under) {
+  color: #075477;
+}
+
+body.ad-landing-enhanced main#main .wp-process-nav button:disabled {
+  opacity: 1;
+}
+body.ad-landing-enhanced main#main .wp-process-nav button.wp-link:disabled {
+  color: #52616a;
+}
+
+body.ad-landing-enhanced main#main #bis-fees .text-slate-300 {
+  color: #52616a;
+}
+
+/* Separate informational content from decorative backgrounds. */
+body.ad-landing-enhanced.unified-landing main#main :is(.ul-route, .ul-tool:not(.ul-ip-tool), .ul-selection) {
+  background-color: #fcfbf7;
+}
+body.ad-landing-enhanced.unified-landing main#main .ul-route {
+  background: #fcfbf7;
+}
+body.ad-landing-enhanced.unified-landing main#main .ul-route:has(input:checked) {
+  background: #eaf1f2;
+}
+body.ad-landing-enhanced.unified-landing main#main .ul-steps > li {
+  border-top-color: #b8c3c2;
+}
+body.ad-landing-enhanced main#main :is(.ul-faqs, .ec-faqs, .ms-faqs, .lm-faqs, .wp-faqs) details {
+  background-color: #fcfbf7;
+  padding-inline: 1rem;
+}
+body.ad-landing-enhanced main#main :is(.ul-faqs, .ec-faqs, .ms-faqs, .lm-faqs, .wp-faqs) details[open] {
+  background-color: #fffefa;
+}
+
+body.ad-landing-enhanced main#main .lm-scene text {
+  paint-order: stroke;
+  stroke: #063b55;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+body.ad-landing-enhanced footer {
+  color: #f0f5f7;
+}
+body.ad-landing-enhanced footer :is(p, a, button, li) {
+  color: #f0f5f7;
+}
+body.ad-landing-enhanced footer a:hover,
+body.ad-landing-enhanced footer button:hover {
+  color: #fff;
+  text-decoration: underline;
+}
+
+/* Previous design remains available as a backend option. */
+body.ad-landing-enhanced.previous-landing main#main > section:is(#closing, [id^="cta-"]) > .container-page {
+  background: linear-gradient(145deg, #075477, #063b55);
+  border: 0;
+  border-radius: 1.25rem;
+  margin-block: 2rem;
+}
+body.ad-landing-enhanced.previous-landing main#main > section:is(#closing, [id^="cta-"]) > .container-page :is(h2, .page-lead, .page-lead *) {
+  color: #fff;
+}
+body.ad-landing-enhanced.previous-landing main#main > section:is(#closing, [id^="cta-"]) a[data-track="call"] {
+  color: #fff;
+  border-color: #fff;
+  background: transparent;
+}
+body.ad-landing-enhanced.previous-landing main#main > section:is(#closing, [id^="cta-"]) a[data-track="call"]:hover {
+  color: #063b55;
+  background: #fff;
+}
+
+/* Applied after checking the actual background, including content edited in the backend. */
+body.ad-landing-enhanced main#main [data-landing-contrast="dark"] {
+  color: #243640 !important;
+  -webkit-text-fill-color: currentColor;
+}
+body.ad-landing-enhanced main#main [data-landing-contrast="light"] {
+  color: #fff !important;
+  -webkit-text-fill-color: currentColor;
+}
+body.ad-landing-enhanced main#main [data-landing-contrast="blue"] {
+  color: #063b55 !important;
+  -webkit-text-fill-color: currentColor;
+}
+
+@media (forced-colors: active) {
+  body.ad-landing-enhanced main#main [data-landing-contrast] {
+    color: revert !important;
+    -webkit-text-fill-color: revert;
+  }
+}

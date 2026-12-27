@@ -1,0 +1,49 @@
+---
+import '../styles/landing-alignment.css';
+import '../styles/wpc-experience.css';
+import '../styles/landing-forms.css';
+import '../styles/landing-contrast.css';
+import '../styles/landing-hero.css';
+import '../styles/wpc-spacing.css';
+import '../styles/landing-simple.css';
+import AdLanding from './AdLanding.astro';
+import EmcLanding from './EmcLanding.astro';
+import MsdsLanding from './MsdsLanding.astro';
+import LmpcLanding from './LmpcLanding.astro';
+import WpcLanding from './WpcLanding.astro';
+import UnifiedLanding from './UnifiedLanding.astro';
+import { getLandingPage } from '../lib/content';
+import { isLm79Landing } from '../lib/lm79Landing';
+import { lm79Fallback } from '../lib/lm79Fallback';
+import { isUn38Landing, un38Fallback } from '../lib/un38Landing';
+import { emcLandingPaths, landingSourcePath } from '../lib/landingTemplates';
+import { msdsLandingPaths } from '../lib/msdsLanding';
+import { lmpcLandingPaths } from '../lib/lmpcLanding';
+import { wpcLandingPaths } from '../lib/wpcLanding';
+
+interface Props { path: string; canonical?: string }
+const { path, canonical } = Astro.props;
+const page = await getLandingPage(path) ?? (isLm79Landing(path) ? lm79Fallback(path)
+  : isUn38Landing(path) ? un38Fallback(path)
+  : wpcLandingPaths.includes(path) ? {
+    path,
+    url: `/${path}`,
+    updatedAt: null,
+    servicePath: 'certification/india/wpc-eta-approval',
+    content: {},
+  } : null);
+const template = page?.content?.experience?.template;
+const designPath = page?.content?.experience?.duplicate?.source_path ? landingSourcePath(page, path) : path;
+const Dedicated = emcLandingPaths.includes(designPath) ? EmcLanding
+  : msdsLandingPaths.includes(designPath) ? MsdsLanding
+  : lmpcLandingPaths.includes(designPath) ? LmpcLanding
+  : wpcLandingPaths.includes(designPath) ? WpcLanding
+  : null;
+const Component = template === 'previous' ? AdLanding
+  : template === 'unified' ? UnifiedLanding
+  : Dedicated ?? UnifiedLanding;
+if (page) {
+  Astro.locals.landingEdit = { page, dedicated: !!Dedicated && Component === Dedicated };
+}
+---
+<Component path={path} canonical={canonical} />

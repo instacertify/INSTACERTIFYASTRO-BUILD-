@@ -1,0 +1,623 @@
+---
+import Icon from './Icon.astro';
+import { libraryForLanding, type LibraryCategory } from '../lib/landingLibrary';
+import type { LandingPageRecord } from '../lib/types';
+import type { LibraryItem } from '../lib/landingLibrary';
+
+interface Props {
+  page: LandingPageRecord;
+  topic: string;
+  libraryOnly?: boolean;
+  heading?: string;
+}
+const { page, topic, libraryOnly = false, heading } = Astro.props;
+const library = await libraryForLanding(page);
+const { total, service } = library;
+const librarySettings = page.content?.experience?.library;
+const hiddenResources = (librarySettings?.hidden ?? []).map((s) => s.trim().toLowerCase()).filter(Boolean);
+const customResources: LibraryItem[] = (librarySettings?.items ?? []).flatMap((item) => {
+  const href = item.href?.trim() ?? '';
+  if (!item.title || !href.startsWith('/') || href.startsWith('//') || /["'<>\\]/.test(href)) return [];
+  if (/fmcs|foreign manufacturers certification/i.test(`${item.title} ${item.text ?? ''} ${href}`)) return [];
+  const category: LibraryCategory = item.category && ['services', 'standards', 'guides', 'updates'].includes(item.category) ? item.category : 'guides';
+  return [{ t: item.title, u: href, c: category, s: item.text ?? '' }];
+});
+const initial = [...customResources, ...library.initial].filter((item, i, all) =>
+  all.findIndex((other) => other.u === item.u) === i
+  && !hiddenResources.includes(item.t.trim().toLowerCase())
+  && !hiddenResources.includes(item.u.toLowerCase()));
+const labels: Record<LibraryCategory, string> = {
+  services: 'Services',
+  standards: 'Standards',
+  guides: 'Guides',
+  updates: 'Regulatory updates',
+};
+const icons = { services: 'badge', standards: 'shield', guides: 'file', updates: 'globe' } as const;
+const json = JSON.stringify(initial.map(({ d, ...item }) => item)).replace(/</g, '\\u003c');
+const topicLabel = /fmcs/i.test(topic) ? 'your product' : topic.split(',')[0].trim();
+const serviceDocuments = service?.detail && !Array.isArray(service.detail) && !service.detail.hiddenSectionTabs?.documents
+  ? (service.detail.documents ?? []).flatMap((g) => g?.items ?? []).filter((x) => typeof x === 'string' && x.trim() && !/fmcs/i.test(x)).slice(0, 5)
+  : [];
+---
+
+{!libraryOnly && (<>
+<section id="compliance-planner" class="lx-planner scroll-mt-24" aria-labelledby="lx-planner-h" data-lx-planner>
+  <div class="container-page lx-planner-grid">
+    <div class="lx-planner-copy">
+      <p class="lx-eyebrow lx-eyebrow-light">Let’s work out your next steps</p>
+      <h2 id="lx-planner-h">Your product.<br />A clearer path to compliance.</h2>
+      <p>Tell us what you make, import or sell. In three quick steps, prepare the details a specialist needs to assess your requirements.</p>
+    </div>
+
+    <div class="lx-planner-card">
+      <div class="lx-progress-head">
+        <span data-plan-count aria-live="polite">Step 1 of 3</span>
+        <span>Free assessment</span>
+      </div>
+      <div class="lx-progress" aria-hidden="true"><span data-plan-progress></span></div>
+
+      <div data-plan-step="0">
+        <h3 tabindex="-1">What is your product?</h3>
+        <p class="lx-muted">Enter the product you want to test, certify or register.</p>
+        <label class="lx-label" for="lx-product">Product name or model</label>
+        <input id="lx-product" class="lx-input" type="text" maxlength="100" placeholder="For example, LED lamp or food packaging" autocomplete="off" data-plan-product />
+        <p class="lx-error" data-plan-error role="alert" hidden>Please enter your product name to continue.</p>
+      </div>
+
+      <fieldset data-plan-step="1" hidden>
+        <legend><h3 tabindex="-1">Which best describes your business?</h3></legend>
+        <div class="lx-choices">
+          {['Indian manufacturer', 'Importer', 'Exporter', 'Foreign manufacturer', 'Brand owner or online seller'].map((choice) => (
+            <label class="lx-choice"><input type="radio" name="lx-business" value={choice} /><span>{choice}</span></label>
+          ))}
+        </div>
+      </fieldset>
+
+      <fieldset data-plan-step="2" hidden>
+        <legend><h3 tabindex="-1">What help do you need?</h3></legend>
+        <div class="lx-choices">
+          {['Testing', 'Certification or registration', 'Documentation support', 'Not sure — I need guidance'].map((choice) => (
+            <label class="lx-choice"><input type="radio" name="lx-help" value={choice} /><span>{choice}</span></label>
+          ))}
+        </div>
+      </fieldset>
+
+      <div data-plan-step="3" hidden>
+        <p class="lx-eyebrow">Your enquiry summary</p>
+        <h3 tabindex="-1" data-plan-title>Your product</h3>
+        <dl class="lx-summary">
+          <div><dt>Business</dt><dd data-plan-business></dd></div>
+          <div><dt>Support needed</dt><dd data-plan-help></dd></div>
+        </dl>
+        <p class="lx-label">Useful information to have ready</p>
+        <ul class="lx-ready" data-plan-ready></ul>
+        <p class="lx-muted lx-small">A specialist will confirm which requirements apply to your product.</p>
+      </div>
+
+      <div class="lx-plan-actions">
+        <button type="button" class="lx-btn lx-btn-light" data-plan-back hidden>Back</button>
+        <button type="button" class="lx-btn lx-btn-primary" data-plan-next>Continue <Icon name="arrow-right" class="size-4" /></button>
+        <a href="#quote" class="lx-btn lx-btn-primary" data-plan-finish hidden>Get my free assessment <Icon name="arrow-right" class="size-4" /></a>
+      </div>
+      <noscript><p class="lx-muted"><a href="#quote">Use the enquiry form</a> to tell us about your product.</p></noscript>
+    </div>
+  </div>
+  <script type="application/json" data-plan-documents set:html={JSON.stringify(serviceDocuments).replace(/</g, '\\u003c')} />
+</section>
+
+</>)}
+
+<section id="knowledge-library" class="lx-library scroll-mt-24" aria-labelledby="lx-library-h" data-lx-library data-lib-hidden={hiddenResources.length ? JSON.stringify(hiddenResources) : undefined}>
+  <div class="container-page">
+    <div class="lx-library-head">
+      <div>
+        <h2 id="lx-library-h">{heading || page.content?.experience?.library?.heading || 'Explore before you decide.'}</h2>
+        <p>{page.content?.experience?.library?.intro || <>Find services, standards and practical guides related to {topicLabel}, or search our full library.</>}</p>
+      </div>
+      {total > 0 && <div class="lx-total"><strong>{total.toLocaleString('en-IN')}</strong><span>resources to explore</span></div>}
+    </div>
+
+    <div class="lx-library-panel">
+      <div class="lx-search">
+        <Icon name="search" class="size-5" />
+        <label class="sr-only" for="lx-search">Search the compliance knowledge library</label>
+        <input id="lx-search" type="search" placeholder="Search products, standards, guides…" autocomplete="off" data-lib-search />
+        <button type="button" class="lx-clear" data-lib-clear hidden aria-label="Clear search"><Icon name="x" class="size-4" /></button>
+      </div>
+
+      <div class="lx-filters" role="group" aria-label="Filter library resources">
+        <button type="button" data-lib-filter="all" aria-pressed="true">All resources</button>
+        {(Object.keys(labels) as LibraryCategory[]).map((key) => (
+          <button type="button" data-lib-filter={key} aria-pressed="false">{labels[key]}</button>
+        ))}
+        <button type="button" data-lib-filter="saved" aria-pressed="false">Saved <span data-lib-saved-count>0</span></button>
+      </div>
+
+      <div class="lx-results-head">
+        <p data-lib-status role="status" aria-live="polite">Recommended resources</p>
+        <button type="button" data-lib-browse>Browse full library <Icon name="arrow-right" class="size-4" /></button>
+      </div>
+
+      <div class="lx-grid" data-lib-grid>
+        {initial.slice(0, 6).map((item) => (
+          <article class="lx-card">
+            <div class="lx-card-top"><span class="lx-card-icon"><Icon name={icons[item.c]} class="size-5" /></span><span class="lx-tag">{labels[item.c]}</span></div>
+            <h3><a href={item.u} target="_blank" rel="noopener">{item.t}</a></h3>
+            <p>{item.s}</p>
+            <div class="lx-card-actions"><a href={item.u} target="_blank" rel="noopener" aria-label={`Read more about ${item.t}`}>Read more <Icon name="arrow-right" class="size-4" /></a></div>
+          </article>
+        ))}
+      </div>
+      <div class="lx-empty" data-lib-empty hidden>
+        <h3>No matching resources</h3>
+        <p>Try another search, or ask a specialist about your product.</p>
+        <a href="#quote" class="lx-btn lx-btn-primary" data-focus-quote>Ask a specialist</a>
+      </div>
+      <div class="lx-more-wrap"><button type="button" class="lx-btn lx-btn-light" data-lib-more hidden>Show more resources</button></div>
+
+      <div class="lx-library-cta">
+        <div>
+          <h3 data-lib-cta-title>Need help applying this to your product?</h3>
+          <p data-lib-cta-text>Send us your product details and a specialist will explain the next steps.</p>
+        </div>
+        <a href="#quote" class="lx-btn lx-btn-primary" data-lib-cta>Get a free assessment <Icon name="arrow-right" class="size-4" /></a>
+      </div>
+    </div>
+  </div>
+
+  <dialog class="lx-dialog" data-lib-dialog aria-labelledby="lx-dialog-title">
+    <div class="lx-dialog-head">
+      <span class="lx-tag" data-dialog-category></span>
+      <button type="button" class="lx-close" data-dialog-close aria-label="Close resource"><Icon name="x" class="size-5" /></button>
+    </div>
+    <h3 id="lx-dialog-title" data-dialog-title></h3>
+    <p class="lx-dialog-summary" data-dialog-summary></p>
+    <div data-dialog-details></div>
+    <div class="lx-dialog-actions">
+      <a href="#quote" class="lx-btn lx-btn-primary" data-dialog-quote>Ask about this <Icon name="arrow-right" class="size-4" /></a>
+      <a class="lx-dialog-link" data-dialog-link target="_blank" rel="noopener">Read the full page (new tab)</a>
+    </div>
+  </dialog>
+  <script type="application/json" data-lib-data set:html={json} />
+</section>
+
+<script>
+  import type { LibraryCategory, LibraryItem } from '../lib/landingLibrary';
+
+  const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function fillQuote(value: string) {
+    const quote = document.querySelector<HTMLElement>('#quote');
+    const form = quote?.querySelector<HTMLFormElement>('form[data-lead-form]');
+    if (!quote) return;
+    const product = form?.querySelector<HTMLInputElement>('input[name="product"]');
+    if (form && !form.hidden && product && value.trim()) {
+      const selected = value.trim();
+      const current = product.value.trim();
+      let libraryMessage = form.querySelector<HTMLInputElement>('input[data-lx-message]');
+      const preserve = !!current && current !== selected && current !== product.dataset.lxFilled;
+      if (preserve) {
+        if (!libraryMessage) {
+          libraryMessage = document.createElement('input');
+          libraryMessage.type = 'hidden';
+          libraryMessage.name = 'message';
+          libraryMessage.dataset.lxMessage = '';
+          form.appendChild(libraryMessage);
+        }
+        libraryMessage.value = `Selected resource: ${selected}`.slice(0, 1000);
+      } else {
+        product.value = selected.slice(0, product.maxLength > 0 ? product.maxLength : 190);
+        if (current !== selected || product.dataset.lxFilled) product.dataset.lxFilled = product.value;
+        if (libraryMessage && current !== selected) libraryMessage.remove();
+        product.dispatchEvent(new Event('input', { bubbles: true }));
+        product.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      let note = form.querySelector<HTMLElement>('[data-lx-prefilled]');
+      if (!note) {
+        note = document.createElement('p');
+        note.dataset.lxPrefilled = '';
+        note.className = 'lx-prefilled';
+        note.setAttribute('role', 'status');
+        product.insertAdjacentElement('afterend', note);
+      }
+      note.textContent = preserve
+        ? `Your product is kept. Also added to your enquiry: ${selected}`
+        : 'Added from your selection. You can edit this before sending.';
+    }
+    quote.classList.remove('lx-quote-highlight');
+    void quote.offsetWidth;
+    quote.classList.add('lx-quote-highlight');
+    quote.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' });
+    const name = form?.querySelector<HTMLInputElement>('input[name="name"]');
+    const target = name && !name.value ? name : product;
+    if (form && !form.hidden) target?.focus({ preventScroll: true });
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-lx-planner]').forEach((root) => {
+    const steps = [...root.querySelectorAll<HTMLElement>('[data-plan-step]')];
+    const product = root.querySelector<HTMLInputElement>('[data-plan-product]')!;
+    const error = root.querySelector<HTMLElement>('[data-plan-error]')!;
+    const back = root.querySelector<HTMLButtonElement>('[data-plan-back]')!;
+    const next = root.querySelector<HTMLButtonElement>('[data-plan-next]')!;
+    const finish = root.querySelector<HTMLAnchorElement>('[data-plan-finish]')!;
+    const count = root.querySelector<HTMLElement>('[data-plan-count]')!;
+    const progress = root.querySelector<HTMLElement>('[data-plan-progress]')!;
+    const documents: string[] = JSON.parse(root.querySelector('[data-plan-documents]')?.textContent || '[]');
+    let current = 0;
+
+    const selected = (name: string) => root.querySelector<HTMLInputElement>(`input[name="${name}"]:checked`)?.value ?? '';
+    const clearError = () => {
+      error.hidden = true;
+      product.removeAttribute('aria-invalid');
+    };
+    const showError = (message: string, anchor: HTMLElement) => {
+      anchor.appendChild(error);
+      error.textContent = message;
+      error.hidden = false;
+    };
+
+    function renderResult() {
+      const business = selected('lx-business');
+      const help = selected('lx-help');
+      root.querySelector('[data-plan-title]')!.textContent = product.value.trim();
+      root.querySelector('[data-plan-business]')!.textContent = business;
+      root.querySelector('[data-plan-help]')!.textContent = help;
+      const ready = [
+        `Product specifications and available model details for ${product.value.trim()}`,
+        business === 'Exporter' ? 'Countries where you plan to export the product' :
+          business === 'Importer' || business === 'Foreign manufacturer' ? 'Country of manufacture and details of the manufacturer' :
+          'Business and manufacturing details',
+      ];
+      if (help === 'Testing') ready.push('Any existing test reports or technical data sheets');
+      else if (help === 'Documentation support') ready.push('Documents and certificates you already have');
+      else ready.push(...documents.slice(0, 2));
+      if (ready.length < 3) ready.push('Any existing certificates or test reports');
+      const list = root.querySelector<HTMLElement>('[data-plan-ready]')!;
+      list.replaceChildren(...ready.map((text) => {
+        const li = document.createElement('li');
+        li.textContent = text;
+        return li;
+      }));
+    }
+
+    function show(index: number, focus = true) {
+      current = index;
+      clearError();
+      steps.forEach((step, i) => { step.hidden = i !== index; });
+      back.hidden = index === 0;
+      next.hidden = index === 3;
+      finish.hidden = index !== 3;
+      count.textContent = index === 3 ? 'Your summary is ready' : `Step ${index + 1} of 3`;
+      progress.style.width = `${index === 3 ? 100 : ((index + 1) / 3) * 100}%`;
+      if (index === 3) renderResult();
+      if (focus) steps[index].querySelector<HTMLElement>('h3')?.focus({ preventScroll: true });
+    }
+
+    function advance() {
+      clearError();
+      if (current === 0 && !product.value.trim()) {
+        showError('Please enter your product name to continue.', steps[0]);
+        product.setAttribute('aria-invalid', 'true');
+        product.focus();
+        return;
+      }
+      if (current === 1 && !selected('lx-business')) {
+        showError('Please choose the option that best describes your business.', steps[1]);
+        return;
+      }
+      if (current === 2 && !selected('lx-help')) {
+        showError('Please choose the help you need.', steps[2]);
+        return;
+      }
+      if (current < 3) show(current + 1);
+    }
+
+    next.addEventListener('click', advance);
+    back.addEventListener('click', () => show(Math.max(0, current - 1)));
+    product.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') { event.preventDefault(); advance(); }
+    });
+    product.addEventListener('input', clearError);
+    root.querySelectorAll<HTMLInputElement>('input[type="radio"]').forEach((input) => input.addEventListener('change', clearError));
+    finish.addEventListener('click', (event) => {
+      event.preventDefault();
+      const business = selected('lx-business');
+      const help = selected('lx-help');
+      fillQuote(`${product.value.trim()} — ${business}; ${help}`);
+    });
+    show(0, false);
+  });
+
+  const labels: Record<LibraryCategory, string> = {
+    services: 'Services', standards: 'Standards', guides: 'Guides', updates: 'Regulatory updates',
+  };
+  let detailsPromise: Promise<Record<string, [string, string[]][]>> | null = null;
+  function loadDetails() {
+    if (!detailsPromise) {
+      detailsPromise = fetch('/landing-library-details.json')
+        .then((response) => {
+          if (!response.ok) throw new Error('Details unavailable');
+          return response.json() as Promise<Record<string, [string, string[]][]>>;
+        })
+        .catch((error) => { detailsPromise = null; throw error; });
+    }
+    return detailsPromise;
+  }
+
+  let libraryPromise: Promise<LibraryItem[]> | null = null;
+  function loadLibrary() {
+    if (!libraryPromise) {
+      libraryPromise = fetch('/landing-library.json')
+        .then((response) => {
+          if (!response.ok) throw new Error('Library unavailable');
+          return response.json() as Promise<LibraryItem[]>;
+        })
+        .catch((error) => { libraryPromise = null; throw error; });
+    }
+    return libraryPromise;
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-lx-library]').forEach((root) => {
+    const initial: LibraryItem[] = JSON.parse(root.querySelector('[data-lib-data]')?.textContent || '[]');
+    const grid = root.querySelector<HTMLElement>('[data-lib-grid]')!;
+    const search = root.querySelector<HTMLInputElement>('[data-lib-search]')!;
+    const clear = root.querySelector<HTMLButtonElement>('[data-lib-clear]')!;
+    const status = root.querySelector<HTMLElement>('[data-lib-status]')!;
+    const empty = root.querySelector<HTMLElement>('[data-lib-empty]')!;
+    const more = root.querySelector<HTMLButtonElement>('[data-lib-more]')!;
+    const browse = root.querySelector<HTMLButtonElement>('[data-lib-browse]')!;
+    const dialog = root.querySelector<HTMLDialogElement>('[data-lib-dialog]')!;
+    const filters = [...root.querySelectorAll<HTMLButtonElement>('[data-lib-filter]')];
+    const saved = new Map<string, LibraryItem>();
+    let full: LibraryItem[] | null = null;
+    let filter = 'all';
+    let browsing = false;
+    let limit = 6;
+    let active: LibraryItem | null = null;
+    let failed = false;
+    let timer: number | undefined;
+
+    const el = <K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text = '') => {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text) node.textContent = text;
+      return node;
+    };
+
+    function ensureLibrary() {
+      if (full) return Promise.resolve(full);
+      return loadLibrary().then((items) => {
+        const hidden: string[] = JSON.parse(root.dataset.libHidden || '[]');
+        full = hidden.length ? items.filter((item) => !hidden.includes(item.t.trim().toLowerCase()) && !hidden.includes(item.u.toLowerCase())) : items;
+        failed = false;
+        return items;
+      }).catch(() => {
+        failed = true;
+        return initial;
+      });
+    }
+
+    function updateSaved() {
+      root.querySelector('[data-lib-saved-count]')!.textContent = String(saved.size);
+      root.querySelector('[data-lib-cta-title]')!.textContent = saved.size
+        ? `Discuss your ${saved.size} saved ${saved.size === 1 ? 'resource' : 'resources'} with a specialist`
+        : 'Need help applying this to your product?';
+      root.querySelector('[data-lib-cta-text]')!.textContent = saved.size
+        ? 'Add your saved resources to the enquiry form and tell us how to reach you.'
+        : 'Send us your product details and a specialist will explain the next steps.';
+    }
+
+    function openItem(item: LibraryItem) {
+      active = item;
+      dialog.querySelector('[data-dialog-category]')!.textContent = labels[item.c];
+      dialog.querySelector('[data-dialog-title]')!.textContent = item.t;
+      dialog.querySelector('[data-dialog-summary]')!.textContent = item.s;
+      const details = dialog.querySelector('[data-dialog-details]')!;
+      const renderDetails = (entries: [string, string[]][]) => {
+        details.replaceChildren(...entries.map(([heading, values]) => {
+          const section = el('div', 'lx-dialog-section');
+          section.append(el('h4', '', heading));
+          const ul = el('ul');
+          values.forEach((value) => ul.append(el('li', '', value)));
+          section.append(ul);
+          return section;
+        }));
+      };
+      renderDetails(item.d ?? []);
+      if (!item.d && (item.c === 'services' || item.c === 'standards')) {
+        details.replaceChildren(el('p', 'lx-dialog-summary', 'Loading details…'));
+        loadDetails().then((all) => {
+          if (active === item) renderDetails(all[item.u] ?? []);
+        }).catch(() => {
+          if (active === item) details.replaceChildren(el('p', 'lx-dialog-summary', 'Open the full page to read more about this resource.'));
+        });
+      }
+      dialog.querySelector<HTMLAnchorElement>('[data-dialog-link]')!.href = item.u;
+      dialog.showModal();
+    }
+
+    function card(item: LibraryItem) {
+      const article = el('article', 'lx-card');
+      const top = el('div', 'lx-card-top');
+      top.append(el('span', `lx-dot lx-dot-${item.c}`), el('span', 'lx-tag', labels[item.c]));
+      const save = el('button', 'lx-save', saved.has(item.u) ? 'Saved' : 'Save');
+      save.type = 'button';
+      save.setAttribute('aria-pressed', String(saved.has(item.u)));
+      save.setAttribute('aria-label', `Save ${item.t}`);
+      save.addEventListener('click', () => {
+        if (saved.has(item.u)) saved.delete(item.u);
+        else saved.set(item.u, item);
+        updateSaved();
+        if (filter === 'saved') {
+          render();
+          filters.find((f) => f.dataset.libFilter === 'saved')?.focus({ preventScroll: true });
+        } else {
+          save.textContent = saved.has(item.u) ? 'Saved' : 'Save';
+          save.setAttribute('aria-pressed', String(saved.has(item.u)));
+        }
+      });
+      top.append(save);
+      const actions = el('div', 'lx-card-actions');
+      const read = el('button', 'lx-read', 'View details →');
+      read.type = 'button';
+      read.setAttribute('aria-label', `View details: ${item.t}`);
+      read.addEventListener('click', () => openItem(item));
+      const ask = el('a', 'lx-ask', 'Ask a specialist');
+      ask.href = '#quote';
+      ask.setAttribute('aria-label', `Ask a specialist about ${item.t}`);
+      ask.addEventListener('click', (event) => { event.preventDefault(); fillQuote(item.t); });
+      actions.append(read, ask);
+      const heading = el('h3');
+      if (item.u.startsWith('/') && !item.u.startsWith('//') && !item.u.includes('\\')) {
+        const direct = el('a', 'lx-direct', item.t);
+        direct.href = item.u;
+        direct.target = '_blank';
+        direct.rel = 'noopener';
+        heading.append(direct);
+      } else {
+        heading.textContent = item.t;
+      }
+      article.append(top, heading, el('p', '', item.s), actions);
+      return article;
+    }
+
+    function render() {
+      const query = search.value.trim().toLowerCase();
+      const expanded = browsing || !!query || (filter !== 'all' && filter !== 'saved');
+      let source = expanded && full ? [...initial, ...full] : initial;
+      if (filter === 'saved') source = [...saved.values()];
+      const seen = new Set<string>();
+      const terms = query.split(/\s+/).filter(Boolean);
+      const matches = source.filter((item) => {
+        if (seen.has(item.u)) return false;
+        seen.add(item.u);
+        if (filter !== 'all' && filter !== 'saved' && item.c !== filter) return false;
+        if (!terms.length) return true;
+        const haystack = `${item.t} ${item.s} ${item.k ?? ''}`.toLowerCase();
+        return terms.every((term) => haystack.includes(term));
+      });
+      if (terms.length) {
+        const rank = (item: LibraryItem) => terms.reduce((n, term) => n + (item.t.toLowerCase().includes(term) ? 1 : 0), 0);
+        matches.sort((a, b) => rank(b) - rank(a));
+      }
+      grid.replaceChildren(...matches.slice(0, limit).map(card));
+      empty.hidden = matches.length > 0;
+      empty.querySelector('h3')!.textContent = filter === 'saved' && !saved.size ? 'No saved resources yet' : 'No matching resources';
+      empty.querySelector('p')!.textContent = filter === 'saved' && !saved.size
+        ? 'Save resources while browsing to keep them together for your enquiry.'
+        : 'Try another search, or ask a specialist about your product.';
+      const loading = expanded && !full && !failed;
+      status.textContent = loading ? 'Searching the full library…' :
+        failed && expanded ? `Full library unavailable. Showing ${matches.length} recommended resources.` :
+        `${matches.length.toLocaleString('en-IN')} ${matches.length === 1 ? 'resource' : 'resources'}${query ? ` for “${search.value.trim()}”` : expanded || filter === 'saved' ? '' : ' recommended for this page'}`;
+      more.hidden = matches.length <= limit;
+      clear.hidden = !search.value;
+      browse.hidden = browsing;
+      filters.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.libFilter === filter)));
+    }
+
+    function refresh() {
+      render();
+      if ((browsing || search.value.trim() || (filter !== 'all' && filter !== 'saved')) && !full) ensureLibrary().then(render);
+    }
+
+    search.addEventListener('focus', () => { void ensureLibrary(); }, { once: true });
+    search.addEventListener('input', () => {
+      limit = 6;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(refresh, 150);
+    });
+    clear.addEventListener('click', () => {
+      search.value = '';
+      limit = 6;
+      refresh();
+      search.focus();
+    });
+    filters.forEach((button) => button.addEventListener('click', () => {
+      filter = button.dataset.libFilter || 'all';
+      limit = 6;
+      refresh();
+    }));
+    browse.addEventListener('click', () => {
+      browsing = true;
+      limit = 6;
+      refresh();
+    });
+    more.addEventListener('click', () => {
+      const previous = limit;
+      limit += 6;
+      render();
+      grid.children[previous]?.querySelector<HTMLButtonElement>('.lx-read')?.focus({ preventScroll: true });
+    });
+
+    dialog.querySelector('[data-dialog-close]')!.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog) {
+        const rect = dialog.getBoundingClientRect();
+        if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
+      }
+    });
+    dialog.querySelector('[data-dialog-quote]')!.addEventListener('click', (event) => {
+      event.preventDefault();
+      dialog.close();
+      if (active) fillQuote(active.t);
+    });
+    root.querySelector('[data-lib-cta]')!.addEventListener('click', (event) => {
+      event.preventDefault();
+      if (saved.size) fillQuote([...saved.values()].map((item) => item.t).join('; '));
+      else fillQuote(document.querySelector<HTMLInputElement>('#quote input[name="product"]')?.value ?? '');
+    });
+    render();
+  });
+
+  // Turn the existing document lists into an interactive readiness checklist.
+  document.querySelectorAll<HTMLElement>('#documents').forEach((section) => {
+    if (document.body.classList.contains('unified-landing')) return;
+    const items = [...section.querySelectorAll<HTMLElement>('ul > li')];
+    if (!items.length || section.querySelector('[data-lx-checklist]')) return;
+    const bar = document.createElement('div');
+    bar.className = 'lx-checklist';
+    bar.dataset.lxChecklist = '';
+    const label = document.createElement('p');
+    label.setAttribute('aria-live', 'polite');
+    const track = document.createElement('div');
+    track.className = 'lx-progress';
+    const progress = document.createElement('span');
+    track.append(progress);
+    const action = document.createElement('a');
+    action.href = '#quote';
+    action.className = 'lx-btn lx-btn-primary';
+    action.textContent = 'Get help with my documents';
+    action.dataset.focusQuote = '';
+    bar.append(label, track, action);
+
+    const boxes: HTMLInputElement[] = [];
+    const update = () => {
+      const done = boxes.filter((box) => box.checked).length;
+      label.textContent = `${done} of ${boxes.length} documents ready`;
+      progress.style.width = `${(done / boxes.length) * 100}%`;
+    };
+    items.forEach((item) => {
+      const text = item.textContent?.trim() ?? '';
+      if (!text) return;
+      const wrapper = document.createElement('label');
+      wrapper.className = 'lx-document';
+      const box = document.createElement('input');
+      box.type = 'checkbox';
+      const span = document.createElement('span');
+      span.textContent = text;
+      wrapper.append(box, span);
+      item.replaceChildren(wrapper);
+      boxes.push(box);
+      box.addEventListener('change', update);
+    });
+    if (!boxes.length) return;
+    section.querySelector('.container-page')?.append(bar);
+    update();
+    action.addEventListener('click', (event) => {
+      event.preventDefault();
+      const existing = document.querySelector<HTMLInputElement>('#quote input[name="product"]')?.value ?? '';
+      fillQuote(existing);
+    });
+  });
+</script>

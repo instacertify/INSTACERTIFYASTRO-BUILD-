@@ -24,7 +24,6 @@ use App\Support\SchemeClassifier;
 use BackedEnum;
 use Closure;
 use Filament\Actions\EditAction;
-use Filament\Actions\ReplicateAction;
 use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
@@ -74,7 +73,7 @@ class LandingPageResource extends Resource
                     ->schema([
                         TextInput::make('title')->label('Internal name')->required()->maxLength(120)
                             ->helperText('Only shown in the admin, e.g. "Google Ads – BIS certification".'),
-                        TextInput::make('path')->label('URL')->required()->maxLength(120)
+                        TextInput::make('path')->label('URL')->required()->maxLength(120)->live(onBlur: true)
                             ->prefix('instacertify.com/')
                             ->placeholder('bis-certification')
                             ->helperText('Any free URL works, such as bis-certification. Add lp/ only if you want ad pages kept apart, e.g. lp/bis-certification.')
@@ -107,8 +106,12 @@ class LandingPageResource extends Resource
                                 Toggle::make('show_phone')->label('Show the phone number in the header')->default(true),
                             ]),
                             Section::make('Photos on this page')->compact()->columns(3)->statePath('images')
-                                ->description('These defaults apply to every photo on this landing page. Each photo can still set its own position, size and crop. The website shrinks photos on phones and tablets automatically.')
+                                ->description(fn (\Livewire\Component $livewire) => PhotoLayout::previousDesign($livewire)
+                                    ? 'These defaults apply to every photo on this landing page. Each photo can still set its own position, size and crop. The website shrinks photos on phones and tablets automatically.'
+                                    : 'These defaults apply to every photo on this landing page. Each photo can still set its own position and crop. The website shrinks photos on phones and tablets automatically.')
                                 ->schema(PhotoLayout::pageFields()),
+                            Hidden::make('interactive_layout'),
+                            self::note('All landing pages use the same section order until you rearrange it. EMI/EMC, MSDS, LMPC and WPC keep their own service-specific content. Use Fix text, images & links to hide or reorder every section, including photos, related articles, all services and sections unique to each design.'),
                             Repeater::make('layout')->label('Sections, top to bottom')
                                 ->reorderable()->collapsible()->cloneable(false)->defaultItems(0)
                                 ->addActionLabel('Add section')
@@ -145,7 +148,9 @@ class LandingPageResource extends Resource
                                         ->requiredWith('image')->visible(fn (Get $get) => $get('type') === 'block'),
                                     TextInput::make('image_caption')->label('Caption under the photo')->maxLength(120)
                                         ->visible(fn (Get $get) => $get('type') === 'block'),
-                                    ...collect(PhotoLayout::photoFields())->map(fn ($field) => $field->visible(fn (Get $get) => $get('type') === 'block'))->all(),
+                                    ...collect(PhotoLayout::photoFields())->map(fn ($field) => $field->getName() === 'image_size'
+                                        ? $field->visible(fn (Get $get, \Livewire\Component $livewire) => $get('type') === 'block' && PhotoLayout::previousDesign($livewire))
+                                        : $field->visible(fn (Get $get) => $get('type') === 'block'))->all(),
                                     Repeater::make('items')->label('Tiles')->columns(2)->maxItems(12)->defaultItems(0)->reorderable()
                                         ->itemLabel(fn (array $state) => $state['title'] ?? $state['caption'] ?? $state['alt'] ?? $state['image_alt'] ?? null)->collapsible()
                                         ->visible(fn (Get $get) => in_array($get('type'), ['tiles', 'gallery', 'features'], true))
@@ -169,14 +174,91 @@ class LandingPageResource extends Resource
                                 ])->columns(2),
                         ]),
 
+                        ...\App\Filament\Components\LandingExperienceFields::tabs(),
+
+                        Tab::make('Image showcase')->icon(Heroicon::OutlinedPhoto)->statePath('showcase')->columns(2)->schema([
+                            self::note('Every landing page shows photos and preparation steps for its service. Leave these fields empty to use the photos and text for this service. Adding your own photos shows a gallery that visitors can open to see each photo larger.'),
+                            Toggle::make('hidden')->label('Hide the image showcase')->default(false)->columnSpanFull(),
+                            TextInput::make('heading')->label('Section heading')->maxLength(120)
+                                ->placeholder(fn (\Livewire\Component $livewire) => (string) (data_get(\App\Support\LandingEditor::catalog(\App\Support\LandingEditor::source($livewire)), 'current.showcase.heading') ?: 'A closer look at our work')),
+                            Select::make('position')->label('Where to show the photos')->default('middle')
+                                ->options([
+                                    'top' => 'Near the top, after the trust strip',
+                                    'middle' => 'Before How it works',
+                                    'bottom' => 'Before client reviews',
+                                ])
+                                ->helperText('Applies to every landing page design. A custom order under Fix text, images & links takes priority.'),
+                            Textarea::make('intro')->label('Introduction')->rows(2)->maxLength(300)->columnSpanFull()
+                                ->placeholder(fn (\Livewire\Component $livewire) => (string) data_get(\App\Support\LandingEditor::catalog(\App\Support\LandingEditor::source($livewire)), 'current.showcase.intro', '')),
+                            Repeater::make('points')->label('Preparation steps')->columns(2)->maxItems(6)->defaultItems(0)
+                                ->reorderable()->collapsible()->columnSpanFull()->addActionLabel('Add preparation step')
+                                ->itemLabel(fn (array $state): ?string => $state['title'] ?? null)
+                                ->helperText('Leave empty to use the preparation steps for this service. Your steps also appear when you upload your own photos.')
+                                ->hintAction(\Filament\Actions\Action::make('loadShowcasePoints')->label('Load current content')
+                                    ->action(function (\Filament\Schemas\Components\Utilities\Set $set, \Livewire\Component $livewire): void {
+                                        $points = data_get(\App\Support\LandingEditor::catalog(\App\Support\LandingEditor::source($livewire)), 'current.showcase.points', []);
+                                        $set('points', \App\Support\LandingEditor::repeaterState(array_values((array) $points)));
+                                    })
+                                    ->requiresConfirmation(fn (Get $get) => filled($get('points'))))
+                                ->schema([
+                                    TextInput::make('title')->label('Title')->required()->maxLength(120),
+                                    Textarea::make('text')->label('Description')->rows(2)->maxLength(300),
+                                ]),
+                            TextInput::make('button')->label('Enquiry button')->maxLength(80)->placeholder('Discuss your requirements')->columnSpanFull(),
+                            Select::make('mode')->label('Existing EMI/EMC and MSDS photos')->default('append')->columnSpanFull()
+                                ->options([
+                                    'append' => 'Show these photos together with the existing page photos',
+                                    'replace' => 'Show only the photos added here',
+                                ])
+                                ->helperText('Applies to EMI/EMC and MSDS pages. Your existing photos remain saved in their original sections.'),
+                            Repeater::make('photos')->label('Showcase photos')->columns(2)->maxItems(12)->defaultItems(0)->reorderable()->collapsible()
+                                ->addActionLabel('Add photo')
+                                ->itemLabel(fn (array $state): ?string => $state['caption'] ?? $state['alt'] ?? null)
+                                ->columnSpanFull()
+                                ->schema([
+                                    ImageUpload::make('image', 'landing/showcase', maxWidth: 1600)->label('Photo')->required()->columnSpanFull()->imagePreviewHeight('140'),
+                                    TextInput::make('alt')->label('Photo description (alt text)')->required()->maxLength(140)
+                                        ->helperText('Describe what the photo shows for visitors using a screen reader.'),
+                                    TextInput::make('caption')->label('Caption under the photo')->maxLength(120),
+                                    Select::make('image_focus')->label('Photo focus')->default('center')
+                                        ->options(['center' => 'Center', 'top' => 'Top', 'bottom' => 'Bottom', 'left' => 'Left', 'right' => 'Right']),
+                                ]),
+                        ]),
+
+                        Tab::make('MSDS: UN GHS & REACH')->icon(Heroicon::OutlinedGlobeAlt)->statePath('msds_regulations')->columns(2)
+                            ->visible(fn (\Livewire\Component $livewire) => \App\Filament\Components\LandingDedicatedFields::design($livewire) === 'msds')->schema([
+                            self::note('For MSDS landing pages. Edit the information about UN GHS, EU REACH and UN transport, and add an optional image for each topic. Leave a field empty to use the default text and illustration.'),
+                            Toggle::make('hidden')->label('Hide the UN GHS and REACH section')->default(false)->columnSpanFull(),
+                            TextInput::make('heading')->label('Section heading')->maxLength(160)->columnSpanFull()
+                                ->placeholder('UN GHS, REACH and transport requirements for your SDS'),
+                            Textarea::make('intro')->label('Introduction')->rows(2)->maxLength(600)->columnSpanFull(),
+                            ...collect([
+                                'ghs' => 'UN GHS',
+                                'reach' => 'EU REACH and CLP',
+                                'transport' => 'UN transport',
+                            ])->map(fn (string $label, string $key) => Section::make($label)
+                                ->statePath($key)->columns(2)->columnSpanFull()->collapsed()
+                                ->schema([
+                                    TextInput::make('heading')->label('Heading')->maxLength(160)->columnSpanFull(),
+                                    Textarea::make('text')->label('Description')->rows(4)->maxLength(1200)->columnSpanFull(),
+                                    Repeater::make('points')->label('Key points')->simple(TextInput::make('text')->required()->maxLength(200))
+                                        ->maxItems(6)->defaultItems(0)->reorderable()->columnSpanFull(),
+                                    ImageUpload::make('image', 'landing/sections', maxWidth: 1400)->label('Image')->imagePreviewHeight('140')->columnSpanFull(),
+                                    TextInput::make('image_alt')->label('Image description (alt text)')->maxLength(140)->requiredWith('image'),
+                                    Select::make('image_focus')->label('Image focus')->default('center')
+                                        ->options(['center' => 'Center', 'top' => 'Top', 'bottom' => 'Bottom', 'left' => 'Left', 'right' => 'Right']),
+                                ]))->values()->all(),
+                        ]),
+
                         Tab::make('1. Top of page')->icon(Heroicon::OutlinedSparkles)->statePath('hero')->columns(2)->schema([
-                            self::note('Headline and ticks on the left, the enquiry form on the right. On phones the form comes straight after the headline. WhatsApp stays on the phone bar, so it is not repeated here.'),
+                            \App\Filament\Components\LandingDedicatedFields::contentSection('hero'),
+                            self::note('The headline and key points are on the left, and the enquiry form is on the right within the same top section. On phones, the enquiry form follows the introduction. Use Interactive design to edit the search and WhatsApp link.'),
                             TextInput::make('headline')->label('Headline (H1)')->required()->maxLength(80)->columnSpanFull()->live(onBlur: true)
                                 ->helperText('Repeat the searched keyword in plain words, e.g. "BIS Certification for Your Product – ISI & CRS".'),
                             Textarea::make('subheadline')->rows(2)->maxLength(240)->columnSpanFull()->live(onBlur: true)
                                 ->helperText('One or two sentences: who it is for and what they get. Use the keyword once here too.'),
                             Repeater::make('points')->label('Key points (ticks under the headline)')
-                                ->simple(TextInput::make('text')->required()->maxLength(90))
+                                ->simple(TextInput::make('text')->required()->maxLength(140))
                                 ->maxItems(4)->defaultItems(0)->reorderable()->columnSpanFull(),
                             TextInput::make('price_note')->label('Price line')->maxLength(120)
                                 ->placeholder('BIS fee from ₹7,000 for CRS')->helperText('Bold line under the ticks. Government fees only. Do not put consulting prices here.'),
@@ -191,11 +273,28 @@ class LandingPageResource extends Resource
                             TextInput::make('image_alt')->label('Hero photo description (alt text)')->maxLength(140)
                                 ->requiredWith('image')->columnSpanFull(),
                             Select::make('photo_display')->label('How to show the hero photo')->live()->columnSpanFull()
-                                ->options(\App\Support\HeroDesign::LANDING_PHOTOS)
-                                ->placeholder('Use the website setting')
-                                ->helperText(fn () => 'Website setting: '.\App\Support\HeroDesign::LANDING_PHOTOS[\App\Support\HeroDesign::forApi()['landingPhoto']].'. Choose “Show below the text” to make any uploaded hero photo clearly visible.'),
+                                ->options(function (\Livewire\Component $livewire, Get $get): array {
+                                    $options = \App\Support\HeroDesign::LANDING_PHOTOS;
+                                    if (PhotoLayout::previousDesign($livewire)) {
+                                        return $options;
+                                    }
+                                    $supported = array_intersect_key($options, array_flip(['inline', 'hidden']));
+                                    $current = $get('photo_display');
+                                    if (is_string($current) && isset($options[$current]) && ! isset($supported[$current])) {
+                                        // Keep a previously saved choice valid without changing the website.
+                                        $supported[$current] = 'Saved setting: hero photo not shown in this design';
+                                    }
+
+                                    return $supported;
+                                })
+                                ->placeholder(fn (\Livewire\Component $livewire) => PhotoLayout::previousDesign($livewire) ? 'Use the website setting' : 'Do not show the hero photo')
+                                ->helperText(fn (\Livewire\Component $livewire) => PhotoLayout::previousDesign($livewire)
+                                    ? 'Website setting: '.\App\Support\HeroDesign::LANDING_PHOTOS[\App\Support\HeroDesign::forApi()['landingPhoto']].'. Choose “Show below the text” to make any uploaded hero photo clearly visible.'
+                                    : 'Choose “Show below the text” to show the uploaded hero photo in this design.'),
                             ...PhotoLayout::photoFields(),
                             Section::make('Separate background photo')->compact()->columns(2)->columnSpanFull()->collapsed()
+                                ->visible(fn (\Livewire\Component $livewire) => PhotoLayout::previousDesign($livewire))
+                                ->dehydratedWhenHidden()
                                 ->description('Optional. Used when the photo display is “Show as a faint background”. It replaces the hero photo in the background, and the hero photo then appears below the text.')
                                 ->schema([
                                     ImageUpload::make('backdrop', 'landing/hero', maxWidth: 1920)->label('Hero backdrop image')->columnSpanFull()
@@ -397,6 +496,7 @@ class LandingPageResource extends Resource
                         ]),
 
                         Tab::make('7. How it works')->icon(Heroicon::OutlinedListBullet)->statePath('steps')->schema([
+                            \App\Filament\Components\LandingDedicatedFields::contentSection('steps'),
                             self::note('Numbered steps in a row, each with an icon. Hidden when empty.'),
                             TextInput::make('heading')->maxLength(120)->placeholder('How it works'),
                             IconAlign::make('icon_align')->helperText('Applies to every step. On phones the steps always run down the left side.'),
@@ -406,7 +506,7 @@ class LandingPageResource extends Resource
                                     TextInput::make('title')->required()->maxLength(60),
                                     IconPicker::make()->placeholder('Picked from the title')
                                         ->helperText('Optional. Left empty, the icon is picked from the title.'),
-                                    Textarea::make('text')->rows(2)->maxLength(160)->columnSpanFull(),
+                                    Textarea::make('text')->rows(2)->maxLength(400)->columnSpanFull(),
                                     ImageUpload::icon('iconImage', 'icons/landing')->columnSpanFull(),
                                 ]),
                         ]),
@@ -467,17 +567,18 @@ class LandingPageResource extends Resource
                         ]),
 
                         Tab::make('11. Documents')->icon(Heroicon::OutlinedDocumentText)->statePath('checklist')->schema([
-                            self::note('Up to 2 plain lists, e.g. documents for importers and for manufacturers. Hidden when there are no lists.'),
+                            \App\Filament\Components\LandingDedicatedFields::contentSection('checklist'),
+                            self::note('Up to 6 lists, e.g. separate documents for importers, manufacturers and packers. Hidden when there are no lists.'),
                             TextInput::make('heading')->maxLength(120)->placeholder('What you’ll need to send us'),
                             WordEditor::body('intro', 300),
-                            Repeater::make('groups')->label('Lists')->columns(1)->maxItems(2)->defaultItems(0)->reorderable()
+                            Repeater::make('groups')->label('Lists')->columns(1)->maxItems(6)->defaultItems(0)->reorderable()
                                 ->itemLabel(fn (array $state) => $state['title'] ?? null)->collapsible()
                                 ->schema([
                                     TextInput::make('title')->maxLength(80),
-                                    Repeater::make('items')->simple(TextInput::make('text')->required()->maxLength(140))
-                                        ->maxItems(10)->defaultItems(0)->reorderable(),
+                                    Repeater::make('items')->simple(TextInput::make('text')->required()->maxLength(200))
+                                        ->maxItems(20)->defaultItems(0)->reorderable(),
                                 ]),
-                            TextInput::make('note')->label('Note under the lists')->maxLength(200),
+                            TextInput::make('note')->label('Note under the lists')->maxLength(400),
                             ...self::sectionPhoto('A photo of the documents or samples, about 1200 × 900 px. Leave empty to show the lists full width.'),
                             ...PhotoLayout::photoFields(),
                         ]),
@@ -513,16 +614,17 @@ class LandingPageResource extends Resource
                         ]),
 
                         Tab::make('14. FAQ')->icon(Heroicon::OutlinedQuestionMarkCircle)->statePath('faqs')->schema([
-                            self::note('Heading and a short help box with the phone number on the left, numbered questions on the right. The first question starts open. Up to 8, also sent to Google as FAQ structured data. Hidden when empty.'),
+                            \App\Filament\Components\LandingDedicatedFields::contentSection('faqs'),
+                            self::note('Heading and a short help box with the phone number on the left, numbered questions on the right. The first question starts open. Up to 20, also sent to Google as FAQ structured data. Hidden when empty.'),
                             TextInput::make('heading')->maxLength(120)->placeholder('Common questions'),
                             WordEditor::body('intro', 200)->placeholder('Straight answers to what buyers ask before they enquire.'),
                             TextInput::make('help_title')->label('Help box heading')->maxLength(60)->placeholder('Still have a question?'),
                             TextInput::make('help_text')->label('Help box text')->maxLength(120)->placeholder('Ask a specialist – the first check is free.'),
-                            Repeater::make('items')->label('Questions')->maxItems(8)->defaultItems(0)->reorderable()
+                            Repeater::make('items')->label('Questions')->maxItems(20)->defaultItems(0)->reorderable()
                                 ->itemLabel(fn (array $state) => $state['question'] ?? null)->collapsible()
                                 ->schema([
                                     TextInput::make('question')->required()->maxLength(160),
-                                    WordEditor::body('answer', 600)->required(),
+                                    WordEditor::body('answer', 1200)->required(),
                                 ]),
                         ]),
 
@@ -538,6 +640,7 @@ class LandingPageResource extends Resource
                         ]),
 
                         Tab::make('16. Closing & declaration')->icon(Heroicon::OutlinedMegaphone)->schema([
+                            \App\Filament\Components\LandingDedicatedFields::contentSection('other'),
                             self::note('Blue band with the quote button and the call button, then the declaration. WhatsApp stays on the phone bar. Hide the closing band from Sections & header if this page does not need it.'),
                             Group::make()->statePath('closing')->columns(2)->schema([
                                 TextInput::make('heading')->maxLength(90)->placeholder('Start with a free check')->columnSpanFull(),
@@ -629,6 +732,15 @@ class LandingPageResource extends Resource
         $checks[] = [! $impliesAccredited, $impliesAccredited
             ? 'Do not imply Instacertify is accredited or runs its own lab. Say audits go through accredited certification bodies and testing through partner labs.'
             : 'Copy does not imply Instacertify holds accreditation or runs a lab.'];
+
+        $linkedService = filled($get('service_path'));
+        $checks[] = [$linkedService, $linkedService
+            ? 'This page is linked to a service, so visitors can move between the two pages.'
+            : 'Link this page to its main service to help visitors find the full requirements.'];
+        $superlative = (bool) preg_match('/\b(best costing|best in the market|cheapest|lowest price|official government partner|100% verifiable)\b/iu', $publicCopy);
+        $checks[] = [! $superlative, $superlative
+            ? 'Review absolute or comparative claims. Describe the service with facts you can support.'
+            : 'No unsupported comparative claims found.'];
 
         $items = collect($checks)->map(fn (array $check) => sprintf(
             '<li style="display:flex;gap:.5rem;align-items:flex-start"><span style="font-weight:700;color:%s">%s</span><span>%s</span></li>',
@@ -725,17 +837,7 @@ class LandingPageResource extends Resource
             ])
             ->recordActions([
                 EditAction::make(),
-                ReplicateAction::make()->label('Duplicate')
-                    ->beforeReplicaSaved(function (LandingPage $replica) {
-                        $replica->title .= ' (copy)';
-                        $replica->status = 'draft';
-                        $replica->published_at = null;
-                        $path = $replica->path.'-copy';
-                        while (LandingPage::pathTaken($path)) {
-                            $path = $replica->path.'-'.Str::lower(Str::random(4));
-                        }
-                        $replica->path = $path;
-                    }),
+                \App\Filament\Components\DuplicateLandingPage::make(),
             ]);
     }
 

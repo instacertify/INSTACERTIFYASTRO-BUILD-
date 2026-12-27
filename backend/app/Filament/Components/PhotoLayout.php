@@ -5,6 +5,7 @@ namespace App\Filament\Components;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\ToggleButtons;
 use Filament\Support\Icons\Heroicon;
+use Livewire\Component as LivewireComponent;
 
 /** Alignment, crop focus and size for landing-page photos. Empty means “use the page default”. */
 class PhotoLayout
@@ -15,6 +16,11 @@ class PhotoLayout
 
     public const FOCUSES = ['center' => 'Centre', 'top' => 'Top', 'bottom' => 'Bottom', 'left' => 'Left', 'right' => 'Right'];
 
+    public static function previousDesign(LivewireComponent $livewire): bool
+    {
+        return data_get($livewire, 'data.content.experience.template', 'auto') === 'previous';
+    }
+
     /** Page-wide defaults, applied to every photo that is left on “Page default”. */
     public static function pageFields(): array
     {
@@ -24,7 +30,9 @@ class PhotoLayout
                 ->helperText('Moves every photo on this page. A photo can still pick its own position below.'),
             Select::make('size')->label('Photo size')->options(self::SIZES)
                 ->placeholder('Large')
-                ->helperText('Small and medium photos stay narrower on wide screens and still fill a phone.'),
+                ->helperText('Small and medium photos stay narrower on wide screens and still fill a phone.')
+                ->visible(fn (LivewireComponent $livewire) => self::previousDesign($livewire))
+                ->dehydratedWhenHidden(),
             Select::make('focus')->label('Keep in view when cropped')->options(self::FOCUSES)
                 ->placeholder('Centre')
                 ->helperText('Used when a photo is trimmed to fit its frame.'),
@@ -43,7 +51,9 @@ class PhotoLayout
         }
         $fields[] = Select::make('image_size')->label('Photo size')->options(self::SIZES)
             ->placeholder('Page default')
-            ->helperText('Leave empty to follow the page photo size. The website still shrinks the photo on small screens.');
+            ->helperText('Leave empty to follow the page photo size. The website still shrinks the photo on small screens.')
+            ->visible(fn (LivewireComponent $livewire) => self::previousDesign($livewire))
+            ->dehydratedWhenHidden();
         $fields[] = Select::make('image_focus')->label('Keep in view when cropped')->options(self::FOCUSES)
             ->placeholder('Page default');
 

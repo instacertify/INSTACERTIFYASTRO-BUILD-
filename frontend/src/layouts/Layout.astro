@@ -24,6 +24,14 @@ import { getImage } from 'astro:assets';
 import heroLab from '../assets/home/hero-lab.jpg';
 import { DEFAULT_SHARE_IMAGE, atHeight, currentMediaUrl } from '../lib/images';
 import type { Link, Seo } from '../lib/types';
+import { editLandingHtml, editLandingSchema } from '../lib/landingEditor';
+import { cleanLandingSchema, improveLandingHtml, landingMetadata } from '../lib/landingQuality';
+import { categoryReplacer, dedicatedAnchor, dedicatedAnchors } from '../lib/landingDedicatedEdits';
+import { emcLandingPaths, landingSourcePath } from '../lib/landingTemplates';
+import { correctCopy, prepareCorrections } from '../lib/landingCorrections';
+import { parse as parseLandingHtml } from 'ultrahtml';
+import { collectionSchema, fallbackServiceSchema, syncLandingFaqs } from '../lib/searchSchema';
+import '../styles/landing-extra.css';
 
 interface Props {
   title: string;
@@ -67,7 +75,8 @@ interface Props {
   bodyClass?: string;
 }
 
-const {
+const landingEdit = Astro.locals.landingEdit;
+let {
   title: rawTitle,
   description: rawDescription,
   image = DEFAULT_SHARE_IMAGE.src,
@@ -99,7 +108,129 @@ const [site, resolveLink, copy] = await Promise.all([getSite(), linkResolver(), 
 const chrome = copy.chrome;
 
 const pathname = Astro.url.pathname.replace(/\.html$/, '').replace(/\/index$/, '').replace(/\/$/, '') || '/';
-const contentHtml = await Astro.slots.render('default');
+const renderedContent = await Astro.slots.render('default');
+const contentHtml = landingEdit
+  ? await improveLandingHtml(await editLandingHtml(renderedContent, landingEdit.page, landingEdit.dedicated), landingEdit.page)
+  : renderedContent;
+if (landingEdit) {
+  jsonLd = syncLandingFaqs(cleanLandingSchema(editLandingSchema(jsonLd, landingEdit.page)) as Record<string, unknown>[], contentHtml);
+  rawTitle = landingMetadata(rawTitle, landingEdit.page, 'title');
+  rawDescription = landingMetadata(rawDescription, landingEdit.page, 'description');
+  const hiddenSections = new Set(landingEdit.page.content?.experience?.hidden_sections ?? []);
+  const correctionRules = prepareCorrections(landingEdit.page.content?.experience?.corrections).filter((r) => !r.scope);
+  sections = sections?.filter((s) => !hiddenSections.has(String(s.href ?? '').replace(/^#/, '')));
+  if (landingEdit.page.content?.experience?.section_order?.length && sections) {
+    const order = landingEdit.page.content.experience.section_order.map((s) => s.section);
+    sections = [...sections].sort((a, b) => {
+      const ai = order.indexOf(String(a.href ?? '').replace(/^#/, ''));
+      const bi = order.indexOf(String(b.href ?? '').replace(/^#/, ''));
+      return (ai < 0 ? 999 : ai) - (bi < 0 ? 999 : bi);
+    });
+  }
+  const dedicatedContent = landingEdit.page.content ?? {};
+  const dedicatedEdits = new Set(dedicatedContent.experience?.edited_fields ?? []);
+  if (landingEdit.dedicated) {
+    if (dedicatedEdits.has('layout.visibility')) {
+      const emc = dedicatedContent.experience?.duplicate?.source_path
+        ? emcLandingPaths.includes(dedicatedContent.experience.duplicate.source_path)
+        : emcLandingPaths.includes(landingEdit.page.path);
+      const layout = dedicatedContent.layout ?? [];
+      const controlled = new Set(Object.keys(dedicatedAnchors).map((type) => dedicatedAnchor({ type }, emc)));
+      const visible = new Set(layout.filter((r) => r.enabled !== false).map((r) => dedicatedAnchor(r, emc)));
+      const visibilityChanges = dedicatedContent.experience?.visibility_changes;
+      const changed = visibilityChanges?.length ? new Set(visibilityChanges.map((type) => dedicatedAnchor({ type }, emc))) : null;
+      if (layout.length) sections = sections?.filter((s) => {
+        const id = String(s.href ?? '').replace(/^#/, '');
+        return !controlled.has(id) || visible.has(id) || (!!changed && !changed.has(id));
+      });
+    }
+    if (dedicatedEdits.has('layout.order') || dedicatedEdits.has('layout.menu')) {
+      const source = landingSourcePath(landingEdit.page);
+      const emc = emcLandingPaths.includes(source);
+      const layout = dedicatedContent.layout ?? [];
+      const order = layout.map((r) => dedicatedAnchor(r, emc));
+      if (dedicatedEdits.has('layout.menu')) {
+        const current = new Map((sections ?? []).map((s) => [String(s.href ?? '').replace(/^#/, ''), s]));
+        const changes = dedicatedContent.experience?.menu_changes;
+        for (const row of layout) {
+          const id = dedicatedAnchor(row, emc);
+          if (!id) continue;
+          const key = ['block', 'tiles', 'gallery', 'features', 'cta'].includes(row.type) ? `${row.type}-${row.id ?? ''}` : row.type;
+          if (changes?.length && !changes.includes(key)) continue;
+          if (row.menu?.trim() && row.enabled !== false && !hiddenSections.has(id)) {
+            current.set(id, { ...(current.get(id) ?? {}), href: `#${id}`, label: row.menu.trim() } as Link);
+          } else {
+            current.delete(id);
+          }
+        }
+        sections = [...current.values()];
+      }
+      if (sections && (dedicatedEdits.has('layout.order') || dedicatedEdits.has('layout.menu'))) {
+        sections = [...sections].sort((a, b) => {
+          const ai = order.indexOf(String(a.href ?? '').replace(/^#/, ''));
+          const bi = order.indexOf(String(b.href ?? '').replace(/^#/, ''));
+          return (ai < 0 ? 999 : ai) - (bi < 0 ? 999 : bi);
+        });
+      }
+    }
+    if (landingHeader && (dedicatedEdits.has('header') || dedicatedEdits.has('hero.cta'))) {
+      const header = dedicatedContent.header ?? {};
+      landingHeader = {
+        ...landingHeader,
+        quote: (dedicatedEdits.has('header') && header.quote) || (dedicatedEdits.has('hero.cta') && dedicatedContent.hero?.cta) || landingHeader.quote,
+      };
+    }
+  }
+  const replaceCategory = categoryReplacer(landingEdit.page);
+  if (replaceCategory) {
+    sections = sections?.map((s) => ({ ...s, label: replaceCategory(s.label ?? '') }));
+    if (whatsappText) whatsappText = replaceCategory(whatsappText);
+  }
+  const duplicateCategory = dedicatedContent.experience?.duplicate?.category;
+  if (duplicateCategory) {
+    whatsappText = `Hi Instacertify, I need help with ${duplicateCategory}.`;
+  }
+  if (correctionRules.length) {
+    sections = sections?.map((s) => ({ ...s, label: correctCopy(s.label ?? '', correctionRules) }));
+  }
+  const hiddenMenuTargets = new Set<string>();
+  if (contentHtml.includes('data-landing-hidden')) {
+    const visit = (n: { type: number; attributes?: Record<string, string>; children?: unknown[] }, hidden = false) => {
+      const isHidden = hidden || n.attributes?.['data-landing-hidden'] !== undefined;
+      if (isHidden && n.attributes?.id) hiddenMenuTargets.add(n.attributes.id);
+      for (const child of n.children ?? []) visit(child as typeof n, isHidden);
+    };
+    visit(parseLandingHtml(contentHtml) as Parameters<typeof visit>[0]);
+  }
+  sections = sections?.filter((s) => {
+    const href = String(s.href ?? '');
+    if (!href.startsWith('#') || href.length < 2) return true;
+    const id = href.slice(1);
+    return !hiddenMenuTargets.has(id) && [...contentHtml.matchAll(/\sid="([^"]+)"/g)].some((m) => m[1] === id);
+  });
+  // The menu follows the final order of the rendered sections on every landing page.
+  if (sections) {
+    const positions = new Map<string, number>();
+    for (const match of contentHtml.matchAll(/\sid="([^"]+)"/g)) {
+      if (!positions.has(match[1])) positions.set(match[1], match.index ?? 0);
+    }
+    const position = (href: unknown) => {
+      const value = String(href ?? '');
+      return value.startsWith('#') ? positions.get(value.slice(1)) : undefined;
+    };
+    const slots: number[] = [];
+    const linked: typeof sections = [];
+    sections.forEach((s, i) => {
+      if (position(s.href) !== undefined) {
+        slots.push(i);
+        linked.push(s);
+      }
+    });
+    linked.sort((a, b) => position(a.href)! - position(b.href)!);
+    sections = [...sections];
+    slots.forEach((slot, i) => { sections![slot] = linked[i]; });
+  }
+}
 // Improve rendered search metadata while leaving the values saved in the admin unchanged.
 const preserveMetadata = minimal || noindex || /noindex/i.test(seo?.robots ?? '') || pathname.startsWith('/lp/');
 let title = rawTitle.length > 60 ? rawTitle.replace(/\s+[|–-]\s+Instacertify$/, '') : rawTitle;
@@ -123,8 +254,12 @@ if (['instacertify.com', 'www.instacertify.com'].includes(canonical.hostname)) {
 }
 const ogImage = new URL(image || DEFAULT_SHARE_IMAGE.src, 'https://instacertify.com');
 const [ogWidth, ogHeight] = image === DEFAULT_SHARE_IMAGE.src ? [DEFAULT_SHARE_IMAGE.width, DEFAULT_SHARE_IMAGE.height] : [imageWidth, imageHeight];
-const socialTitle = ogTitle || seo?.ogTitle || title;
-const customSocialDescription = ogDescription || seo?.ogDescription;
+const originalSocialTitle = ogTitle || seo?.ogTitle || title;
+const socialTitle = landingEdit ? landingMetadata(originalSocialTitle, landingEdit.page, 'title') : originalSocialTitle;
+const originalSocialDescription = ogDescription || seo?.ogDescription;
+const customSocialDescription = landingEdit && originalSocialDescription
+  ? landingMetadata(originalSocialDescription, landingEdit.page, 'description')
+  : originalSocialDescription;
 const socialDescription = customSocialDescription && customSocialDescription !== rawDescription
   ? tidyMetaDescription(customSocialDescription)
   : description;
@@ -191,6 +326,21 @@ const organization = {
     availableLanguage: ['English', 'Hindi'],
   },
   knowsAbout: ['BIS certification', 'CRS registration', 'ISI mark', 'WPC ETA', 'TEC approval', 'product testing', 'BEE star labelling'],
+  ...(pathname === '/' && site.offices?.length ? {
+    location: site.offices.filter((o) => o.street).map((o) => ({
+      '@type': 'Place',
+      name: o.name,
+      address: {
+        '@type': 'PostalAddress',
+        streetAddress: o.street,
+        addressLocality: o.city || undefined,
+        addressRegion: o.region || undefined,
+        postalCode: o.postalCode || undefined,
+        addressCountry: o.country,
+      },
+      ...(o.mapLink ? { hasMap: o.mapLink } : {}),
+    })),
+  } : {}),
 };
 const website = {
   '@context': 'https://schema.org',
@@ -240,6 +390,14 @@ const schemas = breadcrumb
     ? initialSchemas.map((node) => (isBreadcrumb(node) ? breadcrumb : node))
     : [...initialSchemas, breadcrumb]
   : initialSchemas;
+if (!hidden && !landingEdit && !(seo?.schemaMode === 'replace' && customSchema.length)) {
+  const collection = collectionSchema(schemas, contentHtml, pathname, canonical.href, title, description, (href) => resolveLink(href));
+  if (collection) schemas.push(collection);
+  else {
+    const service = fallbackServiceSchema(schemas, contentHtml, pathname, canonical.href, title, description, site.url);
+    if (service) schemas.push(service);
+  }
+}
 ---
 
 <!doctype html>
@@ -278,6 +436,7 @@ const schemas = breadcrumb
     {authorUrl && <meta property="article:author" content={authorUrl} />}
     {section && <meta property="article:section" content={section} />}
     <meta name="twitter:card" content="summary_large_image" />
+    <link rel="alternate" type="application/rss+xml" title={`${site.name} – latest articles`} href="https://instacertify.com/rss.xml" />
     {imageAlt && <meta name="twitter:image:alt" content={imageAlt} />}
     {verification.map(([name, content]) => <meta name={name} content={content} />)}
 
@@ -316,12 +475,19 @@ const schemas = breadcrumb
     </main>
     <HeroWatermark site={site} />
     {minimal ? <LandingFooter site={site} note={landingFooterNote} /> : <Footer site={site} />}
-    {ctaBar && <MobileCtaBar site={site} quoteHref={minimal ? '#quote' : undefined} whatsappText={whatsappText || chrome.whatsappMessage} callLabel={minimal ? landingHeader?.call || chrome.mobileCall : chrome.mobileCall} whatsappLabel={minimal ? landingHeader?.whatsapp || chrome.mobileWhatsapp : chrome.mobileWhatsapp} quoteLabel={minimal ? landingHeader?.quote || chrome.mobileQuote : chrome.mobileQuote} whatsappAria={chrome.whatsappAria} />}
+    {ctaBar && <MobileCtaBar site={site} hideWhatsapp={!!landingEdit?.page.content?.experience?.hide_whatsapp} quoteHref={minimal ? '#quote' : undefined} whatsappText={whatsappText || chrome.whatsappMessage} callLabel={minimal ? landingHeader?.call || chrome.mobileCall : chrome.mobileCall} whatsappLabel={minimal ? landingHeader?.whatsapp || chrome.mobileWhatsapp : chrome.mobileWhatsapp} quoteLabel={minimal ? landingHeader?.quote || chrome.mobileQuote : chrome.mobileQuote} whatsappAria={chrome.whatsappAria} />}
     {!minimal && pathname !== '/contact' && (
       [...PRIORITY_SERVICE_PATHS, ...PRIORITY_LANDING_PATHS].includes(pathname.slice(1))
         ? <LeadScroll />
         : <LeadDialog site={site} auto={autoPopup} />
     )}
+    <script>
+      import '../scripts/landing-corrections';
+      import '../scripts/landing-alignment';
+      import '../scripts/landing-contrast';
+      import '../scripts/landing-flow';
+      import '../scripts/landing-disclosures';
+    </script>
     <script>
       import { startListPagers } from '../lib/listPager';
       startListPagers();

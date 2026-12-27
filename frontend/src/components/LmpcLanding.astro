@@ -1,0 +1,1487 @@
+---
+import Layout from '../layouts/Layout.astro';
+import BisFeeFinder from './BisFeeFinder.astro';
+import Icon, { type IconKey } from './Icon.astro';
+import LeadForm from './LeadForm.astro';
+import LogoMarquee from './LogoMarquee.astro';
+import Testimonials from './Testimonials.astro';
+import RichCopy from './RichCopy.astro';
+import LandingImageShowcase from './LandingImageShowcase.astro';
+import EmcWaves from './EmcWaves.astro';
+import LiteYouTube from './LiteYouTube.astro';
+import { getHome, getLandingPage, getLatestPosts, getSite, getTestimonials } from '../lib/content';
+import { mainEntity } from '../lib/entities';
+import { faqSchema } from '../lib/schema';
+import { responsive } from '../lib/images';
+import { safeHref } from '../lib/safeHref';
+import { dedicatedContent } from '../lib/landingExtra';
+import { lmpcRoles as defaultRoles, lmpcProducts as defaultProducts, lmpcLabels as defaultLabels } from '../lib/lmpcLanding';
+import { interactiveEdits } from '../lib/landingInteractiveEdits';
+
+interface Props { path: string; canonical?: string }
+const [page, site, home, testimonials, audits] = await Promise.all([
+  getLandingPage(Astro.props.path), getSite(), getHome(), getTestimonials(), getLatestPosts('audit', 40),
+]);
+if (!page) return Astro.redirect('/404');
+
+const c = dedicatedContent(page, 'lmpc');
+const hero = c.hero ?? {};
+const seo = page.seo ?? {};
+const lmpcRoles = interactiveEdits(defaultRoles, page, 'lmpc', 'roles', ['label', 'title', 'description', 'route', 'authority', 'note', 'documents']);
+const lmpcProducts = interactiveEdits(defaultProducts, page, 'lmpc', 'products', ['label', 'note']);
+const lmpcLabels = interactiveEdits(defaultLabels, page, 'lmpc', 'labels', ['title', 'text', 'imported', 'domestic']);
+const headline = 'LMPC Certificate for Importers, Manufacturers & Packers';
+const lead = 'Get ready to sell your packaged products in India. We help you register under the Legal Metrology (Packaged Commodities) Rules and check your labels before you print them.';
+const requestedPath = Astro.url.pathname.replace(/\.html$/, '').replace(/\/index$/, '').replace(/\/$/, '');
+const previewPath = page?.path ? `/${page.path === 'emi-emc-testingi' || page.path === 'lp/emi-emc-testingi' ? 'emi-emc-testing' : page.path}` : page?.url;
+const publicPath = (Astro.locals.preview || requestedPath.startsWith('/preview/')) && previewPath
+  ? previewPath
+  : requestedPath || page.url;
+const redirect = `/thank-you?for=${encodeURIComponent('LMPC certificate')}`;
+const waText = 'Hi Instacertify, I need help with LMPC certificate.';
+const waHref = `https://wa.me/${site.contact.whatsapp}?text=${encodeURIComponent(waText)}`;
+const telHref = `tel:${site.contact.phoneE164}`;
+const logos = c.trust?.hide_logos ? [] : (home.clientLogos ?? []).filter((l) => l.image);
+const reviews = c.reviews?.hidden ? [] : testimonials;
+const offices = c.offices?.hidden ? [] : (site.offices ?? []).filter((o) => o.address);
+const disclaimer = c.disclaimer ?? `${mainEntity(site).name} is a private TIC and regulatory consultancy for quality-related solutions. We are not a government body, laboratory or certification body, and we are not affiliated with, endorsed by or acting for any government department, regulator or certification authority. Certificates, registrations and licences are issued only by the relevant authority or certification body.`;
+const safeText = (value: string | undefined, fallback: string) => value?.trim() && !/₹|\bRs\.?\s*\d|fmcs/i.test(value) ? value.trim() : fallback;
+
+const groups = c.checklist?.groups ?? [];
+const cmsImporter = groups.find((g) => /importer/i.test(g.title ?? ''))?.items?.filter(Boolean);
+const cmsPacker = groups.find((g) => /manufacturer|packer/i.test(g.title ?? ''))?.items?.filter(Boolean);
+const roles = Object.fromEntries(Object.entries(lmpcRoles).map(([id, role]) => {
+  const roleEdit = c.experience?.interactive?.lmpc?.roles;
+  const ownDocuments = Array.isArray(roleEdit) && roleEdit.some((r) => r.item_id === id && Array.isArray(r.documents) && r.documents.length > 0);
+  const custom = ownDocuments ? undefined : id === 'importer' ? cmsImporter : id === 'manufacturer' || id === 'packer' ? cmsPacker : undefined;
+  return [id, { ...role, documents: custom?.length ? custom.filter((d) => !/₹|fmcs/i.test(d)) : role.documents }];
+})) as typeof lmpcRoles;
+const roleIcons: Record<keyof typeof lmpcRoles, IconKey> = { importer: 'globe', manufacturer: 'building', packer: 'layers', unsure: 'search' };
+const initial = roles.importer;
+
+const work = c.work ?? {};
+const usableAudits = audits.filter((p) => p.image && !/fmcs/i.test(`${p.title} ${p.slug}`));
+const pickedAudits = work.hidden ? [] : work.posts?.length
+  ? work.posts.flatMap((slug) => usableAudits.filter((p) => p.slug === slug))
+  : usableAudits.filter((p) => {
+      const schemeMatch = work.schemes?.length
+        ? !!p.schemes?.some((s) => work.schemes!.includes(s.slug))
+        : /lmpc|legal metrology/i.test(p.title);
+      return schemeMatch && (!work.types?.length || (!!p.workType && work.types.includes(p.workType)));
+    }).slice(0, 3);
+const cases = await Promise.all(pickedAudits.slice(0, 3).map(async (p) => ({ ...p, img: await responsive(p.image!, [400, 760]) })));
+
+const channels = [
+  {
+    id: 'customs', tab: 'Imports & customs', icon: 'globe' as const,
+    title: 'Prepare your registration before your goods arrive',
+    text: 'Customs commonly asks for LMPC registration when imported pre-packaged goods are cleared. Start with your full product list so the commodities on your certificate match what you import.',
+    points: ['Keep your IEC and business documents ready', 'List every commodity you plan to import', 'Check importer details and country of origin on each label'],
+    channel: 'Imports and customs clearance',
+    action: 'Get help with importer registration',
+  },
+  {
+    id: 'online', tab: 'Amazon, Flipkart & online', icon: 'search' as const,
+    title: 'Match your online listings to your product labels',
+    text: 'E-commerce platforms must display the mandatory declarations for pre-packaged commodities. Marketplaces may also ask sellers for registration details before listing products.',
+    points: ['Show the same product name, net quantity and MRP as the package', 'Include manufacturer or importer details and country of origin', 'Provide consumer care information on your listing'],
+    channel: 'Amazon, Flipkart or other online stores',
+    action: 'Get help with online product listings',
+  },
+  {
+    id: 'retail', tab: 'Retail & distribution', icon: 'building' as const,
+    title: 'Check your packaging before it goes to print',
+    text: 'We review your artwork against Rule 6 so you can correct missing or unclear declarations before printing a large batch of packaging.',
+    points: ['Review each product and pack size', 'Check net quantity, MRP and unit sale price', 'Make sure declarations are legible on the package'],
+    channel: 'Retail stores and distributors',
+    action: 'Request a packaging review',
+  },
+];
+
+const services = [
+  { id: 'new', title: 'New LMPC registration', text: 'We prepare your commodity list, review your documents and file your application with the Legal Metrology authority.', icon: 'file' as const },
+  { id: 'label', title: 'Product label review', text: 'Send us your existing label or draft artwork. We’ll identify missing declarations and suggest corrections.', icon: 'search' as const },
+  { id: 'amend', title: 'Amend an existing certificate', text: 'Adding products or changing your business name or address? We can help you update your registration.', icon: 'refresh' as const },
+];
+
+const defaultSteps = [
+  { title: 'Tell us about your business', text: 'Share your role, products and sales channels. We’ll confirm the registration and documents you need.' },
+  { title: 'Share documents and labels', text: 'Send your business documents and pack artwork. We review the information and check your labels against Rule 6.' },
+  { title: 'We file your application', text: 'Once your documents and label checks are complete, we submit the application and follow up on departmental queries.' },
+  { title: 'Receive your certificate', text: 'Certificates are usually received within one working day after filing. Check the details on your certificate before selling your products.' },
+];
+const steps = c.steps?.items?.length
+  ? c.steps.items.map((s, i) => ({ title: safeText(s.title, defaultSteps[i]?.title ?? ''), text: safeText(s.text, defaultSteps[i]?.text ?? '') }))
+  : defaultSteps;
+
+const cmsFaqs = (c.faqs?.items ?? []).filter((f) => f.question && f.answer).map((f) => ({
+  q: f.question,
+  a: safeText(f.answer, /cost|price|fee/i.test(f.question)
+    ? 'Send us your business and product details. We’ll confirm the cost of your registration and any additional services before starting.'
+    : 'Contact our team for details about your requirements.'),
+})).filter((f) => !/₹|fmcs/i.test(f.q));
+const faqs = [
+  ...(cmsFaqs.length ? cmsFaqs : [
+    { q: 'Who needs an LMPC certificate?', a: 'Manufacturers, packers and importers of pre-packaged commodities generally need to register under Rule 27 of the Legal Metrology (Packaged Commodities) Rules, 2011.' },
+    { q: 'How long does LMPC registration take?', a: 'In most cases, the certificate is received within one working day after filing with complete documents. We’ll confirm the timeline for your application.' },
+  ]),
+  { q: 'What details must appear on a packaged product?', a: 'Rule 6 requires declarations such as the manufacturer, packer or importer details, generic product name, net quantity, month and year of manufacture, packing or import, MRP, unit sale price where applicable, and consumer care details. Imported products must also show the country of origin.' },
+  { q: 'Are any packages exempt from these rules?', a: 'Rule 26 provides exemptions for certain packages, depending on factors such as quantity and whether the goods are intended for industrial or institutional consumers. Share your product and packaging details so we can check whether an exemption applies.' },
+  { q: 'Can you review my label if I already have a certificate?', a: 'Yes. We can review existing labels or new artwork separately. If your products or business details have changed, we’ll also check whether your registration needs an amendment.' },
+];
+
+const jsonLd: Record<string, unknown>[] = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Service',
+    name: 'LMPC Registration',
+    description: seo.description ?? lead,
+    serviceType: 'Legal Metrology registration consultancy',
+    provider: { '@id': `${site.url}/#organization` },
+    areaServed: 'IN',
+    url: `${site.url}${publicPath}`,
+  },
+  faqSchema(faqs),
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: `${site.url}/` },
+      { '@type': 'ListItem', position: 2, name: headline, item: `${site.url}${publicPath}` },
+    ],
+  },
+];
+
+const formProps = {
+  servicePath: page.servicePath ?? undefined,
+  emailOptional: !hero.email_required,
+  redirect,
+  showCompany: !!hero.show_company,
+  companyRequired: !!hero.company_required,
+  certification: hero.show_certification ? (hero.certification || seo.keyword || headline) : undefined,
+  fields: {
+    name: hero.name_label,
+    phone: hero.phone_label,
+    email: hero.email_label,
+    product: hero.product_label || 'Product or LMPC requirement',
+    productPlaceholder: hero.product_placeholder || 'For example, imported packaged food',
+    company: hero.company_label,
+    certification: hero.certification_label,
+    optional: hero.optional_label,
+  },
+  successText: hero.form_success || 'Our team will contact you about your LMPC registration.',
+};
+const data = JSON.stringify({ roles, products: lmpcProducts, labels: lmpcLabels }).replace(/</g, '\\u003c');
+const customBlocks = (c.layout ?? []).filter((row) => row.enabled !== false && ['block', 'cta', 'features', 'tiles'].includes(row.type) && (row.heading || row.text || row.items?.length));
+const customImages = new Map(await Promise.all(customBlocks.filter((r) => r.image).map(async (r) => [r, await responsive(r.image!, [480, 760, 1140])] as const)));
+const stats = c.stats ?? [];
+---
+
+<Layout
+  title={seo.title ?? `${headline} | Instacertify`}
+  description={seo.description ?? lead}
+  image={seo.image ?? hero.image ?? c.intro?.image}
+  jsonLd={jsonLd}
+  canonical={seo.canonical ?? Astro.props.canonical}
+  seo={seo}
+  modified={page.updatedAt}
+  ogTitle={seo.ogTitle}
+  ogDescription={seo.ogDescription}
+  minimal
+  bodyClass="ad-landing-enhanced lmpc-landing"
+  sections={[
+    { href: '#lmpc-guide', label: 'Find your registration' },
+    { href: '#lmpc-label', label: 'Check your label' },
+    { href: '#documents', label: 'Documents' },
+    { href: '#how-it-works', label: 'Process' },
+    { href: '#faq', label: 'FAQs' },
+  ]}
+  landingHeader={{ quote: safeText(hero.cta, 'Get a quote'), menuQuote: c.header?.menu_quote, showPhone: c.header?.show_phone !== false, call: c.header?.call, whatsapp: c.header?.whatsapp }}
+  landingFooterNote={c.footer_note}
+  whatsappText={waText}
+>
+  <section class="lm-hero lm-decorated">
+    <EmcWaves id="lmpc-hero" variant="hero" />
+    <div class="container-page lm-hero-grid">
+      <div class="lm-hero-copy">
+        <p class="lm-eyebrow"><Icon name="badge" class="size-4" /> Legal Metrology (Packaged Commodities) Rules, 2011</p>
+        <h1>{headline}</h1>
+        <p class="lm-lead">{lead}</p>
+        <ul class="lm-benefits">
+          <li><span><Icon name="clock" class="size-5" /></span><div><strong>Usually within 1 working day</strong><small>After receiving complete documents</small></div></li>
+          <li><span><Icon name="search" class="size-5" /></span><div><strong>Label review included</strong><small>Check your packaging before filing</small></div></li>
+          <li><span><Icon name="globe" class="size-5" /></span><div><strong>Valid across India</strong><small>For retail stores and online marketplaces</small></div></li>
+          <li><span><Icon name="user" class="size-5" /></span><div><strong>Dedicated case manager</strong><small>Support with filing and later amendments</small></div></li>
+        </ul>
+        <div class="lm-quick">
+          <p id="lm-quick-title">What does your business do?</p>
+          <div role="group" aria-labelledby="lm-quick-title">
+            {Object.entries(roles).map(([id, role]) => (
+              <button type="button" data-lm-quick={id}><Icon name={roleIcons[id as keyof typeof roles]} class="size-5" /><span>{role.label}</span><Icon name="arrow-right" class="size-4 lm-quick-arrow" /></button>
+            ))}
+          </div>
+        </div>
+        <div class="lm-actions lm-hero-actions">
+          <a class="lm-primary" href="#lmpc-label">Check your label <Icon name="arrow-right" class="size-4" /></a>
+          <a class="lm-secondary" href="#documents">See required documents</a>
+        </div>
+        {hero.reply_note && <p class="lm-reply">{hero.reply_note}</p>}
+      </div>
+      <div id="quote" class="lm-hero-form">
+        <EmcWaves id="lmpc-hero-form" variant="form" />
+        <LeadForm
+          {...formProps}
+          id="landing-quote"
+          hero
+          compact
+          title={safeText(hero.form_title, 'Start your LMPC registration')}
+          subtitle={safeText(hero.form_subtitle, 'Tell us what you import or pack. We’ll confirm the documents you need.')}
+          button={safeText(hero.form_button, 'Get my LMPC quote')}
+        />
+        {hero.form_note && !/₹|fmcs/i.test(hero.form_note) && <p class="lm-form-note">{hero.form_note}</p>}
+        <a class="lm-whatsapp" href={waHref} target="_blank" rel="noopener" data-track="whatsapp"><Icon name="whatsapp" class="size-4" /> Discuss your product on WhatsApp</a>
+      </div>
+    </div>
+  </section>
+
+  {(logos.length > 0 || stats.length > 0) && (
+    <section id="trust" class="lm-trust" data-lm-logos>
+      {stats.length > 0 && (
+        <div class="container-page">
+          <dl class="lm-stats">
+            {stats.map((s) => <div><dt>{s.label}</dt><dd>{s.value}</dd></div>)}
+          </dl>
+        </div>
+      )}
+      {logos.length > 0 && (
+        <>
+          <LogoMarquee logos={logos} title={c.trust?.logos_title ?? home.clientLogosTitle ?? 'Trusted by leading brands across the globe'} />
+          <div class="container-page lm-logo-controls"><button type="button" class="lm-link" data-lm-logo-toggle aria-pressed="false">Pause moving logos</button></div>
+        </>
+      )}
+    </section>
+  )}
+
+  {c.finder?.enabled && c.experience?.edited_fields?.includes('finder') && !(c.layout ?? []).some((r) => r.type === 'finder' && r.enabled === false) && (
+    <BisFeeFinder finder={c.finder} site={site} servicePath={page.servicePath} />
+  )}
+  <LandingImageShowcase page={page} lmpc position="top" />
+
+  <section id="lmpc-guide" class="lm-section lm-decorated" aria-labelledby="lm-guide-heading">
+    <span id="options" class="lm-anchor"></span>
+    <div class="container-page">
+      <div class="lm-heading">
+        <p class="lm-eyebrow">Your personalised registration guide</p>
+        <h2 id="lm-guide-heading">Find the LMPC registration for your business</h2>
+        <p>LMPC stands for Legal Metrology (Packaged Commodities). Rule 27 requires manufacturers, packers and importers of pre-packaged goods to register. Choose your details below to see what applies to you.</p>
+      </div>
+      <div class="lm-guide">
+        <fieldset class="lm-guide-fields" data-lm-guide>
+          <legend class="sr-only">Your business and LMPC requirements</legend>
+          <div class="lm-wizard-nav" role="group" aria-label="Registration guide steps">
+            {['Your business', 'Your products', 'Your requirements'].map((s, i) => (
+              <button type="button" data-lm-wizard={i} aria-controls={`lm-wizard-${i}`} aria-current={i === 0 ? 'step' : undefined}><span>{i + 1}</span>{s}</button>
+            ))}
+          </div>
+
+          <div class="lm-wizard-panel" id="lm-wizard-0" data-lm-wizard-panel="0">
+            <fieldset class="lm-choice-group">
+              <legend>How does your business handle packaged products?</legend>
+              <div class="lm-roles">
+                {Object.entries(roles).map(([id, role], i) => (
+                  <label class="lm-role">
+                    <input type="radio" name="lm-role" value={id} checked={i === 0} />
+                    <span class="lm-role-icon"><Icon name={roleIcons[id as keyof typeof roles]} class="size-5" /></span>
+                    <span><strong>{role.label}</strong><small>{role.description}</small></span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          </div>
+
+          <div class="lm-wizard-panel" id="lm-wizard-1" data-lm-wizard-panel="1" hidden>
+            <fieldset class="lm-choice-group">
+              <legend>What products do you supply? <small>Select all that apply</small></legend>
+              <div class="lm-chips">
+                {Object.entries(lmpcProducts).map(([id, p]) => <label><input type="checkbox" value={id} data-lm-product />{p.label}</label>)}
+              </div>
+            </fieldset>
+            <div class="lm-inner-grid">
+              <div class="lm-field">
+                <label for="lm-name">Product names <small>(optional)</small></label>
+                <input id="lm-name" type="text" maxlength="80" placeholder="For example, packaged snacks" data-lm-name />
+              </div>
+              <div class="lm-field">
+                <label for="lm-count">Number of products</label>
+                <select id="lm-count" data-lm-count><option>1 product</option><option>2–5 products</option><option>6–20 products</option><option>More than 20 products</option></select>
+              </div>
+            </div>
+            <fieldset class="lm-choice-group lm-spaced">
+              <legend>Where will you sell them?</legend>
+              <div class="lm-chips">
+                {channels.map((ch) => <label><input type="checkbox" value={ch.channel} data-lm-channel={ch.id} />{ch.tab}</label>)}
+              </div>
+            </fieldset>
+          </div>
+
+          <div class="lm-wizard-panel" id="lm-wizard-2" data-lm-wizard-panel="2" hidden>
+            <fieldset class="lm-choice-group">
+              <legend>What help do you need?</legend>
+              <div class="lm-service-choices">
+                {services.map((s, i) => (
+                  <label class="lm-role">
+                    <input type="radio" name="lm-service" value={s.title} checked={i === 0} />
+                    <span class="lm-role-icon"><Icon name={s.icon} class="size-5" /></span>
+                    <span><strong>{s.title}</strong><small>{s.text}</small></span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <div class="lm-field lm-spaced">
+              <label for="lm-timing">When do you need it?</label>
+              <select id="lm-timing" data-lm-timing>
+                <option>As soon as possible</option>
+                <option>Within the next week</option>
+                <option>Within the next month</option>
+                <option>Planning ahead</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="lm-wizard-actions">
+            <button type="button" class="lm-link" data-lm-prev hidden>Previous step</button>
+            <span data-lm-wizard-status aria-live="polite">Step 1 of 3</span>
+            <button type="button" class="lm-secondary" data-lm-next>Next step <Icon name="arrow-right" class="size-4" /></button>
+          </div>
+        </fieldset>
+
+        <div class="lm-result lm-decorated" id="lm-result">
+          <EmcWaves id="lmpc-result" variant="dark" />
+          <p class="lm-eyebrow">Your LMPC requirements</p>
+          <div aria-live="polite" aria-atomic="true">
+            <h3 data-lm-result-title tabindex="-1">{initial.title}</h3>
+            <dl class="lm-result-list">
+              <div><dt>Registration</dt><dd data-lm-route>{initial.route}</dd></div>
+              <div><dt>Service</dt><dd data-lm-service-result>New LMPC registration</dd></div>
+            </dl>
+            <p data-lm-authority>{initial.authority}</p>
+            <p data-lm-role-note>{initial.note}</p>
+            <ul class="lm-result-products" data-lm-product-notes hidden></ul>
+            <p class="lm-result-docs"><strong data-lm-doc-count>{initial.documents.length} documents</strong> to prepare for this registration.</p>
+          </div>
+          <div class="lm-result-actions">
+            <button type="button" class="lm-primary" data-lm-quote>Get a quote for my business <Icon name="arrow-right" class="size-4" /></button>
+            <a class="lm-detail-link" href="#documents">View my documents</a>
+            <button type="button" class="lm-reset" data-lm-reset>Reset selections</button>
+          </div>
+        </div>
+      </div>
+      <noscript><p class="lm-note">Contact our team to find out which LMPC registration and documents your business needs.</p></noscript>
+    </div>
+  </section>
+
+  <section id="lmpc-label" class="lm-section lm-decorated" aria-labelledby="lm-label-heading">
+    <EmcWaves id="lmpc-label" flip />
+    <div class="container-page">
+      <div class="lm-heading lm-heading-row">
+        <div>
+          <p class="lm-eyebrow">Interactive label checker</p>
+          <h2 id="lm-label-heading">Does your product label have everything it needs?</h2>
+          <p>Explore an example package and compare it with your own label. Mark each declaration to see what may need attention.</p>
+        </div>
+        <div class="lm-toggle" role="group" aria-label="Type of product label">
+          <button type="button" data-lm-origin="imported" aria-pressed="true">Imported product</button>
+          <button type="button" data-lm-origin="domestic" aria-pressed="false">Made in India</button>
+        </div>
+      </div>
+
+      <div class="lm-label-layout">
+        <div class="lm-package-stage lm-decorated">
+          <EmcWaves id="lmpc-package" variant="dark" />
+          <div class="lm-package">
+            <div class="lm-package-top">
+              <div><small>Example product label</small><strong>Roasted almonds</strong></div>
+              <span class="lm-package-size">200 g</span>
+            </div>
+            <div class="lm-package-lines" role="group" aria-label="Declarations on the example label">
+              {lmpcLabels.map((item, i) => (
+                <button type="button" data-lm-label={item.id} aria-pressed={i === 0 ? 'true' : 'false'} aria-controls="lm-label-detail">
+                  <span class="lm-label-number">{i + 1}</span>
+                  <span class="lm-label-text"><small>{item.title}</small><span data-lm-label-value>{item.imported}</span></span>
+                  <span class="lm-label-state" data-lm-label-state aria-hidden="true"></span>
+                </button>
+              ))}
+            </div>
+            <p class="lm-package-foot">Illustrative label. Select any line to learn more.</p>
+          </div>
+        </div>
+
+        <div class="lm-label-side">
+          <div class="lm-label-progress">
+            <div class="lm-ring" data-lm-ring aria-hidden="true"><span data-lm-percent>0%</span></div>
+            <div>
+              <h3 data-lm-label-progress aria-live="polite">0 of 8 declarations checked</h3>
+              <p data-lm-label-status>Go through the example label one declaration at a time.</p>
+            </div>
+          </div>
+          <div id="lm-label-detail" class="lm-label-detail">
+            <div aria-live="polite" aria-atomic="true">
+              <p class="lm-reference" data-lm-detail-ref>Declaration 1 of 8 · Rule 6</p>
+              <h3 data-lm-detail-title>{lmpcLabels[0].title}</h3>
+              <p data-lm-detail-text>{lmpcLabels[0].text}</p>
+            </div>
+            <p class="lm-question">Is this information on your label?</p>
+            <div class="lm-answers" role="group" aria-label="Status of this declaration on your label">
+              <button type="button" data-lm-answer="present" aria-pressed="false"><Icon name="check" class="size-4" /> Yes, it’s there</button>
+              <button type="button" data-lm-answer="missing" aria-pressed="false"><Icon name="alert" class="size-4" /> Missing or unsure</button>
+              <button type="button" data-lm-answer="na" aria-pressed="false">Not applicable</button>
+            </div>
+            <div class="lm-label-nav">
+              <button type="button" class="lm-link" data-lm-label-prev>Previous declaration</button>
+              <button type="button" class="lm-link" data-lm-label-next>Next declaration <Icon name="arrow-right" class="size-4" /></button>
+            </div>
+          </div>
+          <div class="lm-label-cta">
+            <div>
+              <h3>Want an expert to review your label?</h3>
+              <p>We’ll check your artwork and tell you what to correct before printing.</p>
+            </div>
+            <div class="lm-actions">
+              <button type="button" class="lm-primary" data-lm-label-quote>Review my label <Icon name="arrow-right" class="size-4" /></button>
+              <button type="button" class="lm-link" data-lm-label-reset>Reset label check</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="lm-calculator">
+        <div class="lm-calc-intro">
+          <p class="lm-eyebrow">Unit sale price calculator</p>
+          <h3>Calculate the price per unit</h3>
+          <p>Enter your product’s retail price and net quantity to calculate its unit sale price.</p>
+        </div>
+        <div class="lm-calc-fields">
+          <div class="lm-field"><label for="lm-mrp">Retail price (₹)</label><input id="lm-mrp" type="number" inputmode="decimal" min="0.01" max="100000000" step="any" value="200" data-lm-mrp /></div>
+          <div class="lm-field"><label for="lm-qty">Net quantity</label><input id="lm-qty" type="number" inputmode="decimal" min="0.01" max="100000000" step="any" value="200" data-lm-qty /></div>
+          <div class="lm-field"><label for="lm-unit">Unit</label><select id="lm-unit" data-lm-unit><option value="g">grams (g)</option><option value="kg">kilograms (kg)</option><option value="ml">millilitres (ml)</option><option value="l">litres (l)</option><option value="cm">centimetres (cm)</option><option value="m">metres (m)</option><option value="piece">pieces</option></select></div>
+        </div>
+        <div class="lm-calc-output" aria-live="polite" aria-atomic="true">
+          <small>Unit sale price</small>
+          <output for="lm-mrp lm-qty lm-unit" data-lm-calc>₹1.00 per g</output>
+          <p data-lm-calc-note>Based on the retail price and quantity entered.</p>
+        </div>
+      </div>
+      <p class="lm-note">This is an initial self-check. Some declarations have exceptions, and products such as food and cosmetics may need additional labelling. Unit sale price is generally not required when it equals the retail sale price, or for certain combination and group packages.</p>
+    </div>
+  </section>
+
+  <LandingImageShowcase page={page} lmpc position="middle" />
+
+  <section id="documents" class="lm-section lm-decorated">
+    <div class="container-page lm-documents">
+      <div class="lm-heading">
+        <p class="lm-eyebrow">Before we begin</p>
+        <h2>Get your documents ready</h2>
+        <p>The documents depend on your role. Tick off what you already have, and we’ll help you with anything that’s missing.</p>
+        <div class="lm-doc-roles" role="group" aria-label="Documents for your business">
+          {Object.entries(roles).map(([id, role], i) => <button type="button" data-lm-doc-role={id} aria-pressed={i === 0 ? 'true' : 'false'}>{role.label}</button>)}
+        </div>
+        <div class="lm-progress">
+          <label for="lm-progress" data-lm-progress-label aria-live="polite">0 of {initial.documents.length} documents ready</label>
+          <progress id="lm-progress" max={initial.documents.length} value="0" data-lm-progress></progress>
+        </div>
+        <p class="lm-nda"><Icon name="shield" class="size-5" /><span>{safeText(c.checklist?.note, 'Missing something? That’s normal. Tell us what you have and we’ll work out the rest.')}</span></p>
+        <button type="button" class="lm-primary lm-doc-cta" data-lm-doc-quote>Send my document checklist <Icon name="arrow-right" class="size-4" /></button>
+      </div>
+      <div class="lm-checklists">
+        {Object.entries(roles).map(([id, role], i) => (
+          <fieldset data-lm-doc-panel={id} hidden={i !== 0}>
+            <legend>{role.label}</legend>
+            <div class="lm-doc-grid">
+              {role.documents.map((item) => <label><input type="checkbox" data-lm-document value={item} /><span>{item}</span></label>)}
+            </div>
+          </fieldset>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section id="lmpc-channels" class="lm-section lm-decorated">
+    <EmcWaves id="lmpc-channels" />
+    <div class="container-page">
+      <div class="lm-heading">
+        <p class="lm-eyebrow">From registration to sale</p>
+        <h2>Prepare your products for every place you sell</h2>
+        <p>Your registration and your product labels serve different purposes. The certificate registers your business, while the label gives buyers the required information about each product.</p>
+      </div>
+      <div class="lm-reg">
+        <div class="lm-tabs" role="tablist" aria-label="Sales channels">
+          {channels.map((ch, i) => (
+            <button type="button" role="tab" id={`lm-tab-${ch.id}`} aria-controls={`lm-panel-${ch.id}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1} data-lm-tab={ch.id}>
+              <Icon name={ch.icon} class="size-5" /><span>{ch.tab}</span>
+            </button>
+          ))}
+        </div>
+        {channels.map((ch, i) => (
+          <div class="lm-reg-panel" id={`lm-panel-${ch.id}`} role="tabpanel" aria-labelledby={`lm-tab-${ch.id}`} tabindex="0" hidden={i !== 0}>
+            <div class="lm-reg-copy">
+              <p class="lm-reference">{ch.tab}</p>
+              <h3>{ch.title}</h3>
+              <p>{ch.text}</p>
+              <div class="lm-actions"><button type="button" class="lm-primary" data-lm-channel-quote={ch.id}>{ch.action}<Icon name="arrow-right" class="size-4" /></button></div>
+            </div>
+            <div class="lm-reg-visual lm-decorated">
+              <EmcWaves id={`lmpc-channel-${ch.id}`} variant="dark" />
+              <div class="lm-document">
+                <div class="lm-document-head"><span><Icon name={ch.icon} class="size-6" /></span><div><small>Before you sell</small><strong>What to check</strong></div></div>
+                <ul class="lm-checks">{ch.points.map((p) => <li><Icon name="check-circle" class="size-5" /><span>{p}</span></li>)}</ul>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section id="lmpc-services" class="lm-section">
+    <div class="container-page">
+      <div class="lm-heading">
+        <p class="lm-eyebrow">How we can help</p>
+        <h2>Support for new registrations and existing certificates</h2>
+      </div>
+      <div class="lm-services">
+        {services.map((s) => (
+          <article>
+            <span class="lm-service-icon"><Icon name={s.icon} class="size-6" /></span>
+            <h3>{s.title}</h3>
+            <p>{s.text}</p>
+            <button type="button" class="lm-link" data-lm-service-quote={s.title}>Ask about this service <Icon name="arrow-right" class="size-4" /><span class="sr-only">: {s.title}</span></button>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section id="how-it-works" class="lm-section lm-decorated">
+    <EmcWaves id="lmpc-process" />
+    <div class="container-page">
+      <div class="lm-heading">
+        <p class="lm-eyebrow">How it works</p>
+        <h2>{safeText(c.steps?.heading, 'From your product details to your LMPC certificate')}</h2>
+      </div>
+      <ol class="lm-steps">
+        {steps.map((s, i) => <li><span>{i + 1}</span><h3>{s.title}</h3><p>{s.text}</p></li>)}
+      </ol>
+      <div class="lm-urgent">
+        <Icon name="clock" class="size-6" />
+        <p><strong>Is your consignment already at the port?</strong> Call our team so we can review your requirements straight away.</p>
+        <a class="lm-secondary" href={telHref}><Icon name="phone" class="size-4" />{site.contact.phone}</a>
+      </div>
+    </div>
+  </section>
+
+  {cases.length > 0 && (
+    <section id="work" class="lm-section">
+      <div class="container-page">
+        <div class="lm-heading"><p class="lm-eyebrow">Our work</p><h2>LMPC registration case studies</h2></div>
+        <div class="lm-cases">
+          {cases.map((p) => (
+            <article>
+              {p.img && <a href={p.url} class="lm-case-image" tabindex="-1" aria-hidden="true"><img src={p.img.src} srcset={p.img.srcset} sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" width={p.img.width} height={p.img.height} alt="" loading="lazy" decoding="async" /></a>}
+              <div><h3><a href={p.url}>{p.title}</a></h3><a class="lm-link" href={p.url}>Read the case study <Icon name="arrow-right" class="size-4" /><span class="sr-only">: {p.title}</span></a></div>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  )}
+
+  {c.video?.url && (
+    <section id="video" class="lm-section"><div class="container-page"><div class="lm-heading"><h2>{c.video.heading || c.video.title || 'About our LMPC service'}</h2></div><LiteYouTube url={c.video.url} title={c.video.title || headline} /></div></section>
+  )}
+
+  {customBlocks.map((row) => {
+    const img = customImages.get(row);
+    return (
+      <section id={`${row.type}-${row.id ?? ''}`} class="lm-section">
+        <div class:list={['container-page', img && 'lm-custom-grid']}>
+          <div>
+            {row.heading && <h2>{row.heading}</h2>}
+            <RichCopy text={row.text || row.intro} class="lm-custom-copy" />
+            {row.points?.length ? <ul class="lm-checks">{row.points.map((p) => <li><Icon name="check-circle" class="size-5" /><span>{p}</span></li>)}</ul> : null}
+            {row.items?.length ? <div class="lm-custom-items">{row.items.map((item) => <article>{item.title && <h3>{item.title}</h3>}<RichCopy text={item.text} />{safeHref(item.href) && <a class="lm-link" href={safeHref(item.href)!}>Learn more</a>}</article>)}</div> : null}
+            {row.type === 'cta' && <a class="lm-primary" href="#quote">{row.button || 'Get a quote'}</a>}
+          </div>
+          {img && <img class="lm-custom-image" src={img.src} srcset={img.srcset} alt={row.image_alt || row.heading || ''} loading="lazy" width={img.width} height={img.height} />}
+        </div>
+      </section>
+    );
+  })}
+
+  <LandingImageShowcase page={page} lmpc position="bottom" />
+
+  {reviews.length > 0 && (
+    <section id="reviews" class="lm-section">
+      <div class="container-page">
+        <div class="lm-heading"><h2>{safeText(c.reviews?.heading, 'What our clients say')}</h2></div>
+        <Testimonials items={reviews} terms={['lmpc', 'legal metrology', 'packaging']} limit={3} large />
+      </div>
+    </section>
+  )}
+
+  <section id="faq" class="lm-section lm-decorated">
+    <EmcWaves id="lmpc-faq" flip />
+    <div class="container-page lm-faq-layout">
+      <div class="lm-heading">
+        <p class="lm-eyebrow">FAQs</p>
+        <h2>Questions about LMPC certification</h2>
+        <p>Still unsure what you need? <a href={telHref}>Call {site.contact.phone}</a></p>
+        <a class="lm-link" href="/services/indian-registration-compliances/business-licenses/lmpc-for-packaging">More about LMPC registration <Icon name="arrow-right" class="size-4" /></a>
+        <div><a class="lm-link" href="/resources/blogs/central-vs-state-lmpc-registration-importers-packers">Central or state LMPC registration <Icon name="arrow-right" class="size-4" /></a></div>
+      </div>
+      <div class="lm-faqs">
+        {faqs.map((f, i) => <details open={i === 0}><summary>{f.q}<Icon name="chevron-down" class="size-5" /></summary><p>{f.a}</p></details>)}
+      </div>
+    </div>
+  </section>
+
+  {offices.length > 0 && (
+    <section id="offices" class="lm-section lm-offices">
+      <div class="container-page">
+        <div class="lm-heading"><h2>{c.offices?.heading || 'Our offices'}</h2></div>
+        <ul>
+          {offices.map((o) => (
+            <li><h3><Icon name="map-pin" class="size-5" />{o.name}</h3><address>{o.address}</address>{safeHref(o.mapLink) && <a class="lm-link" href={safeHref(o.mapLink)!} target="_blank" rel="noopener">{c.offices?.directions || 'Get directions'}<Icon name="arrow-right" class="size-4" /></a>}</li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )}
+
+  <section id="closing" class="lm-section">
+    <div class="container-page">
+      <div class="lm-closing lm-decorated">
+        <EmcWaves id="lmpc-closing" variant="dark" />
+        <div class="lm-closing-copy">
+          <p class="lm-eyebrow">Get started</p>
+          <h2>{safeText(c.closing?.heading, 'Get your LMPC certificate moving today')}</h2>
+          <p>{safeText(c.closing?.text, 'Send the form or call. We’ll confirm your category and documents, and file the day they’re complete.')}</p>
+          <div class="lm-summary" data-lm-summary hidden></div>
+          <div class="lm-contact">
+            {c.closing?.show_call !== false && <a href={telHref}><Icon name="phone" class="size-5" />{c.closing?.call_label || site.contact.phone}</a>}
+            <a href={waHref} target="_blank" rel="noopener"><Icon name="whatsapp" class="size-5" />WhatsApp us</a>
+          </div>
+        </div>
+        <div>
+          <LeadForm {...formProps} id="lmpc-enquiry" title="Request your LMPC quote" subtitle="Share your requirements and our team will get back to you." button="Send my LMPC enquiry" />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="lm-declaration">
+    <div class="container-page"><div>
+      <h2>{c.disclaimer_heading || 'Declaration'}</h2>
+      <RichCopy text={disclaimer} />
+    </div></div>
+  </section>
+  <script type="application/json" id="lm-data" set:html={data} />
+</Layout>
+<script>
+  import type { lmpcRoles, lmpcProducts, lmpcLabels } from '../lib/lmpcLanding';
+
+  const dataEl = document.getElementById('lm-data');
+  if (dataEl) {
+    const data = JSON.parse(dataEl.textContent || '{}') as {
+      roles: typeof lmpcRoles;
+      products: typeof lmpcProducts;
+      labels: typeof lmpcLabels;
+    };
+    type Role = keyof typeof lmpcRoles;
+    type Answer = 'present' | 'missing' | 'na';
+    const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
+    const $$ = <T extends HTMLElement = HTMLElement>(s: string) => [...document.querySelectorAll<T>(s)];
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const go = (id: string, focus?: string) => {
+      const el = document.getElementById(id);
+      el?.scrollIntoView({ behavior: reduced.matches ? 'instant' : 'smooth', block: 'start' });
+      if (focus) el?.querySelector<HTMLElement>(focus)?.focus({ preventScroll: true });
+    };
+
+    const roleInputs = $$<HTMLInputElement>('input[name="lm-role"]');
+    const serviceInputs = $$<HTMLInputElement>('input[name="lm-service"]');
+    const products = $$<HTMLInputElement>('[data-lm-product]');
+    const channels = $$<HTMLInputElement>('[data-lm-channel]');
+    const name = $<HTMLInputElement>('[data-lm-name]');
+    const count = $<HTMLSelectElement>('[data-lm-count]');
+    const timing = $<HTMLSelectElement>('[data-lm-timing]');
+    let touched = false;
+    let labelTouched = false;
+    let docsTouched = false;
+    let origin: 'imported' | 'domestic' = 'imported';
+    let currentLabel = 'business';
+    let wizard = 0;
+    const answers: Record<string, Record<string, Answer>> = { imported: {}, domestic: {} };
+
+    const getRole = () => (roleInputs.find((r) => r.checked)?.value || 'importer') as Role;
+    const getService = () => serviceInputs.find((s) => s.checked)?.value || 'New LMPC registration';
+    const visibleLabels = () => data.labels.filter((l) => origin === 'imported' || l.id !== 'origin');
+    const customDocs = document.querySelector('[data-lm-custom-docs]');
+    const currentDocs = () => customDocs
+      ? [...customDocs.querySelectorAll<HTMLInputElement>('[data-lm-document]')]
+      : $$<HTMLInputElement>(`[data-lm-doc-panel="${getRole()}"] [data-lm-document]`);
+
+    const forms = $$<HTMLFormElement>('.lmpc-landing form[data-lead-form="landing-quote"], .lmpc-landing form[data-lead-form="lmpc-enquiry"]').map((form) => {
+      let message = form.querySelector<HTMLInputElement>('input[name="message"]');
+      if (!message) {
+        message = document.createElement('input');
+        message.type = 'hidden';
+        message.name = 'message';
+        form.appendChild(message);
+      }
+      const field = form.querySelector<HTMLInputElement>('input[name="product"]')!;
+      const note = document.createElement('p');
+      note.className = 'lm-selection-note';
+      note.id = `${form.dataset.leadForm}-lmpc-selection`;
+      note.hidden = true;
+      field.insertAdjacentElement('afterend', note);
+      field.setAttribute('aria-describedby', [field.getAttribute('aria-describedby'), note.id].filter(Boolean).join(' '));
+      return { field, message, note, last: '' };
+    });
+
+    function showWizard(index: number, focus = false) {
+      wizard = Math.max(0, Math.min(2, index));
+      $$('[data-lm-wizard-panel]').forEach((p) => { p.hidden = Number(p.dataset.lmWizardPanel) !== wizard; });
+      $$('[data-lm-wizard]').forEach((b) => {
+        if (Number(b.dataset.lmWizard) === wizard) b.setAttribute('aria-current', 'step');
+        else b.removeAttribute('aria-current');
+      });
+      $('[data-lm-prev]').hidden = wizard === 0;
+      $('[data-lm-next]').hidden = wizard === 2;
+      $('[data-lm-wizard-status]').textContent = `Step ${wizard + 1} of 3`;
+      if (focus) {
+        const panel = $(`[data-lm-wizard-panel="${wizard}"]`);
+        panel.querySelector<HTMLElement>('input, select')?.focus({ preventScroll: true });
+      }
+    }
+
+    function update() {
+      const roleId = getRole();
+      const role = data.roles[roleId];
+      const service = getService();
+      const selectedProducts = products.filter((p) => p.checked).map((p) => data.products[p.value as keyof typeof data.products]);
+      const selectedChannels = channels.filter((ch) => ch.checked).map((ch) => ch.value);
+      const productName = name.value.trim();
+
+      $('[data-lm-result-title]').textContent = role.title;
+      $('[data-lm-route]').textContent = role.route;
+      $('[data-lm-service-result]').textContent = service;
+      $('[data-lm-authority]').textContent = role.authority;
+      $('[data-lm-role-note]').textContent = role.note;
+      $('[data-lm-doc-count]').textContent = `${customDocs ? currentDocs().length : role.documents.length} documents`;
+      const notes = $('[data-lm-product-notes]');
+      notes.replaceChildren(...selectedProducts.map((p) => {
+        const li = document.createElement('li');
+        const strong = document.createElement('strong');
+        strong.textContent = `${p.label}: `;
+        li.append(strong, document.createTextNode(p.note));
+        return li;
+      }));
+      notes.hidden = !selectedProducts.length;
+
+      $$('[data-lm-doc-panel]').forEach((p) => { p.hidden = p.dataset.lmDocPanel !== roleId; });
+      $$('[data-lm-doc-role]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lmDocRole === roleId)));
+      const docs = currentDocs();
+      const ready = docs.filter((d) => d.checked).map((d) => d.value);
+      const missing = docs.filter((d) => !d.checked).map((d) => d.value);
+      const progress = $<HTMLProgressElement>('[data-lm-progress]');
+      progress.max = Math.max(1, docs.length);
+      progress.value = ready.length;
+      $('[data-lm-progress-label]').textContent = `${ready.length} of ${docs.length} documents ready`;
+
+      const active = touched || labelTouched || docsTouched;
+      const labelAnswers = answers[origin];
+      const labelTitles = (state: Answer) => visibleLabels().filter((l) => labelAnswers[l.id] === state).map((l) => l.title);
+      const lines = [
+        'LMPC enquiry',
+        `Business: ${role.label}`,
+        selectedProducts.length && `Product categories: ${selectedProducts.map((p) => p.label).join(', ')}`,
+        productName && `Product names: ${productName}`,
+        touched && `Number of products: ${count.value}`,
+        selectedChannels.length && `Sales channels: ${selectedChannels.join(', ')}`,
+        `Service: ${service}`,
+        touched && `Timing: ${timing.value}`,
+        labelTouched && `Label type: ${origin === 'imported' ? 'Imported product' : 'Made in India'}`,
+        labelTouched && labelTitles('present').length && `Label declarations present: ${labelTitles('present').join(', ')}`,
+        labelTouched && labelTitles('missing').length && `Label declarations missing or unsure: ${labelTitles('missing').join(', ')}`,
+        labelTouched && labelTitles('na').length && `Label declarations marked not applicable: ${labelTitles('na').join(', ')}`,
+        labelTouched && visibleLabels().some((l) => !labelAnswers[l.id]) && `Label declarations not checked: ${visibleLabels().filter((l) => !labelAnswers[l.id]).map((l) => l.title).join(', ')}`,
+        docsTouched && `Documents ready: ${ready.join(', ') || 'None marked'}`,
+        docsTouched && missing.length && `Documents not yet marked ready: ${missing.join(', ')}`,
+      ].filter(Boolean);
+      const productLabel = productName || selectedProducts.map((p) => p.label).join(', ') || 'Packaged products';
+      const value = active ? `${productLabel} — ${role.label} — ${service}`.slice(0, 190) : '';
+      forms.forEach((f) => {
+        if (!f.field.value || f.field.value === f.last) {
+          f.field.value = value;
+          f.last = value;
+        }
+        f.message.value = active ? lines.join('\n').slice(0, 3000) : '';
+        f.note.hidden = !active;
+        f.note.textContent = active ? `Your enquiry includes your LMPC selections for ${role.label.toLowerCase()}.` : '';
+      });
+      const summary = $('[data-lm-summary]');
+      summary.hidden = !active;
+      summary.replaceChildren();
+      if (active) {
+        const title = document.createElement('strong');
+        title.textContent = productName || role.title;
+        const detail = document.createElement('p');
+        const missingLabels = labelTitles('missing').length;
+        detail.textContent = [
+          role.label,
+          ...selectedProducts.map((p) => p.label),
+          service,
+          labelTouched && (missingLabels ? `${missingLabels} label ${missingLabels === 1 ? 'declaration needs' : 'declarations need'} attention` : 'Label check included'),
+          docsTouched && `${ready.length} of ${docs.length} documents ready`,
+        ].filter(Boolean).join(' · ');
+        summary.append(title, detail);
+      }
+    }
+
+    function renderLabel() {
+      const visible = visibleLabels();
+      if (!visible.some((l) => l.id === currentLabel)) currentLabel = visible[0].id;
+      const state = answers[origin];
+      $$('[data-lm-origin]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lmOrigin === origin)));
+      $$('[data-lm-label]').forEach((b) => {
+        const id = b.dataset.lmLabel!;
+        const item = data.labels.find((l) => l.id === id)!;
+        b.hidden = !visible.some((l) => l.id === id);
+        b.setAttribute('aria-pressed', String(id === currentLabel));
+        b.querySelector('[data-lm-label-value]')!.textContent = item[origin];
+        const answer = state[id];
+        b.dataset.state = answer || '';
+        b.querySelector('[data-lm-label-state]')!.textContent = answer === 'present' ? '✓' : answer === 'missing' ? '!' : answer === 'na' ? '–' : '';
+        const status = answer === 'present' ? 'Present' : answer === 'missing' ? 'Missing or unsure' : answer === 'na' ? 'Not applicable' : 'Not checked';
+        b.setAttribute('aria-label', `${item.title}: ${item[origin]}. ${status}`);
+      });
+      const index = visible.findIndex((l) => l.id === currentLabel);
+      const item = visible[index];
+      $('[data-lm-detail-ref]').textContent = `Declaration ${index + 1} of ${visible.length} · Rule 6`;
+      $('[data-lm-detail-title]').textContent = item.title;
+      $('[data-lm-detail-text]').textContent = item.text;
+      $$('[data-lm-answer]').forEach((b) => b.setAttribute('aria-pressed', String(state[currentLabel] === b.dataset.lmAnswer)));
+      const checked = visible.filter((l) => state[l.id]).length;
+      const issues = visible.filter((l) => state[l.id] === 'missing').length;
+      const percent = Math.round((checked / visible.length) * 100);
+      $('[data-lm-ring]').style.setProperty('--lm-progress', `${percent}%`);
+      $('[data-lm-percent]').textContent = `${percent}%`;
+      $('[data-lm-label-progress]').textContent = `${checked} of ${visible.length} declarations checked`;
+      $('[data-lm-label-status]').textContent = issues
+        ? `${issues} ${issues === 1 ? 'declaration needs' : 'declarations need'} attention. Our team can review your artwork.`
+        : checked === visible.length
+          ? 'You’ve checked every declaration. We can review your artwork to confirm the details.'
+          : checked
+            ? 'Continue through the remaining declarations on your label.'
+            : 'Go through the example label one declaration at a time.';
+    }
+
+    function setRole(id: string, syncLabel = true) {
+      roleInputs.forEach((r) => { r.checked = r.value === id; });
+      if (syncLabel && id !== 'unsure') {
+        origin = id === 'importer' ? 'imported' : 'domestic';
+        renderLabel();
+      }
+    }
+    function setService(title: string) {
+      serviceInputs.forEach((s) => { s.checked = s.value === title; });
+    }
+    const enquiry = () => {
+      update();
+      go('closing', 'input[name="name"]');
+    };
+
+    const guide = $('[data-lm-guide]');
+    guide.addEventListener('change', (event) => {
+      touched = true;
+      const target = event.target as HTMLInputElement;
+      if (target.name === 'lm-role') setRole(target.value);
+      update();
+    });
+    guide.addEventListener('input', () => { touched = true; update(); });
+    $$('[data-lm-wizard]').forEach((b) => b.addEventListener('click', () => showWizard(Number(b.dataset.lmWizard))));
+    $('[data-lm-next]').addEventListener('click', () => {
+      touched = true;
+      update();
+      showWizard(wizard + 1, true);
+    });
+    $('[data-lm-prev]').addEventListener('click', () => showWizard(wizard - 1, true));
+
+    $$('[data-lm-quick]').forEach((b) => b.addEventListener('click', () => {
+      setRole(b.dataset.lmQuick!);
+      touched = true;
+      update();
+      showWizard(1);
+      go('lmpc-guide');
+    }));
+
+    $$('[data-lm-doc-role]').forEach((b) => b.addEventListener('click', () => {
+      setRole(b.dataset.lmDocRole!);
+      touched = true;
+      update();
+    }));
+    $$<HTMLInputElement>('[data-lm-document]').forEach((d) => d.addEventListener('change', () => {
+      docsTouched = true;
+      update();
+    }));
+
+    $('[data-lm-quote]').addEventListener('click', () => { touched = true; enquiry(); });
+    $('[data-lm-doc-quote]').addEventListener('click', () => { docsTouched = true; enquiry(); });
+
+    $('[data-lm-reset]').addEventListener('click', () => {
+      setRole('importer');
+      setService('New LMPC registration');
+      [...products, ...channels].forEach((p) => { p.checked = false; });
+      name.value = '';
+      count.selectedIndex = 0;
+      timing.selectedIndex = 0;
+      touched = false;
+      showWizard(0);
+      update();
+      roleInputs[0].focus({ preventScroll: true });
+    });
+
+    $$('[data-lm-origin]').forEach((b) => b.addEventListener('click', () => {
+      origin = b.dataset.lmOrigin === 'domestic' ? 'domestic' : 'imported';
+      renderLabel();
+      update();
+    }));
+    $$('[data-lm-label]').forEach((b) => b.addEventListener('click', () => {
+      currentLabel = b.dataset.lmLabel!;
+      renderLabel();
+      if (window.matchMedia('(max-width: 63.99rem)').matches) {
+        const detail = $('#lm-label-detail');
+        const rect = detail.getBoundingClientRect();
+        if (rect.top < 70 || rect.bottom > window.innerHeight) {
+          detail.scrollIntoView({ behavior: reduced.matches ? 'instant' : 'smooth', block: 'center' });
+        }
+      }
+    }));
+    function moveLabel(delta: number) {
+      const visible = visibleLabels();
+      const index = visible.findIndex((l) => l.id === currentLabel);
+      currentLabel = visible[(index + delta + visible.length) % visible.length].id;
+      renderLabel();
+    }
+    $('[data-lm-label-prev]').addEventListener('click', () => moveLabel(-1));
+    $('[data-lm-label-next]').addEventListener('click', () => moveLabel(1));
+    $$('[data-lm-answer]').forEach((b) => b.addEventListener('click', () => {
+      answers[origin][currentLabel] = b.dataset.lmAnswer as Answer;
+      labelTouched = true;
+      renderLabel();
+      update();
+    }));
+    $('[data-lm-label-reset]').addEventListener('click', () => {
+      answers[origin] = {};
+      labelTouched = Object.values(answers).some((a) => Object.keys(a).length > 0);
+      currentLabel = 'business';
+      renderLabel();
+      update();
+    });
+    $('[data-lm-label-quote]').addEventListener('click', () => {
+      labelTouched = true;
+      if (!touched) setService('Product label review');
+      enquiry();
+    });
+
+    $$('[data-lm-service-quote]').forEach((b) => b.addEventListener('click', () => {
+      setService(b.dataset.lmServiceQuote!);
+      touched = true;
+      enquiry();
+    }));
+    $$('[data-lm-channel-quote]').forEach((b) => b.addEventListener('click', () => {
+      const channel = channels.find((ch) => ch.dataset.lmChannel === b.dataset.lmChannelQuote);
+      if (channel) channel.checked = true;
+      if (b.dataset.lmChannelQuote === 'retail' && !touched) setService('Product label review');
+      touched = true;
+      enquiry();
+    }));
+
+    const tabs = $$<HTMLButtonElement>('[data-lm-tab]');
+    const activateTab = (tab: HTMLButtonElement, focus = false) => {
+      tabs.forEach((t) => {
+        const active = t === tab;
+        t.setAttribute('aria-selected', String(active));
+        t.tabIndex = active ? 0 : -1;
+        document.getElementById(t.getAttribute('aria-controls')!)!.hidden = !active;
+      });
+      if (focus) tab.focus();
+    };
+    tabs.forEach((tab, i) => {
+      tab.addEventListener('click', () => activateTab(tab));
+      tab.addEventListener('keydown', (event) => {
+        let next = -1;
+        if (event.key === 'ArrowRight' || event.key === 'ArrowDown') next = (i + 1) % tabs.length;
+        if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') next = (i - 1) % tabs.length;
+        if (event.key === 'Home') next = 0;
+        if (event.key === 'End') next = tabs.length - 1;
+        if (next >= 0) {
+          event.preventDefault();
+          activateTab(tabs[next], true);
+        }
+      });
+    });
+
+    const mrp = $<HTMLInputElement>('[data-lm-mrp]');
+    const qty = $<HTMLInputElement>('[data-lm-qty]');
+    const unit = $<HTMLSelectElement>('[data-lm-unit]');
+    function calculate() {
+      const price = Number(mrp.value);
+      const quantity = Number(qty.value);
+      const output = $('[data-lm-calc]');
+      const note = $('[data-lm-calc-note]');
+      if (!Number.isFinite(price) || !Number.isFinite(quantity) || price <= 0 || quantity <= 0 || price > 100000000 || quantity > 100000000) {
+        output.textContent = '—';
+        note.textContent = 'Enter a retail price and net quantity greater than zero.';
+        return;
+      }
+      let base = quantity;
+      let target = unit.value;
+      const scales: Record<string, [string, string, number]> = {
+        g: ['g', 'kg', 1], kg: ['g', 'kg', 1000],
+        ml: ['ml', 'l', 1], l: ['ml', 'l', 1000],
+        cm: ['cm', 'm', 1], m: ['cm', 'm', 100],
+      };
+      const scale = scales[unit.value];
+      if (scale) {
+        base = quantity * scale[2];
+        const factor = unit.value === 'cm' || unit.value === 'm' ? 100 : 1000;
+        target = base > factor ? scale[1] : scale[0];
+        if (base > factor) base /= factor;
+      }
+      const result = price / base;
+      const rounded = Math.round((result + Number.EPSILON) * 100) / 100;
+      output.textContent = `₹${rounded.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} per ${target}`;
+      note.textContent = Math.abs(rounded - price) < 0.005
+        ? 'This equals your retail price, so a separate unit sale price declaration is generally not required.'
+        : 'Rounded to the nearest two decimal places.';
+    }
+    [mrp, qty, unit].forEach((el) => {
+      el.addEventListener('input', calculate);
+      el.addEventListener('change', calculate);
+    });
+
+    const logoToggle = document.querySelector<HTMLButtonElement>('[data-lm-logo-toggle]');
+    logoToggle?.addEventListener('click', () => {
+      const paused = logoToggle.getAttribute('aria-pressed') !== 'true';
+      logoToggle.setAttribute('aria-pressed', String(paused));
+      logoToggle.textContent = paused ? 'Resume moving logos' : 'Pause moving logos';
+      document.querySelector('[data-lm-logos]')?.classList.toggle('lm-logos-paused', paused);
+    });
+    renderLabel();
+    calculate();
+    update();
+  }
+</script>
+
+<style>
+  :global(body.lmpc-landing), :global(body.lmpc-landing main) { background: var(--color-tint, #f6f5f0); }
+  .lm-decorated { position: relative; isolation: isolate; overflow: clip; }
+  .lm-hero { padding: 3rem 0 2.5rem; background: var(--color-tint, #f6f5f0); }
+  .lm-hero-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(20rem, .85fr); gap: 4.5rem; align-items: stretch; }
+  .lm-hero-copy { min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+  .lm-hero-form { position: relative; isolation: isolate; min-width: 0; scroll-margin-top: 6rem; }
+  h1 { margin: 0; color: #063b55; font-size: clamp(2.4rem, 3.8vw, 3.6rem); line-height: 1.1; letter-spacing: -.03em; font-weight: 650; text-wrap: balance; }
+  h2 { margin: 0; color: #063b55; font-size: clamp(1.65rem, 2.5vw, 2.2rem); line-height: 1.22; letter-spacing: -.025em; font-weight: 650; text-wrap: balance; }
+  h3 { margin: 0; color: #063b55; font-size: 1.15rem; line-height: 1.4; font-weight: 650; }
+  p { line-height: 1.65; }
+  .lm-eyebrow { display: flex; align-items: center; gap: .45rem; margin: 0 0 .8rem; color: #075477; font-size: .9rem; font-weight: 650; line-height: 1.4; }
+  .lm-lead { margin: 1.25rem 0 1.75rem; max-width: 43rem; color: #3f4e56; font-size: 1.1rem; }
+  .lm-benefits { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; margin: 0 0 1.75rem; padding: 1.5rem 0; border-block: 1px solid #cfd2ce; list-style: none; }
+  .lm-benefits li { display: flex; align-items: flex-start; gap: .75rem; }
+  .lm-benefits li > span { display: flex; flex: none; align-items: center; justify-content: center; width: 2.5rem; height: 2.5rem; border-radius: .7rem; background: #075477; color: #fff; }
+  .lm-benefits strong { display: block; color: #063b55; font-size: 1rem; line-height: 1.4; }
+  .lm-benefits small { display: block; margin-top: .2rem; color: #46545c; font-size: .9rem; line-height: 1.5; }
+  .lm-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; }
+  .lm-primary, .lm-secondary { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 3rem; padding: .7rem 1.2rem; border-radius: .65rem; font-weight: 650; line-height: 1.35; text-decoration: none; cursor: pointer; text-align: center; }
+  .lm-primary { border: 1px solid #b8460c; background: #b8460c; color: #fff; }
+  .lm-primary:hover { background: #a93f0a; border-color: #a93f0a; color: #fff; }
+  .lm-secondary { border: 1px solid #075477; background: rgb(252 251 247 / .85); color: #075477; }
+  .lm-secondary:hover { background: #e7edef; }
+  .lm-link { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.75rem; padding: 0; border: 0; background: transparent; color: #075477; font-size: .92rem; font-weight: 650; text-decoration: none; cursor: pointer; }
+  .lm-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .lm-reply { margin: 1rem 0 0; color: #46545c; font-size: .9rem; }
+  :global(.lmpc-landing.ad-landing-enhanced #quote > .card),
+  :global(.lmpc-landing #closing .card) { background: #fcfbf7; border: 1px solid #dcdbd0; box-shadow: none; border-radius: 1rem; }
+  .lm-whatsapp { display: flex; justify-content: center; align-items: center; gap: .5rem; min-height: 2.75rem; margin-top: .6rem; color: #fff; font-size: .9rem; font-weight: 600; }
+  .lm-form-note { margin: .6rem 0 0; padding: .5rem; border-radius: .5rem; background: #fcfbf7; color: #46545c; text-align: center; }
+  .lm-trust { position: relative; padding: 0 0 1.5rem; background: var(--color-tint, #f6f5f0); scroll-margin-top: 5rem; }
+  .lm-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0 0 1.75rem; padding: 1.25rem 0; border-block: 1px solid #d5d6cf; }
+  .lm-stats > div { display: flex; flex-direction: column-reverse; align-items: center; justify-content: center; gap: .2rem; padding: 0 1rem; text-align: center; }
+  .lm-stats > div + div { border-left: 1px solid #d5d6cf; }
+  .lm-stats dd { margin: 0; color: #075477; font-size: 1.8rem; font-weight: 650; line-height: 1.2; }
+  .lm-stats dt { color: #46545c; font-size: .9rem; }
+  .lm-logo-controls { display: flex; justify-content: flex-end; margin-top: .25rem; }
+  .lm-logo-controls button { font-size: .85rem; font-weight: 500; min-height: 2rem; }
+  .lm-logos-paused :global(.marquee-list) { animation-play-state: paused !important; }
+  .lm-section { position: relative; padding: 3.25rem 0; background: var(--color-tint, #f6f5f0); scroll-margin-top: 5rem; color: #28333b; }
+  .lm-anchor { position: absolute; top: 0; scroll-margin-top: 5rem; }
+  .lm-heading { max-width: 54rem; margin-bottom: 1.75rem; }
+  .lm-heading > :global(p:not(.lm-eyebrow)), .lm-heading > div > :global(p:not(.lm-eyebrow)) { margin: .75rem 0 0; color: #46545c; font-size: 1.02rem; }
+  .lm-heading a { color: #075477; }
+  .lm-heading-row { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, .7fr); gap: 2rem; align-items: end; max-width: none; }
+
+  .lm-reg { border: 1px solid #cbd1d0; border-radius: 1.25rem; background: #fcfbf7; overflow: hidden; }
+  .lm-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; padding: .6rem; background: #e9ebE9; border-bottom: 1px solid #d5d8d5; }
+  .lm-tabs button { display: flex; align-items: center; justify-content: center; gap: .6rem; min-height: 3.25rem; padding: .65rem 1rem; border: 0; border-radius: .7rem; background: transparent; color: #3f4e56; font-weight: 650; cursor: pointer; }
+  .lm-tabs button:hover { background: #f6f5f0; }
+  .lm-tabs button[aria-selected="true"] { background: #075477; color: #fff; }
+  .lm-reg-panel { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, .75fr); gap: 2rem; padding: 1.5rem; align-items: stretch; }
+  .lm-reg-copy { min-width: 0; padding: .5rem; align-self: center; }
+  .lm-reg-panel > .lm-reg-copy { padding-inline: .5rem 1rem; }
+  .lm-reference { margin: 0 0 .6rem; color: #075477; font-size: .88rem; font-weight: 650; }
+  .lm-reg-copy h3 { font-size: clamp(1.35rem, 2vw, 1.8rem); line-height: 1.25; }
+  .lm-reg-copy > :global(p:not(.lm-reference)), .lm-reg-copy > :global(div.rich-copy) { margin: 1rem 0; color: #46545c; }
+  .lm-checks { display: grid; gap: .75rem; margin: 1.25rem 0 1.5rem; padding: 0; list-style: none; color: #35434b; }
+  .lm-checks li { display: flex; align-items: flex-start; gap: .65rem; line-height: 1.5; }
+  .lm-checks :global(svg) { flex: none; margin-top: .1rem; color: #075477; }
+  .lm-reg-visual { display: flex; align-items: center; justify-content: center; min-width: 0; padding: 1.75rem; border-radius: 1rem; background: linear-gradient(145deg, #075477, #063b55); }
+  .lm-reg-visual > img { width: 100%; height: 100%; max-height: 32rem; min-height: 18rem; object-fit: cover; border-radius: .75rem; }
+  .lm-document { width: 100%; max-width: 28rem; padding: 1.5rem; border-radius: .85rem; background: #fcfbf7; box-shadow: 0 16px 35px rgb(3 35 50 / .2); }
+  .lm-document-head { display: flex; align-items: center; gap: .85rem; padding-bottom: 1.1rem; border-bottom: 2px solid #075477; }
+  .lm-document-head > span { display: flex; flex: none; align-items: center; justify-content: center; width: 3rem; height: 3rem; border-radius: .7rem; background: #e6eef0; color: #075477; }
+  .lm-document-head small { display: block; color: #52606a; font-size: .8rem; margin-bottom: .2rem; }
+  .lm-document-head strong { display: block; color: #063b55; font-size: 1.25rem; line-height: 1.3; }
+  .lm-document dl { margin: 0; }
+  .lm-document dl > div { padding: .85rem 0; border-bottom: 1px solid #dedfd9; }
+  .lm-document dt { display: flex; align-items: center; gap: .6rem; color: #46545c; font-size: .85rem; }
+  .lm-document dt span { color: #075477; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .lm-document dd { margin: .2rem 0 0 1.8rem; color: #063b55; font-weight: 600; }
+  .lm-document > p { margin: 1rem 0 0; color: #52606a; font-size: .8rem; }
+  .lm-note { margin: .85rem 0 0; color: #46545c; font-size: .88rem; }
+
+  .lm-guide { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 1.5rem; align-items: stretch; }
+  .lm-guide-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; gap: 1.15rem 1rem; min-width: 0; margin: 0; padding: 1.5rem; border: 1px solid #d3d5ce; border-radius: 1.25rem; background: #fcfbf7; }
+  .lm-field { display: grid; align-content: start; gap: .45rem; min-width: 0; }
+  .lm-field > label { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; color: #28333b; font-size: .93rem; font-weight: 600; }
+  .lm-field > label > span { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: #e6eef0; color: #075477; font-size: .8rem; }
+  small { font-weight: 400; }
+  input, select { color: #28333b; font: inherit; }
+  .lm-field input, .lm-field select { width: 100%; min-width: 0; min-height: 3rem; padding: .65rem .8rem; border: 1px solid #7f8177; border-radius: .6rem; background: #fffefa; }
+  .lm-extras { grid-column: 1 / -1; min-width: 0; margin: 0; padding: 1rem 0 0; border: 0; border-top: 1px solid #dcded7; }
+  .lm-extras legend { float: left; width: 100%; margin-bottom: .5rem; padding: 0; font-size: .93rem; font-weight: 600; }
+  .lm-extras > div { clear: both; display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; }
+  .lm-extras label { display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; cursor: pointer; font-size: .92rem; }
+  input[type="checkbox"] { accent-color: #075477; }
+  .lm-extras input, .lm-checklists input { flex: none; width: 1.1rem; height: 1.1rem; }
+  .lm-result { display: flex; flex-direction: column; min-width: 0; padding: 1.75rem; border-radius: 1.25rem; background: linear-gradient(145deg, #075477, #063b55); color: #fff; scroll-margin-top: 6rem; }
+  .lm-result .lm-eyebrow, .lm-sds-detail .lm-eyebrow, .lm-closing .lm-eyebrow { color: #e1e7e9; }
+  .lm-result h3 { color: #fff; font-size: 1.6rem; overflow-wrap: anywhere; }
+  .lm-result-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin: 1.25rem 0; padding: 1rem 0; border-block: 1px solid rgb(255 255 255 / .3); }
+  .lm-result-list dt { margin-bottom: .3rem; color: #e1e7e9; font-size: .85rem; }
+  .lm-result-list dd { margin: 0; color: #fff; font-weight: 650; line-height: 1.45; }
+  .lm-result p:not(.lm-eyebrow) { margin: 0 0 .9rem; color: #fff; font-size: .96rem; }
+  .lm-result-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; margin-top: auto; padding-top: .75rem; }
+  .lm-reset { min-height: 2.75rem; padding: .4rem .2rem; border: 0; background: transparent; color: #fff; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+  .lm-section-search label { display: block; margin-bottom: .5rem; color: #28333b; font-size: .9rem; font-weight: 600; }
+  .lm-section-search > div { display: flex; align-items: center; gap: .6rem; padding: 0 .85rem; border: 1px solid #7f8177; border-radius: .65rem; background: #fcfbf7; color: #075477; }
+  .lm-section-search input { width: 100%; min-width: 0; min-height: 3rem; border: 0; outline: 0; background: transparent; }
+  .lm-section-search > div:focus-within { outline: 2px solid #075477; outline-offset: 2px; }
+  .lm-sds-layout { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, .7fr); gap: 1.5rem; align-items: stretch; }
+  .lm-sds-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
+  .lm-sds-grid button { display: flex; align-items: center; gap: .75rem; min-height: 3.75rem; padding: .65rem .85rem; border: 1px solid #c9ceca; border-radius: .7rem; background: #fcfbf7; color: #28333b; text-align: left; font-size: .93rem; line-height: 1.35; cursor: pointer; }
+  .lm-sds-grid button > span:first-child { flex: none; color: #075477; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .lm-sds-grid button:hover { border-color: #075477; background: #edf1f0; }
+  .lm-sds-grid button[aria-pressed="true"] { border-color: #075477; background: #075477; color: #fff; }
+  .lm-sds-grid button[aria-pressed="true"] > span:first-child { color: #fff; }
+  .lm-sds-detail { display: flex; flex-direction: column; justify-content: center; min-height: 22rem; padding: 1.75rem; border-radius: 1.25rem; background: linear-gradient(145deg, #075477, #063b55); color: #fff; }
+  .lm-detail-number { margin: 0 0 1rem; color: #fff; font-size: 4rem; font-weight: 650; line-height: 1; letter-spacing: -.04em; }
+  .lm-sds-detail h3 { color: #fff; font-size: 1.6rem; }
+  .lm-sds-detail > p:not(.lm-eyebrow):not(.lm-detail-number) { margin: 1rem 0 1.5rem; color: #fff; }
+  .lm-detail-link { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; color: #fff; font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
+  .lm-empty { padding: 1.5rem; border: 1px dashed #7f8177; border-radius: .7rem; color: #46545c; }
+
+  .lm-documents { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 2.5rem; align-items: start; }
+  .lm-documents > .lm-heading { margin-bottom: 0; }
+  .lm-progress { margin-top: 1.5rem; max-width: 26rem; }
+  .lm-progress label { display: block; margin-bottom: .5rem; color: #075477; font-weight: 650; }
+  .lm-progress progress { display: block; width: 100%; height: .65rem; overflow: hidden; border: 0; border-radius: 999px; background: #d9dcda; accent-color: #075477; }
+  .lm-progress progress::-webkit-progress-bar { background: #d9dcda; border-radius: 999px; }
+  .lm-progress progress::-webkit-progress-value { background: #075477; border-radius: 999px; }
+  .lm-progress progress::-moz-progress-bar { background: #075477; }
+  .lm-heading .lm-nda { display: flex; align-items: flex-start; gap: .65rem; margin-top: 1.5rem; font-size: .92rem; }
+  .lm-nda :global(svg) { flex: none; margin-top: .15rem; color: #075477; }
+  .lm-checklists { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+  .lm-checklists fieldset { min-width: 0; margin: 0; padding: 1.25rem; border: 1px solid #d3d5ce; border-radius: 1rem; background: #fcfbf7; }
+  .lm-checklists legend { float: left; width: 100%; padding: 0 0 .75rem; color: #063b55; font-weight: 650; line-height: 1.4; }
+  .lm-checklists label { clear: both; display: flex; align-items: flex-start; gap: .65rem; min-height: 3.5rem; padding: .85rem 0; border-top: 1px solid #dedfd9; color: #35434b; font-size: .93rem; line-height: 1.45; cursor: pointer; }
+  .lm-checklists input { margin-top: .15rem; }
+
+  .lm-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; margin: 0; padding: 0; list-style: none; }
+  .lm-steps li { padding: 1.5rem; border: 1px solid #d3d5ce; border-radius: 1rem; background: rgb(252 251 247 / .94); }
+  .lm-steps li > span { display: flex; align-items: center; justify-content: center; width: 2.5rem; height: 2.5rem; margin-bottom: 1rem; border-radius: 50%; background: #075477; color: #fff; font-weight: 650; }
+  .lm-steps p { margin: .65rem 0 0; color: #46545c; font-size: .94rem; }
+  .lm-cases { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; }
+  .lm-cases article { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border: 1px solid #d3d5ce; border-radius: 1rem; background: #fcfbf7; }
+  .lm-case-image { display: block; aspect-ratio: 16 / 10; overflow: hidden; background: #e5e6e3; }
+  .lm-case-image img { display: block; width: 100%; height: 100%; object-fit: contain; }
+  .lm-case-image { background: #fff; }
+  .lm-cases article > div { display: flex; flex: 1; flex-direction: column; padding: 1.25rem; }
+  .lm-cases h3 { font-size: 1.05rem; margin-bottom: .75rem; }
+  .lm-cases h3 a { color: inherit; text-decoration: none; }
+  .lm-cases .lm-link { margin-top: auto; align-self: flex-start; }
+  :global(body.lmpc-landing.ad-landing-enhanced main > section#reviews figure.card) { height: 100%; padding: 1.25rem; border: 1px solid #d3d5ce; border-radius: 1rem; background: #fcfbf7; box-shadow: none; }
+  :global(body.lmpc-landing.ad-landing-enhanced main > section#reviews figure.card figcaption) { border-top: 1px solid #dcded7; padding-top: 1rem; }
+  .lm-faq-layout { display: grid; grid-template-columns: minmax(0, .65fr) minmax(0, 1.35fr); gap: 3rem; align-items: start; }
+  .lm-faqs details { border-bottom: 1px solid #c9ceca; }
+  .lm-faqs details:first-child { border-top: 1px solid #c9ceca; }
+  summary { cursor: pointer; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  .lm-faqs summary { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1.1rem 0; color: #063b55; font-weight: 600; }
+  .lm-faqs summary :global(svg) { flex: none; }
+  details[open] > summary :global(svg) { transform: rotate(180deg); }
+  .lm-faqs details > p { margin: 0; padding: 0 1.5rem 1.2rem 0; color: #35434b; }
+  .lm-offices ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 1rem; margin: 0; padding: 0; list-style: none; }
+  .lm-offices li { padding: 1.25rem; border: 1px solid #d3d5ce; border-radius: 1rem; background: #fcfbf7; }
+  .lm-offices h3 { display: flex; align-items: center; gap: .5rem; }
+  .lm-offices address { margin-top: .65rem; color: #46545c; font-style: normal; line-height: 1.6; font-size: .93rem; }
+  .lm-closing { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3rem; align-items: center; padding: 2.5rem; border-radius: 1.25rem; background: linear-gradient(125deg, #075477, #063b55); }
+  .lm-closing h2, .lm-closing-copy > p, .lm-contact a, .lm-summary { color: #fff; }
+  :global(body.lmpc-landing.ad-landing-enhanced main > section#closing .lm-closing-copy h2) { color: #fff; }
+  .lm-closing-copy > p:not(.lm-eyebrow) { margin: 1rem 0 0; }
+  .lm-summary { margin-top: 1.5rem; padding: 1rem 0; border-block: 1px solid rgb(255 255 255 / .4); }
+  .lm-summary :global(p) { margin: .3rem 0 0; color: #fff; }
+  .lm-contact { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; margin-top: 1.5rem; }
+  .lm-contact a { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; font-weight: 600; }
+  .lm-declaration { padding: 1.5rem 0 2.5rem; background: var(--color-tint, #f6f5f0); color: #46545c; font-size: .9rem; }
+  .lm-declaration > div > div { padding-top: 1.5rem; border-top: 1px solid #d5d6cf; }
+  .lm-declaration h2 { margin-bottom: .6rem; font-size: .95rem; }
+  .lm-custom-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem; align-items: center; }
+  .lm-custom-image { width: 100%; height: auto; border-radius: 1rem; }
+  .lm-custom-items { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1rem; margin-top: 1rem; }
+  :global(.lmpc-landing .lm-custom-copy) { margin-top: 1rem; color: #46545c; }
+  :global(.lmpc-landing .lm-selection-note) { margin: .4rem 0 0; color: #075477; font-size: .875rem; line-height: 1.5; }
+  :global(.lmpc-landing .lm-hero-form .field), :global(.lmpc-landing #closing .field) { border-color: #7f8177; background-color: #fffefa; min-height: 3rem; }
+  :global(.lmpc-landing form[data-lead-form] button[type="submit"]) { background: #b8460c; border-color: #b8460c; color: #fff; min-height: 3rem; }
+  :global(.lmpc-landing form[data-lead-form] button[type="submit"]:hover) { background: #a93f0a; border-color: #a93f0a; }
+  :global(.lmpc-landing [hidden]) { display: none !important; }
+  [hidden] { display: none !important; }
+  :is(button, a, input, select, summary, [tabindex]):focus-visible { outline: 3px solid #075477; outline-offset: 3px; }
+  .lm-section-search input:focus-visible { outline: none; }
+  .lm-result :is(button, a):focus-visible, .lm-sds-detail a:focus-visible, .lm-closing-copy a:focus-visible, .lm-whatsapp:focus-visible { outline-color: #fff; }
+  .lm-tabs button:focus-visible { outline-offset: -3px; }
+
+  @media (max-width: 63.99rem) {
+    .lm-hero-grid { grid-template-columns: minmax(0, 1fr); gap: 2.5rem; }
+    .lm-hero-form { width: 100%; max-width: 38rem; margin-inline: auto; }
+    .lm-whatsapp { color: #075477; }
+    .lm-whatsapp:focus-visible { outline-color: #075477; }
+    .lm-guide, .lm-documents, .lm-faq-layout, .lm-closing, .lm-sds-layout { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+    .lm-sds-detail { position: static; min-height: 0; order: -1; }
+    .lm-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .lm-reg-panel { grid-template-columns: minmax(0, 1fr); }
+    .lm-reg-visual { padding: 1.25rem; }
+    .lm-document { max-width: 36rem; }
+  }
+  @media (max-width: 47.99rem) {
+    .lm-hero { padding: 1.75rem 0 2rem; }
+    .lm-section { padding: 2.5rem 0; }
+    h1 { font-size: 2.25rem; }
+    .lm-lead { font-size: 1rem; }
+    .lm-guide-fields, .lm-checklists, .lm-cases, .lm-custom-grid, .lm-heading-row { grid-template-columns: minmax(0, 1fr); }
+    .lm-benefits { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem .75rem; padding: 1.1rem 0; }
+    .lm-benefits li { flex-direction: column; gap: .25rem; }
+    .lm-benefits li > span { display: none; }
+    .lm-benefits strong { font-size: .92rem; }
+    .lm-benefits small { font-size: .84rem; }
+    .lm-heading-row { gap: 1rem; }
+    .lm-hero-copy .lm-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+    .lm-hero-copy .lm-actions > a { padding: .6rem .5rem; font-size: .9rem; }
+    .lm-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 0; }
+    .lm-stats > div:nth-child(3) { border-left: 0; }
+    .lm-tabs { gap: .25rem; padding: .4rem; }
+    .lm-tabs button { flex-direction: column; gap: .3rem; padding: .6rem .25rem; font-size: .85rem; text-align: center; }
+    .lm-reg-panel { padding: .85rem; gap: 1rem; }
+    .lm-reg-copy { padding: .25rem; }
+    .lm-reg-visual { padding: .85rem; }
+    .lm-document { padding: 1rem; }
+    .lm-guide-fields, .lm-result { padding: 1.1rem; }
+    .lm-sds-grid { grid-template-columns: minmax(0, 1fr); }
+    .lm-sds-grid button { min-height: 3rem; }
+    .lm-sds-detail { padding: 1.25rem; }
+    .lm-steps { gap: .75rem; }
+    .lm-steps li { padding: 1rem; }
+    .lm-closing { padding: 1.25rem; }
+    #reviews :global([data-reviews] > div) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; margin: 0; padding: 0; overflow: visible; }
+  }
+  @media (max-width: 23rem) {
+    .lm-steps, .lm-result-list { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .lm-logo-controls { display: none; }
+  }
+  @media (forced-colors: active) {
+    :is(button, a, input, select, summary):focus-visible { outline: 3px solid Highlight; }
+  }
+
+
+  .lm-quick { margin-bottom: 1.5rem; }
+  .lm-quick > p { margin: 0 0 .75rem; color: #063b55; font-weight: 650; }
+  .lm-quick > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
+  .lm-quick button { display: flex; align-items: center; gap: .65rem; min-height: 3.25rem; padding: .7rem .9rem; border: 1px solid #cbd1d0; border-radius: .7rem; background: rgb(252 251 247 / .94); color: #075477; text-align: left; font-weight: 600; cursor: pointer; transition: background .18s, border-color .18s, color .18s; }
+  .lm-quick button > :global(svg) { flex: none; }
+  .lm-quick button > span { flex: 1; }
+  .lm-quick button:hover { background: #075477; border-color: #075477; color: #fff; }
+
+  .lm-guide-fields { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+  .lm-wizard-nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; padding-bottom: 1rem; border-bottom: 1px solid #dcded7; }
+  .lm-wizard-nav button { display: flex; align-items: center; justify-content: center; gap: .5rem; min-height: 3rem; padding: .5rem; border: 0; border-radius: .6rem; background: transparent; color: #46545c; font-weight: 600; cursor: pointer; }
+  .lm-wizard-nav button > span { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 1.65rem; height: 1.65rem; border-radius: 50%; background: #e6eef0; color: #075477; font-size: .85rem; }
+  .lm-wizard-nav button[aria-current="step"] { background: #075477; color: #fff; }
+  .lm-wizard-nav button[aria-current="step"] > span { background: #fff; color: #075477; }
+  .lm-choice-group { min-width: 0; margin: 0; padding: 0; border: 0; }
+  .lm-choice-group legend { margin-bottom: .85rem; padding: 0; color: #063b55; font-size: 1.05rem; font-weight: 650; }
+  .lm-choice-group legend small { margin-left: .35rem; color: #46545c; font-size: .88rem; }
+  .lm-roles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+  .lm-service-choices { display: grid; gap: .75rem; }
+  .lm-role { position: relative; display: flex; align-items: flex-start; gap: .75rem; min-width: 0; padding: 1rem; border: 1px solid #cbd1d0; border-radius: .85rem; background: #fffefa; cursor: pointer; transition: border-color .18s, background .18s; }
+  .lm-role:hover { border-color: #075477; }
+  .lm-role input { flex: none; width: 1.05rem; height: 1.05rem; margin: .2rem 0 0; accent-color: #075477; }
+  .lm-role:has(input:checked) { border-color: #075477; background: #edf3f4; box-shadow: inset 0 0 0 1px #075477; }
+  .lm-role:has(input:focus-visible) { outline: 3px solid #075477; outline-offset: 3px; }
+  .lm-role-icon { display: flex; flex: none; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem; border-radius: .55rem; background: #e6eef0; color: #075477; }
+  .lm-role:has(input:checked) .lm-role-icon { background: #075477; color: #fff; }
+  .lm-role strong { display: block; color: #063b55; line-height: 1.4; }
+  .lm-role small { display: block; margin-top: .3rem; color: #46545c; font-size: .88rem; line-height: 1.5; }
+  .lm-roles .lm-role { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .65rem .75rem; }
+  .lm-roles .lm-role input { grid-column: 3; grid-row: 1; align-self: center; margin: 0; }
+  .lm-roles .lm-role-icon { grid-column: 1; grid-row: 1; }
+  .lm-roles .lm-role > span:last-child { grid-column: 1 / -1; grid-row: 2; }
+  .lm-chips { display: flex; flex-wrap: wrap; gap: .55rem; }
+  .lm-chips label { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.85rem; padding: .5rem .8rem; border: 1px solid #cbd1d0; border-radius: .65rem; background: #fffefa; color: #28333b; font-size: .92rem; cursor: pointer; }
+  .lm-chips label:has(input:checked) { border-color: #075477; background: #edf3f4; color: #063b55; }
+  .lm-chips input { width: 1rem; height: 1rem; margin: 0; }
+  .lm-inner-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-top: 1.5rem; }
+  .lm-spaced { margin-top: 1.5rem; }
+  .lm-wizard-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; margin-top: auto; padding-top: 1rem; border-top: 1px solid #dcded7; }
+  .lm-wizard-actions > span { color: #46545c; font-size: .9rem; }
+  .lm-wizard-actions > button:last-child { margin-left: auto; }
+  .lm-result-products { display: grid; gap: .65rem; margin: 0 0 1rem; padding-left: 1.2rem; color: #fff; font-size: .92rem; line-height: 1.5; }
+  .lm-result .lm-result-docs { padding-top: 1rem; border-top: 1px solid rgb(255 255 255 / .3); }
+
+  .lm-toggle { display: flex; justify-self: end; padding: .3rem; border: 1px solid #cbd1d0; border-radius: .8rem; background: #e9ebe9; }
+  .lm-toggle button { min-height: 2.85rem; padding: .55rem 1rem; border: 0; border-radius: .55rem; background: transparent; color: #3f4e56; font-weight: 650; cursor: pointer; }
+  .lm-toggle button[aria-pressed="true"] { background: #075477; color: #fff; }
+  .lm-label-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem; align-items: stretch; }
+  .lm-package-stage { display: flex; align-items: center; justify-content: center; min-width: 0; padding: 2rem; border-radius: 1.25rem; background: linear-gradient(145deg, #075477, #063b55); }
+  .lm-package { position: relative; width: 100%; max-width: 32rem; padding: 1.25rem; border-radius: .9rem; background: #fcfbf7; box-shadow: 0 16px 35px rgb(3 35 50 / .22); }
+  .lm-package::before { content: ""; display: block; height: .45rem; margin: -.25rem 0 1rem; border-radius: 1rem; background: repeating-linear-gradient(90deg, #075477 0 12px, #b9c2c4 12px 18px); }
+  .lm-package-top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-bottom: 1rem; margin-bottom: .85rem; border-bottom: 2px solid #075477; }
+  .lm-package-top small { display: block; color: #46545c; font-size: .8rem; }
+  .lm-package-top strong { display: block; color: #063b55; font-size: 1.65rem; line-height: 1.2; letter-spacing: -.02em; }
+  .lm-package-size { flex: none; display: flex; align-items: center; justify-content: center; width: 3.6rem; height: 3.6rem; border-radius: 50%; background: #075477; color: #fff; font-weight: 650; }
+  .lm-package-lines { display: grid; gap: .35rem; }
+  .lm-package-lines button { display: flex; align-items: center; gap: .7rem; width: 100%; min-width: 0; padding: .55rem .65rem; border: 1px solid transparent; border-radius: .55rem; background: transparent; text-align: left; color: #28333b; cursor: pointer; transition: background .15s, border-color .15s; }
+  .lm-package-lines button:hover { background: #f0f1ed; border-color: #cbd1d0; }
+  .lm-package-lines button[aria-pressed="true"] { background: #e8f0f2; border-color: #075477; }
+  .lm-label-number { display: flex; flex: none; align-items: center; justify-content: center; width: 1.65rem; height: 1.65rem; border-radius: 50%; background: #e5e6e3; color: #063b55; font-size: .78rem; font-weight: 650; }
+  [aria-pressed="true"] > .lm-label-number { background: #075477; color: #fff; }
+  .lm-label-text { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: .9rem; line-height: 1.35; }
+  .lm-label-text small { display: block; color: #46545c; font-size: .76rem; }
+  .lm-label-state { flex: none; width: 1.5rem; text-align: center; font-weight: 750; color: #075477; }
+  [data-state="missing"] > .lm-label-state { color: #a33d0b; }
+  .lm-package-foot { margin: .85rem 0 0; color: #46545c; font-size: .8rem; text-align: center; }
+
+  .lm-label-side { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+  .lm-label-progress { display: flex; align-items: center; gap: 1.1rem; padding: 1.25rem; border: 1px solid #d3d5ce; border-radius: 1rem; background: #fcfbf7; }
+  .lm-ring { --lm-progress: 0%; display: grid; place-items: center; flex: none; width: 4.5rem; height: 4.5rem; border-radius: 50%; background: conic-gradient(#075477 var(--lm-progress), #dfe1dc 0); }
+  .lm-ring > span { display: grid; place-items: center; width: 3.55rem; height: 3.55rem; border-radius: 50%; background: #fcfbf7; color: #075477; font-weight: 700; }
+  .lm-label-progress p, .lm-label-cta p { margin: .35rem 0 0; color: #46545c; font-size: .93rem; }
+  .lm-label-detail { flex: 1; padding: 1.5rem; border: 1px solid #d3d5ce; border-radius: 1rem; background: #fcfbf7; }
+  .lm-label-detail h3 { font-size: 1.55rem; line-height: 1.25; }
+  .lm-label-detail > div > p:last-child { color: #3f4e56; }
+  .lm-question { margin: 1.5rem 0 .65rem; color: #063b55; font-weight: 650; }
+  .lm-answers { display: flex; flex-wrap: wrap; gap: .55rem; }
+  .lm-answers button { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-height: 2.85rem; padding: .55rem .8rem; border: 1px solid #aeb8b7; border-radius: .6rem; background: #fffefa; color: #28333b; font-size: .9rem; font-weight: 600; cursor: pointer; }
+  .lm-answers button:hover { border-color: #075477; }
+  .lm-answers button[aria-pressed="true"] { background: #075477; border-color: #075477; color: #fff; }
+  .lm-answers button[data-lm-answer="missing"][aria-pressed="true"] { background: #a33d0b; border-color: #a33d0b; }
+  .lm-label-nav { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; margin-top: 1.25rem; padding-top: .75rem; border-top: 1px solid #dcded7; }
+  .lm-label-cta { padding: 1.25rem 1.5rem; border: 1px solid #d3d5ce; border-radius: 1rem; background: #e9ebe9; }
+  .lm-label-cta .lm-actions { margin-top: 1rem; }
+
+  .lm-calculator { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.5fr) minmax(0, .7fr); gap: 1.5rem; align-items: center; margin-top: 1.5rem; padding: 1.5rem; border: 1px solid #d3d5ce; border-radius: 1.25rem; background: #fcfbf7; }
+  .lm-calc-intro .lm-eyebrow { margin-bottom: .4rem; }
+  .lm-calc-intro p:last-child { margin: .5rem 0 0; color: #46545c; font-size: .93rem; }
+  .lm-calc-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; }
+  .lm-calc-output { padding: 1rem; border-radius: .8rem; background: #075477; color: #fff; min-width: 0; }
+  .lm-calc-output small { display: block; color: #fff; }
+  .lm-calc-output output { display: block; margin: .2rem 0; font-size: 1.5rem; font-weight: 650; overflow-wrap: anywhere; }
+  .lm-calc-output p { margin: 0; color: #fff; font-size: .8rem; line-height: 1.45; }
+
+  .lm-doc-roles { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1.25rem; }
+  .lm-doc-roles button { min-height: 2.75rem; padding: .5rem .8rem; border: 1px solid #cbd1d0; border-radius: .6rem; background: #fcfbf7; color: #075477; font-size: .9rem; font-weight: 600; cursor: pointer; }
+  .lm-doc-roles button[aria-pressed="true"] { background: #075477; border-color: #075477; color: #fff; }
+  .lm-checklists { grid-template-columns: minmax(0, 1fr); }
+  .lm-doc-grid { clear: both; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1.25rem; }
+  .lm-checklists label:has(input:checked) { color: #075477; }
+  .lm-doc-cta { margin-top: 1.25rem; }
+
+  .lm-services { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
+  .lm-services article { display: flex; flex-direction: column; align-items: flex-start; padding: 1.5rem; border: 1px solid #d3d5ce; border-radius: 1rem; background: #fcfbf7; transition: border-color .18s, transform .18s; }
+  .lm-services article:hover { border-color: #075477; transform: translateY(-2px); }
+  .lm-service-icon { display: flex; align-items: center; justify-content: center; width: 3rem; height: 3rem; margin-bottom: 1rem; border-radius: .75rem; background: #075477; color: #fff; }
+  .lm-services p { margin: .65rem 0 1rem; color: #46545c; }
+  .lm-services .lm-link { margin-top: auto; }
+  .lm-urgent { display: flex; align-items: center; gap: 1rem; margin-top: 1.25rem; padding: 1rem 1.25rem; border: 1px solid #d3d5ce; border-radius: 1rem; background: rgb(252 251 247 / .94); color: #075477; }
+  .lm-urgent > :global(svg) { flex: none; }
+  .lm-urgent p { flex: 1; margin: 0; color: #3f4e56; }
+  .lm-urgent strong { color: #063b55; }
+  .lm-package-stage :focus-visible { outline-color: #075477; }
+
+  @media (max-width: 63.99rem) {
+    .lm-label-layout, .lm-calculator { grid-template-columns: minmax(0, 1fr); }
+    .lm-toggle { justify-self: start; }
+    .lm-package { max-width: 36rem; }
+  }
+  @media (min-width: 48rem) and (max-width: 63.99rem) {
+    .lm-toggle { grid-row: 2; }
+  }
+  @media (max-width: 47.99rem) {
+    .lm-roles, .lm-inner-grid, .lm-doc-grid, .lm-services { grid-template-columns: minmax(0, 1fr); }
+    .lm-chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .lm-chips label { padding: .5rem; gap: .35rem; font-size: .85rem; line-height: 1.3; }
+    .lm-chips input { flex: none; }
+    .lm-roles .lm-role { grid-template-columns: minmax(0, 1fr) auto; }
+    .lm-roles .lm-role input { grid-column: 2; grid-row: 1; }
+    .lm-roles .lm-role > span:last-child { grid-column: 1; grid-row: 1; }
+    .lm-role-icon { display: none; }
+    .lm-role { padding: .85rem; }
+    .lm-quick > div { gap: .5rem; }
+    .lm-quick button { padding: .6rem; gap: .4rem; font-size: .88rem; }
+    .lm-quick button > :global(svg) { display: none; }
+    .lm-wizard-nav button { flex-direction: column; gap: .3rem; padding: .5rem .2rem; font-size: .8rem; text-align: center; line-height: 1.25; }
+    .lm-toggle { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+    .lm-toggle button { padding: .5rem; font-size: .9rem; }
+    .lm-package-stage { padding: .85rem; }
+    .lm-package { padding: .85rem; }
+    .lm-label-detail, .lm-label-cta, .lm-label-progress { padding: 1rem; }
+    .lm-answers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .lm-answers button:last-child { grid-column: 1 / -1; }
+    .lm-calculator { padding: 1rem; }
+    .lm-calc-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .lm-calc-fields > :last-child { grid-column: 1 / -1; }
+    .lm-urgent { flex-wrap: wrap; }
+    .lm-urgent p { flex-basis: calc(100% - 3rem); }
+    .lm-urgent a { width: 100%; }
+  }
+  @media (max-width: 23rem) {
+    .lm-quick > div { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .lm-quick button, .lm-role, .lm-services article, .lm-package-lines button { transition: none; }
+    .lm-services article:hover { transform: none; }
+  }
+</style>

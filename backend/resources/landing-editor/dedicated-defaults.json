@@ -1,0 +1,1278 @@
+{
+  "wpc": {
+    "bands": [
+      {
+        "item_id": "b24",
+        "label": "Bluetooth, Wi-Fi, Zigbee and Thread",
+        "band": "2400–2483.5 MHz",
+        "gsr": "GSR 45(E)",
+        "date": "28 January 2005",
+        "standard": "EN 300 328",
+        "note": "Check transmitter power, radiated power, bandwidth and antenna details. Some short-range devices in this band fall under GSR 1047(E)."
+      },
+      {
+        "item_id": "b5",
+        "label": "5 GHz Wi-Fi",
+        "band": "5150–5350 MHz, 5470–5725 MHz, 5725–5875 MHz",
+        "gsr": "GSR 1048(E)",
+        "date": "18 October 2018",
+        "standard": "EN 301 893 or EN 302 502",
+        "note": "Check each enabled 5 GHz range and the indoor or outdoor conditions for that range."
+      },
+      {
+        "item_id": "b6",
+        "label": "6 GHz Wi-Fi",
+        "band": "5925–6425 MHz",
+        "gsr": "GSR 47(E)",
+        "date": "20 January 2026",
+        "standard": "EN 303 687",
+        "note": "Check power spectral density and restrictions on use. Frequencies outside 5925–6425 MHz are outside this exemption."
+      },
+      {
+        "item_id": "nfc",
+        "label": "NFC and 13.56 MHz RFID",
+        "band": "13.553–13.567 MHz",
+        "gsr": "GSR 884(E)",
+        "date": "4 November 2010",
+        "standard": "EN 300 330",
+        "note": "Check magnetic field strength and whether the device is intended for indoor use."
+      },
+      {
+        "item_id": "uhf",
+        "label": "UHF RFID and short-range devices",
+        "band": "865–868 MHz",
+        "gsr": "GSR 853(E)",
+        "date": "10 December 2021",
+        "standard": "EN 300 220",
+        "note": "RFID equipment may also be covered by GSR 564(E) for 865–867 MHz. We’ll confirm which notification fits your device."
+      },
+      {
+        "item_id": "lf",
+        "label": "Low-frequency RFID",
+        "band": "50–200 kHz",
+        "gsr": "GSR 90(E)",
+        "date": "10 February 2009",
+        "standard": "EN 300 330",
+        "note": "For RFID operating at 9–50 kHz, check GSR 83(E)."
+      },
+      {
+        "item_id": "b433",
+        "label": "433 MHz remotes and sensors",
+        "band": "433.05–434.79 MHz",
+        "gsr": "GSR 347(E)",
+        "date": "9 May 2022",
+        "standard": "EN 300 220",
+        "note": "Check the output power and operating conditions for your short-range device."
+      },
+      {
+        "item_id": "srd",
+        "label": "Other low-power short-range devices",
+        "band": "Several notified short-range bands",
+        "gsr": "GSR 1047(E)",
+        "date": "18 October 2018",
+        "standard": "EN 300 440 or EN 300 220",
+        "note": "Check the specific device category and the amendment GSR 271(E), dated 9 May 2024."
+      },
+      {
+        "item_id": "uwb",
+        "label": "Ultra-wideband devices",
+        "band": "Notified ultra-wideband frequencies",
+        "gsr": "GSR 1046(E)",
+        "date": "18 October 2018",
+        "standard": "EN 302 065 series",
+        "note": "Check the type of ultra-wideband device and the limits for its intended use."
+      },
+      {
+        "item_id": "cellular",
+        "label": "4G and 5G cellular",
+        "band": "Mobile network frequencies",
+        "gsr": "Confirm separately",
+        "date": "",
+        "standard": "EN 301 908 series",
+        "note": "Cellular bands are assigned to mobile network operators. We’ll check the cellular report and the requirements for your device separately."
+      },
+      {
+        "item_id": "licensed",
+        "label": "Licensed radio and satellite",
+        "band": "Depends on the equipment",
+        "gsr": "Licence check needed",
+        "date": "",
+        "standard": "Depends on the radio equipment",
+        "note": "We’ll check whether this equipment needs a WPC licence or another approval."
+      }
+    ],
+    "checks": [
+      {
+        "item_id": "lab",
+        "title": "Accredited laboratory",
+        "text": "The report comes from a NABL-accredited laboratory in India or an ISO/IEC 17025 accredited foreign laboratory recognised through ILAC MRA."
+      },
+      {
+        "item_id": "scope",
+        "title": "Accreditation covers the RF tests",
+        "text": "The laboratory’s accreditation was valid when the product was tested and covers the RF standards and frequencies used."
+      },
+      {
+        "item_id": "standard",
+        "title": "Suitable RF test standard",
+        "text": "Each radio was tested to an appropriate RF standard, such as EN 300 328 for 2.4 GHz Wi-Fi and Bluetooth or EN 301 893 for 5 GHz Wi-Fi."
+      },
+      {
+        "item_id": "model",
+        "title": "Matching make and model",
+        "text": "The make, model number, wireless module and antenna in the report match the product you will declare."
+      },
+      {
+        "item_id": "complete",
+        "title": "Every wireless function covered",
+        "text": "You have complete, unaltered RF reports for every transmitter and every frequency band enabled on the product."
+      },
+      {
+        "item_id": "limits",
+        "title": "Results meet the declared GSR",
+        "text": "Frequency range, output power, radiated power and bandwidth are within the limits and conditions of each GSR number in your declaration."
+      }
+    ],
+    "devices": [
+      {
+        "item_id": "audio",
+        "label": "Headphones & speakers",
+        "short": "Audio",
+        "note": "We’ll check the Bluetooth or Wi-Fi module and match the RF test report to your audio product’s model number.",
+        "related": [
+          "BIS CRS, where applicable",
+          "LMPC for retail packaging"
+        ]
+      },
+      {
+        "item_id": "router",
+        "label": "Routers & networking",
+        "short": "Networking",
+        "note": "Routers often use several frequency bands. We’ll check that your reports cover every band and the transmit power of each one.",
+        "related": [
+          "BIS CRS, where applicable",
+          "TEC / MTCTE, where applicable"
+        ]
+      },
+      {
+        "item_id": "wearable",
+        "label": "Smartwatches & wearables",
+        "short": "Wearables",
+        "note": "Wearables can combine Bluetooth, NFC and other radios. We’ll review all wireless functions before preparing your declaration.",
+        "related": [
+          "BIS CRS, where applicable",
+          "TEC / MTCTE for cellular models"
+        ]
+      },
+      {
+        "item_id": "iot",
+        "label": "Smart home & IoT",
+        "short": "Smart home",
+        "note": "We’ll check each wireless module and whether an existing ETA can be used for your finished product.",
+        "related": [
+          "BIS CRS, where applicable",
+          "LMPC for retail packaging"
+        ]
+      },
+      {
+        "item_id": "computing",
+        "label": "Laptops, phones & accessories",
+        "short": "Computing",
+        "note": "For devices with several radios, we’ll collect the reports for every RF module and check that the model details match.",
+        "related": [
+          "BIS CRS, where applicable",
+          "TEC / MTCTE, where applicable"
+        ]
+      },
+      {
+        "item_id": "module",
+        "label": "Wireless modules & RFID",
+        "short": "RF modules",
+        "note": "An ETA can cover an RF module. We’ll check the module specifications and how it will be integrated into your finished products.",
+        "related": [
+          "BIS CRS for the finished product, where applicable"
+        ]
+      },
+      {
+        "item_id": "drone",
+        "label": "Drones & specialist equipment",
+        "short": "Specialist",
+        "note": "Drones and some specialist equipment need an individual assessment. We’ll check the applicable WPC route and any separate import requirements.",
+        "related": [
+          "DGFT import requirements",
+          "Other product-specific approvals"
+        ]
+      },
+      {
+        "item_id": "other",
+        "label": "Another wireless product",
+        "short": "Other device",
+        "note": "Send us the product name and datasheet. We’ll identify the wireless technologies and confirm which RF tests and GSR numbers apply.",
+        "related": [
+          "Other approvals confirmed after reviewing your product"
+        ]
+      }
+    ],
+    "radios": [
+      {
+        "item_id": "bluetooth",
+        "label": "Bluetooth",
+        "band": "Typically 2.4 GHz"
+      },
+      {
+        "item_id": "wifi",
+        "label": "Wi-Fi",
+        "band": "Typically 2.4 GHz, 5 GHz or 6 GHz"
+      },
+      {
+        "item_id": "nfc",
+        "label": "NFC",
+        "band": "Typically 13.56 MHz"
+      },
+      {
+        "item_id": "zigbee",
+        "label": "Zigbee / Thread",
+        "band": "Typically 2.4 GHz"
+      },
+      {
+        "item_id": "rfid",
+        "label": "RFID",
+        "band": "Depends on the RFID system"
+      },
+      {
+        "item_id": "cellular",
+        "label": "4G / 5G cellular",
+        "band": "Mobile network frequencies"
+      },
+      {
+        "item_id": "licensed",
+        "label": "Licensed radio / satellite",
+        "band": "Requires an individual frequency check"
+      }
+    ],
+    "applicants": [
+      {
+        "item_id": "importer",
+        "label": "Indian importer",
+        "text": "We’ll prepare the declaration for your imported models and check the documents you need before shipment."
+      },
+      {
+        "item_id": "manufacturer",
+        "label": "Indian manufacturer",
+        "text": "If you manufacture in India, we’ll check whether your wireless module already has an ETA and whether your finished product needs a separate declaration."
+      },
+      {
+        "item_id": "foreign",
+        "label": "Foreign manufacturer",
+        "text": "We’ll help you work with an Indian importer or authorised Indian representative and prepare the manufacturer’s authorisation."
+      },
+      {
+        "item_id": "seller",
+        "label": "Brand owner or seller",
+        "text": "We’ll check whether your supplier’s existing ETA covers your product or whether a new declaration is needed."
+      }
+    ],
+    "products": [
+      {
+        "item_id": "0",
+        "name": "Bluetooth headphones",
+        "device": "audio",
+        "radios": [
+          "bluetooth"
+        ],
+        "keywords": "headphones headphone headset earbuds earphones earpods audio"
+      },
+      {
+        "item_id": "1",
+        "name": "Bluetooth speaker",
+        "device": "audio",
+        "radios": [
+          "bluetooth"
+        ],
+        "keywords": "speakers speaker soundbar audio music"
+      },
+      {
+        "item_id": "2",
+        "name": "Wi-Fi router",
+        "device": "router",
+        "radios": [
+          "wifi"
+        ],
+        "keywords": "router routers networking modem access point wifi mesh extender"
+      },
+      {
+        "item_id": "3",
+        "name": "4G / 5G router",
+        "device": "router",
+        "radios": [
+          "wifi",
+          "cellular"
+        ],
+        "keywords": "cellular router mobile hotspot mifi 4g 5g lte modem"
+      },
+      {
+        "item_id": "4",
+        "name": "Smartwatch",
+        "device": "wearable",
+        "radios": [
+          "bluetooth",
+          "nfc"
+        ],
+        "keywords": "smartwatch smartwatches watch watches wearable wearables fitness band tracker"
+      },
+      {
+        "item_id": "5",
+        "name": "Smart home device",
+        "device": "iot",
+        "radios": [
+          "wifi",
+          "zigbee"
+        ],
+        "keywords": "smart home iot bulb plug switch sensor camera cctv light lighting lock"
+      },
+      {
+        "item_id": "6",
+        "name": "Laptop",
+        "device": "computing",
+        "radios": [
+          "wifi",
+          "bluetooth"
+        ],
+        "keywords": "laptop laptops computer computers notebook tablet tablets computing pc"
+      },
+      {
+        "item_id": "7",
+        "name": "Mobile phone",
+        "device": "computing",
+        "radios": [
+          "wifi",
+          "bluetooth",
+          "nfc",
+          "cellular"
+        ],
+        "keywords": "phone phones mobile smartphone smartphones cellular 4g 5g"
+      },
+      {
+        "item_id": "8",
+        "name": "Wireless keyboard or mouse",
+        "device": "computing",
+        "radios": [
+          "bluetooth"
+        ],
+        "keywords": "keyboard mouse accessory accessories printer remote controller"
+      },
+      {
+        "item_id": "9",
+        "name": "Wireless RF module",
+        "device": "module",
+        "radios": [
+          "wifi",
+          "bluetooth"
+        ],
+        "keywords": "module modules rf pcb chip"
+      },
+      {
+        "item_id": "10",
+        "name": "RFID device",
+        "device": "module",
+        "radios": [
+          "rfid"
+        ],
+        "keywords": "rfid reader tag tags nfc"
+      },
+      {
+        "item_id": "11",
+        "name": "Drone",
+        "device": "drone",
+        "radios": [
+          "wifi"
+        ],
+        "keywords": "drone drones uav quadcopter specialist"
+      },
+      {
+        "item_id": "12",
+        "name": "Walkie-talkie or satellite device",
+        "device": "drone",
+        "radios": [
+          "licensed"
+        ],
+        "keywords": "walkie talkie satellite radio radar gps licensed"
+      }
+    ],
+    "blockers": [
+      {
+        "item_id": "report",
+        "label": "I don’t have an RF test report",
+        "title": "We’ll arrange the right RF testing",
+        "text": "You can start your WPC enquiry with a product datasheet. We’ll identify the RF standards for your product and coordinate testing through independent accredited partner laboratories.",
+        "points": [
+          "Identify the RF standards and GSR numbers for your product",
+          "Check whether an existing FCC, CE or other RF report can be used",
+          "Coordinate any additional RF testing needed for India"
+        ],
+        "action": "Help me arrange RF testing"
+      },
+      {
+        "item_id": "review",
+        "label": "I want my RF report reviewed",
+        "title": "We’ll check your RF report and GSR numbers",
+        "text": "Send us your RF test report and product details. We’ll check the laboratory’s accreditation and match the results to the GSR numbers for your declaration.",
+        "points": [
+          "Verify the laboratory’s accreditation and RF test scope",
+          "Compare the reported results with Indian frequency and power limits",
+          "Confirm the GSR numbers before your one-time declaration"
+        ],
+        "action": "Review my RF report"
+      },
+      {
+        "item_id": "foreign",
+        "label": "My company is outside India",
+        "title": "We’ll help you prepare your declaration from abroad",
+        "text": "Tell us where your product is manufactured and who will import it. We’ll explain the Indian representative requirements and help prepare the authorisation documents.",
+        "points": [
+          "Confirm who will make the ETA declaration",
+          "Prepare the manufacturer authorisation for review",
+          "Coordinate documents between your team and your Indian partner"
+        ],
+        "action": "Help my company enter India"
+      },
+      {
+        "item_id": "unsure",
+        "label": "I don’t know which GSR applies",
+        "title": "We’ll find the right requirements for your device",
+        "text": "Share your product details, even if you don’t know its frequencies. We’ll review the wireless functions and explain the WPC requirements in plain language.",
+        "points": [
+          "Identify the applicable ETA or licensing route",
+          "Check whether an existing ETA covers your product",
+          "List any separate approvals, such as BIS or TEC"
+        ],
+        "action": "Find the requirements for my product"
+      },
+      {
+        "item_id": "query",
+        "label": "My declaration has a query",
+        "title": "We’ll help you resolve the issue",
+        "text": "Send us the details of the query or tell us what happened. We’ll compare your application, test reports and product information to identify what needs correcting.",
+        "points": [
+          "Review the query and the documents already submitted",
+          "Identify missing information or mismatched model details",
+          "Prepare corrections and help with the response"
+        ],
+        "action": "Get help with my declaration"
+      },
+      {
+        "item_id": "urgent",
+        "label": "My shipment or launch is approaching",
+        "title": "We’ll prioritise preparing your declaration",
+        "text": "Tell us your target date. We’ll check what you already have and prepare the documentation while any necessary testing is underway.",
+        "points": [
+          "Start with the documents and reports available today",
+          "Prepare testing and documentation in parallel",
+          "Give you a clear list of the remaining actions"
+        ],
+        "action": "Discuss my launch deadline"
+      },
+      {
+        "item_id": "multiple",
+        "label": "I have several models to declare",
+        "title": "We’ll organise your products into one plan",
+        "text": "Share your model list and wireless module details. We’ll check which products can use an existing approval and which need their own declaration.",
+        "points": [
+          "Group models by product and wireless module",
+          "Identify reports that may support more than one model",
+          "Manage the declarations through one point of contact"
+        ],
+        "action": "Plan WPC for multiple models"
+      }
+    ],
+    "process": [
+      {
+        "item_id": "0",
+        "you": "Send your product details",
+        "us": "Identify the frequencies, RF standards and applicable GSR numbers."
+      },
+      {
+        "item_id": "1",
+        "you": "Share existing RF reports or samples",
+        "us": "Verify the laboratory’s accreditation and its scope for the RF standards used."
+      },
+      {
+        "item_id": "2",
+        "you": "Confirm the model and enabled frequencies",
+        "us": "Select the correct GSR number for each frequency band and resolve any gaps."
+      },
+      {
+        "item_id": "3",
+        "you": "Review and confirm the declaration",
+        "us": "Help submit the declaration and supporting documents."
+      },
+      {
+        "item_id": "4",
+        "you": "Keep the ETA and RF reports together",
+        "us": "Check the ETA details and advise on import documents."
+      }
+    ],
+    "approvals": [
+      {
+        "item_id": "wpc",
+        "title": "WPC ETA",
+        "subtitle": "Wireless frequencies",
+        "text": "For licence-exempt wireless equipment, the applicant makes a one-time Equipment Type Approval (ETA) self-declaration, supported by an accredited RF test report and the applicable GSR numbers.",
+        "href": "/certification/india/wpc-eta-approval"
+      },
+      {
+        "item_id": "bis",
+        "title": "BIS CRS",
+        "subtitle": "Product safety",
+        "text": "Many electronic products need separate registration under the Bureau of Indian Standards Compulsory Registration Scheme. We’ll check whether your product category is covered.",
+        "href": "/certification/india/bis-crs-mark-certification"
+      },
+      {
+        "item_id": "tec",
+        "title": "TEC / MTCTE",
+        "subtitle": "Telecom equipment",
+        "text": "Certain telecom products need testing and certification against Telecom Engineering Centre requirements. We’ll help identify whether this applies to your device.",
+        "href": "/certification/india/tec-approval"
+      },
+      {
+        "item_id": "lmpc",
+        "title": "LMPC",
+        "subtitle": "Retail packaging",
+        "text": "Pre-packaged products sold in India may need Legal Metrology registration and specific information on the package label.",
+        "href": "/services/indian-registration-compliances/business-licenses/lmpc-for-packaging"
+      }
+    ]
+  },
+  "emc": {
+    "tests": [
+      {
+        "item_id": "re",
+        "title": "Radiated emission",
+        "standard": "CISPR 11, CISPR 32, CISPR 15",
+        "description": "Measures electromagnetic interference transmitted through the air by your product.",
+        "keywords": "emi radiated emissions electromagnetic interference"
+      },
+      {
+        "item_id": "ce",
+        "title": "Conducted emission",
+        "standard": "CISPR 11, CISPR 14-1, CISPR 32",
+        "description": "Measures unwanted disturbances carried along power, signal and communication cables.",
+        "keywords": "emi conducted emissions lisn"
+      },
+      {
+        "item_id": "esd",
+        "title": "Electrostatic discharge (ESD)",
+        "standard": "IEC 61000-4-2",
+        "description": "Checks how your product responds to static electricity discharged onto it or nearby surfaces.",
+        "keywords": "esd static electrostatic"
+      },
+      {
+        "item_id": "rs",
+        "title": "Radiated RF immunity",
+        "standard": "IEC 61000-4-3",
+        "description": "Checks whether your product keeps working when exposed to radio-frequency fields.",
+        "keywords": "radiated susceptibility rf immunity"
+      },
+      {
+        "item_id": "cs",
+        "title": "Conducted RF immunity",
+        "standard": "IEC 61000-4-6",
+        "description": "Checks resistance to radio-frequency disturbances entering through connected cables.",
+        "keywords": "conducted susceptibility rf"
+      },
+      {
+        "item_id": "eft",
+        "title": "Electrical fast transient (EFT / burst)",
+        "standard": "IEC 61000-4-4",
+        "description": "Applies rapid electrical disturbances similar to those caused by switching.",
+        "keywords": "eft burst transient"
+      },
+      {
+        "item_id": "surge",
+        "title": "Surge immunity",
+        "standard": "IEC 61000-4-5",
+        "description": "Evaluates resistance to surges caused by switching events or indirect lightning.",
+        "keywords": "surge lightning"
+      },
+      {
+        "item_id": "magnetic",
+        "title": "Power frequency magnetic field",
+        "standard": "IEC 61000-4-8",
+        "description": "Checks product performance near magnetic fields from power lines, transformers and equipment.",
+        "keywords": "magnetic field"
+      },
+      {
+        "item_id": "dips",
+        "title": "Voltage dips and interruptions",
+        "standard": "IEC 61000-4-11, IEC 61000-4-34",
+        "description": "Evaluates how your product behaves when its AC power supply drops or is interrupted.",
+        "keywords": "voltage dip interruption"
+      },
+      {
+        "item_id": "harmonics",
+        "title": "Harmonic current emission",
+        "standard": "IEC 61000-3-2, IEC 61000-3-12",
+        "description": "Measures harmonic currents drawn from the mains supply. The standard depends on the equipment and its input current.",
+        "keywords": "harmonics harmonic power quality"
+      },
+      {
+        "item_id": "flicker",
+        "title": "Voltage fluctuation and flicker",
+        "standard": "IEC 61000-3-3, IEC 61000-3-11",
+        "description": "Measures supply-voltage fluctuations caused by changes in the current your product draws.",
+        "keywords": "flicker fliker voltage fluctuation power quality"
+      },
+      {
+        "item_id": "pulse",
+        "title": "Pulse magnetic field",
+        "standard": "IEC 61000-4-9",
+        "description": "Checks immunity to short magnetic-field pulses, where the product or installation standard requires it.",
+        "keywords": "pulse magnetic"
+      },
+      {
+        "item_id": "interharmonics",
+        "title": "Harmonics and interharmonics immunity",
+        "standard": "IEC 61000-4-13",
+        "description": "Checks immunity to distorted AC power containing harmonics and interharmonics.",
+        "keywords": "harmonics interharmonics"
+      },
+      {
+        "item_id": "fluctuation",
+        "title": "Voltage fluctuation immunity",
+        "standard": "IEC 61000-4-14",
+        "description": "Checks whether equipment continues to operate during variations in the supply voltage.",
+        "keywords": "voltage fluctuation"
+      },
+      {
+        "item_id": "ripple",
+        "title": "DC power supply ripple",
+        "standard": "IEC 61000-4-17",
+        "description": "Checks immunity to ripple voltage on DC power inputs.",
+        "keywords": "dc ripple"
+      },
+      {
+        "item_id": "wireless",
+        "title": "Wireless and radio testing",
+        "standard": "ETSI EN 301 489, ETSI EN 300 328, TEC requirements",
+        "description": "Covers EMC and applicable radio parameters for Wi-Fi, Bluetooth, cellular and other wireless devices.",
+        "keywords": "wireless wifi wi-fi bluetooth telecom radio tec mtcte wpc"
+      },
+      {
+        "item_id": "shielding",
+        "title": "Shielding effectiveness",
+        "standard": "IEEE 299, IEEE 299.1, MIL-STD-188-125",
+        "description": "Measures how effectively shielded rooms, MRI rooms, chambers and enclosures reduce electromagnetic fields.",
+        "keywords": "shielding mri onsite enclosure"
+      },
+      {
+        "item_id": "safety",
+        "title": "Electrical product safety",
+        "standard": "IEC 62368-1, IEC 60601-1 or other product safety standards",
+        "description": "A separate assessment covering electrical safety, which can be coordinated alongside your EMC tests.",
+        "keywords": "safety medical"
+      }
+    ],
+    "products": [
+      {
+        "item_id": "medical",
+        "label": "Medical devices and medical electrical equipment",
+        "short": "Medical devices",
+        "examples": "Patient monitors, ECG machines, ultrasound systems, infusion pumps, ventilators and diagnostic equipment",
+        "standards": [
+          "IEC 60601-1-2",
+          "EN 60601-1-2"
+        ],
+        "note": "The test plan considers the intended healthcare environment, essential performance and how the device will be monitored during testing. Electrical safety to IEC 60601-1 is assessed separately.",
+        "keywords": "medical device devices medical equipment hospital healthcare ecg patient monitor ventilator ultrasound infusion diagnostic mri"
+      },
+      {
+        "item_id": "multimedia",
+        "label": "IT, audio, video and multimedia equipment",
+        "short": "IT and electronics",
+        "examples": "Computers, laptops, monitors, televisions, printers and consumer electronics",
+        "standards": [
+          "CISPR 32",
+          "CISPR 35",
+          "EN 55032",
+          "EN 55035",
+          "IS 18112"
+        ],
+        "note": "CISPR 32 covers emissions and CISPR 35 covers immunity. If your specification refers to the older CISPR 22 or EN 55022, we can check which current standard applies.",
+        "keywords": "it computer laptop monitor tv television multimedia audio video electronics consumer cispr 22 en 55022"
+      },
+      {
+        "item_id": "lighting",
+        "label": "LED lighting and luminaires",
+        "short": "LED and lighting",
+        "examples": "LED lamps, LED drivers, street lights, panels and other luminaires",
+        "standards": [
+          "CISPR 15",
+          "EN 55015",
+          "IEC 61547",
+          "IEC 61000-3-2",
+          "IEC 61000-3-3"
+        ],
+        "note": "Lighting EMC testing covers emissions and immunity. Mains-powered lamps and drivers may also need harmonic current and flicker testing.",
+        "keywords": "led lighting light lamp lamps luminaire driver streetlight"
+      },
+      {
+        "item_id": "household",
+        "label": "Household appliances and power tools",
+        "short": "Home appliances",
+        "examples": "Mixers, washing machines, refrigerators, motor-operated appliances and power tools",
+        "standards": [
+          "CISPR 14-1",
+          "CISPR 14-2",
+          "EN 55014-1",
+          "EN 55014-2"
+        ],
+        "note": "Tell us about motors, heating elements and operating modes so the laboratory can run the appliance under representative conditions.",
+        "keywords": "household home appliance appliances tools power tools mixer washing machine refrigerator"
+      },
+      {
+        "item_id": "industrial",
+        "label": "Industrial, scientific and laboratory equipment",
+        "short": "Industrial equipment",
+        "examples": "Industrial machinery, laboratory instruments, measurement equipment and control systems",
+        "standards": [
+          "CISPR 11",
+          "EN 55011",
+          "IEC 61326-1",
+          "IEC 61000-6-2",
+          "IEC 61000-6-4"
+        ],
+        "note": "The applicable limits depend on the equipment and whether it will be used in an industrial, commercial or residential environment.",
+        "keywords": "industrial machinery machine factory scientific laboratory instrument measurement control ism"
+      },
+      {
+        "item_id": "telecom",
+        "label": "Telecom, wireless and IoT devices",
+        "short": "Telecom and wireless",
+        "examples": "Routers, Wi-Fi and Bluetooth devices, cellular modules, IoT sensors and radio equipment",
+        "standards": [
+          "ETSI EN 301 489-1",
+          "ETSI EN 301 489-17",
+          "ETSI EN 301 489-3",
+          "ETSI EN 301 489-52",
+          "ETSI EN 300 328",
+          "ETSI EN 300 220",
+          "ETSI EN 300 330",
+          "ETSI EN 301 893",
+          "ETSI EN 301 908",
+          "TEC EMC requirements"
+        ],
+        "note": "Wireless products may need EMC testing together with radio tests such as output power, occupied bandwidth and transmitter emissions. For Indian telecom approvals, we check whether a TEC-designated laboratory is required.",
+        "keywords": "telecom telecommunication wireless wifi wi-fi bluetooth router iot radio cellular 5g gsm mobile tec mtcte wpc etsi"
+      },
+      {
+        "item_id": "automotive",
+        "label": "Automotive electronics and vehicles",
+        "short": "Automotive and EV",
+        "examples": "Electronic control units, sensors, vehicle electronics, automotive components and complete vehicles",
+        "standards": [
+          "CISPR 25",
+          "CISPR 12",
+          "AIS 004",
+          "ECE R10",
+          "ISO 11451-2",
+          "ISO 11451-4",
+          "ISO 11452-2",
+          "ISO 11452-4",
+          "ISO 10605"
+        ],
+        "note": "Automotive testing differs for components and complete vehicles. Share the vehicle or customer specification and any OEM test requirements.",
+        "keywords": "automotive automobile vehicle vehicles car ecu ev automotive electronics ais"
+      },
+      {
+        "item_id": "ev",
+        "label": "EV charging equipment",
+        "short": "EV chargers",
+        "examples": "AC and DC electric vehicle chargers and charging stations",
+        "standards": [
+          "IEC 61851-21-2",
+          "CISPR 11",
+          "IEC 61000 series"
+        ],
+        "note": "Share the charger rating, input and output connections, and communication interfaces. We will confirm the charging-specific test requirements.",
+        "keywords": "ev charger chargers charging electric vehicle station"
+      },
+      {
+        "item_id": "power",
+        "label": "Power supplies, UPS and inverters",
+        "short": "Power supplies and UPS",
+        "examples": "SMPS, adapters, chargers, uninterruptible power supplies and inverters",
+        "standards": [
+          "CISPR 11",
+          "CISPR 32",
+          "IEC 62040-2",
+          "IEC 61000-3-2",
+          "IEC 61000-3-3"
+        ],
+        "note": "The standard depends on the intended use of the power supply. Tell us its input and output ratings and the equipment it powers.",
+        "keywords": "power supply supplies ups inverter smps adapter adaptor charger solar"
+      },
+      {
+        "item_id": "railway",
+        "label": "Railway and rolling stock equipment",
+        "short": "Railway equipment",
+        "examples": "Rolling stock electronics, signalling equipment, railway telecommunications and fixed power installations",
+        "standards": [
+          "EN 50121-3-1",
+          "EN 50121-3-2",
+          "EN 50121-4",
+          "EN 50121-5",
+          "EN 50155",
+          "IEC 60571",
+          "IEC 62236-3-1",
+          "IEC 62236-3-2",
+          "IEC 62236-4",
+          "IEC 62236-5",
+          "RDSO specifications"
+        ],
+        "note": "Send the railway tender or RDSO specification so we can match the required tests and report format.",
+        "keywords": "railway rail rolling stock signalling signaling rdso train metro"
+      },
+      {
+        "item_id": "defence",
+        "label": "Defence, military and aerospace equipment",
+        "short": "Defence and aerospace",
+        "examples": "Defence electronics, military systems, avionics and airborne equipment",
+        "standards": [
+          "MIL-STD-461",
+          "MIL-STD-464",
+          "RTCA DO-160",
+          "MIL-HDBK-704"
+        ],
+        "note": "Defence and aerospace tests follow the revision, test levels and tailoring stated in your contract or specification.",
+        "keywords": "defence defense military mil aerospace avionics aircraft do-160 do160"
+      },
+      {
+        "item_id": "control",
+        "label": "Energy meters, relays and protection equipment",
+        "short": "Meters and relays",
+        "examples": "Smart meters, energy meters, protection relays and utility control equipment",
+        "standards": [
+          "IEC 62052-11",
+          "IEC 60255-26",
+          "IEC 61326-1"
+        ],
+        "note": "For utility and tender supplies, share the tender clauses and any additional test levels.",
+        "keywords": "meter meters smart meter relay relays protection utility"
+      },
+      {
+        "item_id": "shielding",
+        "label": "Shielded rooms, MRI rooms and enclosures",
+        "short": "Shielded rooms",
+        "examples": "Shielded rooms, MRI rooms, anechoic chambers and test enclosures",
+        "standards": [
+          "IEEE 299",
+          "IEEE 299.1",
+          "MIL-STD-188-125",
+          "IEC 61000-5-7",
+          "EN 50147-1"
+        ],
+        "note": "Partner laboratories can carry out onsite shielding effectiveness measurements according to an agreed test plan.",
+        "keywords": "shielding shielded mri room chamber enclosure onsite"
+      },
+      {
+        "item_id": "generic",
+        "label": "Other electrical and electronic products",
+        "short": "Other products",
+        "examples": "Products without a specific EMC product standard, or products you need help classifying",
+        "standards": [
+          "IEC 61000-6-1",
+          "IEC 61000-6-2",
+          "IEC 61000-6-3",
+          "IEC 61000-6-4"
+        ],
+        "note": "Generic EMC standards may apply when no product-specific standard covers the equipment. We first check for a product-specific standard.",
+        "keywords": "other generic electrical electronic residential commercial"
+      }
+    ],
+    "markets": [
+      {
+        "item_id": "india",
+        "label": "India",
+        "note": "For India, we check the applicable Indian Standards and any TEC, WPC, automotive, tender or buyer requirements."
+      },
+      {
+        "item_id": "eu",
+        "label": "European Union (CE)",
+        "note": "For the European Union, we plan testing around the applicable EN standards for the EMC Directive, or the Radio Equipment Directive for radio equipment. Medical devices follow their applicable medical requirements."
+      },
+      {
+        "item_id": "uk",
+        "label": "United Kingdom (UKCA)",
+        "note": "For the United Kingdom, we check the applicable UK requirements and the report needed for your technical file."
+      },
+      {
+        "item_id": "us",
+        "label": "United States (FCC)",
+        "note": "For the United States, we check applicable FCC emission requirements, such as FCC Part 15, along with any product-specific requirements."
+      },
+      {
+        "item_id": "multiple",
+        "label": "Multiple markets",
+        "note": "We compare the requirements of each market and combine tests where possible to reduce repeated testing."
+      },
+      {
+        "item_id": "unsure",
+        "label": "Not sure yet",
+        "note": "Our team will help you identify the requirements for your intended market."
+      }
+    ]
+  },
+  "msds": {
+    "products": [
+      {
+        "item_id": "chemicals",
+        "label": "Chemicals and industrial raw materials",
+        "note": "Share the ingredients, CAS numbers and concentrations, or the safety data sheets for your raw materials."
+      },
+      {
+        "item_id": "paints",
+        "label": "Paints, coatings and adhesives",
+        "note": "Include the formulation and any available flash point or physical property data."
+      },
+      {
+        "item_id": "cleaning",
+        "label": "Cleaning products and disinfectants",
+        "note": "Include active ingredients, concentrations and available pH information."
+      },
+      {
+        "item_id": "lubricants",
+        "label": "Lubricants, oils and greases",
+        "note": "Include the product grade, base oils, additives and supplier safety data sheets."
+      },
+      {
+        "item_id": "batteries",
+        "label": "Batteries and battery-powered products",
+        "note": "Tell us the battery chemistry and model. For lithium batteries, share any UN 38.3 test summary you have."
+      },
+      {
+        "item_id": "cosmetics",
+        "label": "Cosmetics, fragrances and aerosols",
+        "note": "Include the ingredients and packaging type. Tell us if the product is supplied under pressure."
+      },
+      {
+        "item_id": "agro",
+        "label": "Pesticides and agricultural products",
+        "note": "Include active ingredients, concentrations and any registration details for the destination."
+      },
+      {
+        "item_id": "other",
+        "label": "Other products, including incense and minerals",
+        "note": "Tell us what the product is made of and how it is used. We’ll help you identify the information needed."
+      }
+    ],
+    "markets": [
+      {
+        "item_id": "india",
+        "label": "India",
+        "standard": "UN GHS and applicable Indian requirements",
+        "note": "We’ll prepare the SDS for use in India, taking into account applicable Indian chemical safety requirements."
+      },
+      {
+        "item_id": "eu",
+        "label": "European Union",
+        "standard": "EU REACH and CLP",
+        "note": "We’ll use EU CLP classification and the REACH Annex II format. Tell us which EU languages you need and share any REACH registration or supplier information."
+      },
+      {
+        "item_id": "uk",
+        "label": "United Kingdom",
+        "standard": "UK REACH and GB CLP",
+        "note": "Great Britain has its own UK REACH and GB CLP requirements. We’ll check the requirements for your destination."
+      },
+      {
+        "item_id": "us",
+        "label": "United States",
+        "standard": "OSHA Hazard Communication Standard",
+        "note": "We’ll prepare the SDS for the US OSHA Hazard Communication Standard, which adopts GHS for US workplaces."
+      },
+      {
+        "item_id": "gcc",
+        "label": "GCC and Middle East",
+        "standard": "Destination-country GHS requirements",
+        "note": "Tell us the specific country. We’ll confirm its GHS requirements and whether you need an Arabic version."
+      },
+      {
+        "item_id": "china",
+        "label": "China",
+        "standard": "Chinese SDS requirements",
+        "note": "We’ll check the applicable Chinese SDS requirements and confirm whether a Chinese-language version is needed."
+      },
+      {
+        "item_id": "canada",
+        "label": "Canada",
+        "standard": "WHMIS",
+        "note": "We’ll check Canadian WHMIS requirements, including the need for English and French."
+      },
+      {
+        "item_id": "other",
+        "label": "Another country or multiple markets",
+        "standard": "UN GHS and destination-country requirements",
+        "note": "Tell our team which countries you supply. Each country may adopt GHS differently, so we’ll confirm the formats and languages needed."
+      },
+      {
+        "item_id": "unsure",
+        "label": "Not sure yet",
+        "standard": "UN GHS",
+        "note": "Our team will help you identify the requirements once you know where the product will be supplied."
+      }
+    ],
+    "sections": [
+      {
+        "item_id": "0",
+        "title": "Identification",
+        "text": "Product name and grade, recommended uses, supplier details and emergency contact."
+      },
+      {
+        "item_id": "1",
+        "title": "Hazard identification",
+        "text": "Hazard classification, signal word, pictograms, hazard statements and precautionary statements."
+      },
+      {
+        "item_id": "2",
+        "title": "Composition and ingredients",
+        "text": "Chemical identity, relevant ingredients, CAS numbers and concentration ranges."
+      },
+      {
+        "item_id": "3",
+        "title": "First-aid measures",
+        "text": "What to do after inhalation, skin or eye contact, or swallowing, and when to seek medical help."
+      },
+      {
+        "item_id": "4",
+        "title": "Fire-fighting measures",
+        "text": "Suitable extinguishing media, hazards arising from the product and protection for firefighters."
+      },
+      {
+        "item_id": "5",
+        "title": "Accidental release measures",
+        "text": "Personal precautions, environmental protection, containment and clean-up after a spill."
+      },
+      {
+        "item_id": "6",
+        "title": "Handling and storage",
+        "text": "Safe handling, storage conditions and incompatible materials."
+      },
+      {
+        "item_id": "7",
+        "title": "Exposure controls and personal protection",
+        "text": "Occupational exposure limits, engineering controls and personal protective equipment."
+      },
+      {
+        "item_id": "8",
+        "title": "Physical and chemical properties",
+        "text": "Appearance, pH, flash point and other available physical and chemical properties."
+      },
+      {
+        "item_id": "9",
+        "title": "Stability and reactivity",
+        "text": "Chemical stability, conditions to avoid, incompatible materials and hazardous decomposition products."
+      },
+      {
+        "item_id": "10",
+        "title": "Toxicological information",
+        "text": "Routes of exposure, symptoms and acute or long-term health effects."
+      },
+      {
+        "item_id": "11",
+        "title": "Ecological information",
+        "text": "Available information on ecotoxicity, persistence, bioaccumulation and mobility."
+      },
+      {
+        "item_id": "12",
+        "title": "Disposal considerations",
+        "text": "Guidance on disposing of the product and its packaging in line with local requirements."
+      },
+      {
+        "item_id": "13",
+        "title": "Transport information",
+        "text": "UN number, proper shipping name, transport hazard class and packing group, where applicable."
+      },
+      {
+        "item_id": "14",
+        "title": "Regulatory information",
+        "text": "Safety, health and environmental regulations relevant to the product and destination."
+      },
+      {
+        "item_id": "15",
+        "title": "Other information",
+        "text": "Revision details, abbreviations and references used to prepare the document."
+      }
+    ]
+  },
+  "lmpc": {
+    "roles": [
+      {
+        "item_id": "importer",
+        "label": "Importer",
+        "title": "LMPC registration for importers",
+        "description": "You bring pre-packaged goods into India for sale, distribution or delivery.",
+        "route": "Importer registration under Rule 27",
+        "authority": "We’ll prepare your importer application and confirm the appropriate Legal Metrology authority before filing.",
+        "note": "Complete your registration before your consignment arrives, and check that imported packs show the Indian importer’s details and country of origin.",
+        "documents": [
+          "IEC (Import Export Code) certificate",
+          "GST registration certificate",
+          "PAN of the entity and the authorised signatory",
+          "Incorporation, partnership or proprietorship proof",
+          "Address proof of the registered premises",
+          "List of products to be imported, with pack sizes",
+          "Sample label or pack artwork",
+          "Authorisation letter and ID of the signatory"
+        ]
+      },
+      {
+        "item_id": "manufacturer",
+        "label": "Manufacturer",
+        "title": "LMPC registration for manufacturers",
+        "description": "You manufacture and pre-pack your own products for sale in India.",
+        "route": "Manufacturer registration under Rule 27",
+        "authority": "We’ll prepare your manufacturer application and confirm the appropriate Legal Metrology authority before filing.",
+        "note": "List all the commodities you pack and check the declarations for each pack size before printing your labels.",
+        "documents": [
+          "GST registration certificate",
+          "PAN of the entity and the authorised signatory",
+          "Incorporation, partnership or proprietorship proof",
+          "Proof of the manufacturing premises",
+          "Factory or trade licence, or Udyam registration, where applicable",
+          "List of commodities packed, with net quantities",
+          "Sample label for each product",
+          "Authorisation letter and ID of the signatory"
+        ]
+      },
+      {
+        "item_id": "packer",
+        "label": "Packer or private label",
+        "title": "LMPC registration for packers and brands",
+        "description": "You pack, re-pack or sell products under your own brand, including goods made by another manufacturer.",
+        "route": "Packer registration under Rule 27",
+        "authority": "We’ll confirm which business needs to register and the appropriate Legal Metrology authority before filing.",
+        "note": "Tell us who manufactures the product and who packs it. The label should identify the relevant manufacturer and packer.",
+        "documents": [
+          "GST registration certificate",
+          "PAN of the entity and the authorised signatory",
+          "Incorporation, partnership or proprietorship proof",
+          "Proof of the packing premises",
+          "Factory or trade licence, or Udyam registration, where applicable",
+          "List of commodities packed, with net quantities",
+          "Sample label for each product",
+          "Authorisation letter and ID of the signatory"
+        ]
+      },
+      {
+        "item_id": "unsure",
+        "label": "Seller or not sure",
+        "title": "Let’s find out which registration you need",
+        "description": "You sell packaged products online or through stores, or you’re unsure whether your business needs to register.",
+        "route": "Applicability review",
+        "authority": "A retailer selling goods already packed or imported by another registered business may not need its own Rule 27 registration.",
+        "note": "Tell us who imports, manufactures and packs your products. We’ll help identify the responsible business and check the label requirements.",
+        "documents": [
+          "Business registration details",
+          "List of products and pack sizes",
+          "Sample label or pack artwork",
+          "Details of the manufacturer, packer or importer"
+        ]
+      }
+    ],
+    "products": [
+      {
+        "item_id": "food",
+        "label": "Food and beverages",
+        "note": "Food products may also need FSSAI labelling, such as the FSSAI licence number and other food-specific information."
+      },
+      {
+        "item_id": "cosmetics",
+        "label": "Cosmetics and personal care",
+        "note": "Cosmetics may also need declarations under the Cosmetics Rules, including product-specific licence and ingredient information."
+      },
+      {
+        "item_id": "electronics",
+        "label": "Electronics and accessories",
+        "note": "Include the model or dimensions where relevant, and check whether the product needs separate approvals such as BIS registration."
+      },
+      {
+        "item_id": "toys",
+        "label": "Toys and household goods",
+        "note": "Check each pack size and any combination packs. Toys and some household products may also have separate product safety requirements."
+      },
+      {
+        "item_id": "chemicals",
+        "label": "Chemicals and cleaning products",
+        "note": "Hazardous products may need additional safety information alongside the Legal Metrology declarations."
+      },
+      {
+        "item_id": "fashion",
+        "label": "Clothing and accessories",
+        "note": "For packaged garments and accessories, include relevant dimensions or sizes and check the declarations for each retail pack."
+      },
+      {
+        "item_id": "other",
+        "label": "Other packaged products",
+        "note": "Share your product list and pack sizes. We’ll check which declarations apply and whether any exemption is relevant."
+      }
+    ],
+    "labels": [
+      {
+        "item_id": "business",
+        "title": "Manufacturer, packer or importer",
+        "text": "Show the name and address of the manufacturer. If a different business packs the product, include the packer’s details too. Imported packages must show the importer’s name and address.",
+        "imported": "Imported by: Example Imports, New Delhi, India",
+        "domestic": "Manufactured and packed by: Example Foods, Noida, India"
+      },
+      {
+        "item_id": "generic",
+        "title": "Common or generic product name",
+        "text": "Use the common or generic name of the commodity so buyers can identify what is inside the package. A brand name alone may not be enough.",
+        "imported": "Product: Roasted almonds",
+        "domestic": "Product: Roasted almonds"
+      },
+      {
+        "item_id": "quantity",
+        "title": "Net quantity",
+        "text": "Declare the net quantity in standard units of weight, measure or number, such as g, kg, ml, l or pieces.",
+        "imported": "Net quantity: 200 g",
+        "domestic": "Net quantity: 200 g"
+      },
+      {
+        "item_id": "date",
+        "title": "Month and year",
+        "text": "Show the month and year of manufacture, pre-packing or import, as applicable to the product.",
+        "imported": "Month and year of import: 12/2026",
+        "domestic": "Packed: 12/2026"
+      },
+      {
+        "item_id": "mrp",
+        "title": "Maximum retail price",
+        "text": "Declare the maximum retail price in Indian rupees and make clear that it includes all taxes.",
+        "imported": "MRP: ₹200 (inclusive of all taxes)",
+        "domestic": "MRP: ₹200 (inclusive of all taxes)"
+      },
+      {
+        "item_id": "unit",
+        "title": "Unit sale price",
+        "text": "Show the price per standard unit, such as per gram, kilogram, millilitre or piece. Some exceptions apply, including when the retail price equals the unit sale price and for certain combination or group packages.",
+        "imported": "Unit sale price: ₹1.00 per g",
+        "domestic": "Unit sale price: ₹1.00 per g"
+      },
+      {
+        "item_id": "origin",
+        "title": "Country of origin",
+        "text": "Imported products must state the country of origin, manufacture or assembly. Make sure this information is also available on online product listings.",
+        "imported": "Country of origin: Australia",
+        "domestic": "Country of origin: India"
+      },
+      {
+        "item_id": "care",
+        "title": "Consumer care details",
+        "text": "Provide the name, address, telephone number or email address of the person or office that consumers can contact with complaints.",
+        "imported": "Consumer care: care@example.com",
+        "domestic": "Consumer care: care@example.com"
+      }
+    ]
+  }
+}

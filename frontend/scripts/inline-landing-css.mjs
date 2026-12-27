@@ -3,12 +3,58 @@
 // render-blocking request. On the home page the common stylesheet is prefetched at low priority for the next page.
 // Runs after `astro build`, before precompress.
 import { createHash } from 'node:crypto';
+import { createRequire } from 'node:module';
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 
 const DIST = resolve('dist');
 const LANDING = join(DIST, 'lp');
 const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]));
+
+const require = createRequire(import.meta.url);
+let postcss = null;
+try {
+  postcss = require('postcss');
+} catch {
+  try { postcss = createRequire(require.resolve('astro/package.json'))('postcss'); } catch { /* Keep the complete stylesheet. */ }
+}
+
+const DESIGNS = new Set(['unified-landing', 'emc-landing', 'msds-landing', 'lmpc-landing', 'wpc-landing']);
+const scopedCache = new Map();
+
+// The shared route bundles every landing design. Remove only rules that require a different design on <body>.
+function scopeToDesign(css, html) {
+  if (!postcss) return css;
+  const body = html.match(/<body\b[^>]*\sclass="([^"]*)"/i)?.[1];
+  if (!body) return css;
+  const present = body.split(/\s+/).filter((c) => DESIGNS.has(c)).sort();
+  if (!present.length) return css;
+  const key = `${present.join(',')}|${createHash('sha256').update(css).digest('hex')}`;
+  if (scopedCache.has(key)) return scopedCache.get(key);
+  try {
+    const root = postcss.parse(css);
+    root.walkRules((rule) => {
+      if (rule.parent?.type === 'atrule' && /keyframes$/i.test(rule.parent.name)) return;
+      const selectors = rule.selectors;
+      const kept = selectors.filter((selector) => {
+        const match = selector.trim().match(/^body((?:\.[\w-]+)+)(?=$|[\s>+~.#:\[])/);
+        if (!match) return true;
+        return match[1].slice(1).split('.').every((c) => !DESIGNS.has(c) || present.includes(c));
+      });
+      if (kept.length === selectors.length) return;
+      if (!kept.length) rule.remove();
+      else rule.selectors = kept;
+    });
+    root.walkAtRules((rule) => {
+      if (rule.nodes && !rule.nodes.length && /^(?:media|supports|container)$/i.test(rule.name)) rule.remove();
+    });
+    const result = root.toString();
+    scopedCache.set(key, result);
+    return result;
+  } catch {
+    return css;
+  }
+}
 
 const cssCache = new Map();
 const readCss = (href) => {
@@ -79,8 +125,9 @@ for (const file of walk(DIST).filter((f) => f.endsWith('.html'))) {
   if (landing || isHome) {
     const before = out;
     out = out.replace(LINK, (tag, href) => {
-      const css = readCss(href);
-      if (css === null) return tag;
+      const original = readCss(href);
+      if (original === null) return tag;
+      const css = landing && !isHome ? scopeToDesign(original, before) : original;
       const style = `<style>${css.replace(/<\/style/gi, '<\\/style')}</style>`;
       return isHome ? `${style}<link rel="prefetch" href="${href}" as="style">` : style;
     });

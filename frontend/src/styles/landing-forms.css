@@ -1,0 +1,451 @@
+/* Consistent enquiry forms across all landing page designs. */
+body.ad-landing-enhanced main#main .lf-card {
+  --lf-pad: 1.5rem;
+  width: 100%;
+  min-width: 0;
+  padding: var(--lf-pad);
+  background: #fffefa;
+  border: 1px solid #cdd8d8;
+  border-radius: 1.15rem;
+  box-shadow: 0 16px 38px -24px rgb(6 59 85 / .38);
+  color: #28333b;
+  container-type: inline-size;
+  container-name: landing-form;
+}
+
+body.ad-landing-enhanced main#main form[data-landing-form]:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 1rem;
+  width: 100%;
+  min-width: 0;
+  color: #28333b;
+  text-align: left;
+}
+body.ad-landing-enhanced main#main form[data-landing-form] > * {
+  margin-top: 0;
+  margin-bottom: 0;
+  flex-shrink: 0;
+}
+body.ad-landing-enhanced main#main form[data-landing-form] [hidden],
+body.ad-landing-enhanced main#main .lf-card [hidden] {
+  display: none !important;
+}
+
+body.ad-landing-enhanced main#main form[data-landing-form] > .lf-header {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin: calc(-1 * var(--lf-pad)) calc(-1 * var(--lf-pad)) .15rem;
+  padding: 1.4rem var(--lf-pad) 1.3rem;
+  border: 0;
+  border-radius: calc(1.15rem - 1px) calc(1.15rem - 1px) 0 0;
+  background:
+    repeating-linear-gradient(160deg, transparent 0 13px, rgb(255 255 255 / .045) 13px 14px),
+    linear-gradient(120deg, #075477, #063b55);
+  color: #fff;
+}
+body.ad-landing-enhanced main#main form[data-landing-form] > .lf-header > p:first-child {
+  margin: 0;
+  color: #fff;
+  font-family: var(--font-display, "Manrope Variable", sans-serif);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -.015em;
+  overflow-wrap: anywhere;
+}
+body.ad-landing-enhanced main#main form[data-landing-form] > .lf-header > p:nth-child(2) {
+  margin: .5rem 0 0;
+  color: #edf3f5;
+  font-size: .95rem;
+  font-weight: 400;
+  line-height: 1.55;
+}
+
+body.ad-landing-enhanced main#main form[data-landing-form] > .lf-fields,
+body.ad-landing-enhanced main#main form[data-landing-form] .lf-preferences {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem .9rem;
+  align-items: start;
+}
+body.ad-landing-enhanced main#main form[data-landing-form] :is(.lf-fields, .lf-preferences) > div {
+  min-width: 0;
+  margin: 0;
+}
+body.ad-landing-enhanced main#main form[data-landing-form] label.label {
+  display: block;
+  margin: 0 0 .4rem;
+  color: #063b55;
+  font-size: .9rem;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: break-word;
+}
+body.ad-landing-enhanced main#main form[data-landing-form] label.label > span:not(.lf-required) {
+  color: #52616a;
+  font-size: .82rem;
+  font-weight: 400;
+}
+body.ad-landing-enhanced main#main form[data-landing-form] .lf-required {
+  color: #a63d0b;
+}
+body.ad-landing-enhanced main#main form[data-landing-form] .field,
+body.ad-landing-enhanced main#main #fee-dialog form[data-lead-form] .field {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 3rem;
+  padding: .65rem .8rem;
+  border: 1px solid #8b989b;
+  border-radius: .6rem;
+  background-color: #fff;
+  color: #1d303a;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.4;
+  box-shadow: none;
+  scroll-margin-top: 7rem;
+  scroll-margin-bottom: 6rem;
+  transition: border-color .15s, box-shadow .15s;
+}
+body.ad-landing-enhanced main#main form[data-landing-form] .field:hover {
+  border-color: #075477;
+}
+body.ad-landing-enhanced main#main form[data-landing-form] .field::placeholder {
+  color: #65737a;
+  opacity: 1;
+}
+body.ad-landing-enhanced main#main form[data-landing-form] .field:focus,
+body.ad-landing-enhanced main#main #fee-dialog form[data-lead-form] .field:focus {
+  border-color: #075477;
+  outline: 2px solid #075477;
+  outline-offset: 0;
+  box-shadow: 0 0 0 4px rgb(7 84 119 / .12);
+}
+body.ad-landing-enhanced main#main form[data-landing-form] .field[readonly] {
+  background-color: #f0f3f1;
+}
+body.ad-landing-enhanced main#main :is(form[data-landing-form], #fee-dialog form[data-lead-form]) .field[aria-invalid="true"] {
+  border-color: #b42318;
+  background-color: #fffafa;
+}
+body.ad-landing-enhanced main#main :is(form[data-landing-form], #fee-dialog form[data-lead-form]) [data-error-for] {
+  margin: .35rem 0 0;
+  color: #b42318;
+  font-size: .84rem;
+  font-weight: 400;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+body.ad-landing-enhanced main#main :is(form[data-landing-form], #fee-dialog form[data-lead-form]) [data-error-for]:empty {
+  display: none;
+}
+body.ad-landing-enhanced main#main form[data-landing-form] textarea.field {
+  min-height: 5.5rem;
+  resize: vertical;
+}
+body.ad-landing-enhanced main#main form[data-landing-form] select.field {
+  cursor: pointer;
+}
+
+body.ad-landing-enhanced main#main form[data-landing-form] :is(.ul-form-note, .ec-form-note, .ms-selection-note, .lm-selection-note, .wp-selection-note, .emc-form-summary, .lx-prefilled) {
+  margin: .45rem 0 0;
+  padding: .5rem .65rem;
+  border-radius: .45rem;
+  background: #edf4f5;
+  color: #075477;
+  font-size: .84rem;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+body.ad-landing-enhanced main#main form[data-landing-form] :is(.lf-more, .lf-selections) {
+  border: 1px solid #d8dfdc;
+  border-radius: .65rem;
+  background: #f6f5f0;
+  color: #35434b;
+}
+body.ad-landing-enhanced main#main form[data-landing-form] .lf-more > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  min-height: 2.85rem;
+  padding: .6rem .85rem;
+  color: #075477;
+  font-size: .92rem;
+  font-weight: 600;
+  line-height: 1.4;
+  list-style: none;
+  cursor: pointer;
+}
+body.ad-landing-enhanced main#main form[data-landing-form] .lf-more > summary::-webkit-details-marker {
+  display: none;
+}
+body.ad-landing-enhanced main#main form[data-landing-form] .lf-optional {
+  color: #52616a;
+  font-size: .82rem;
+  font-weight: 400;
+}
+body.ad-landing-enhanced main#main form[data-landing-form] .lf-chevron {
+  width: 1.1rem;
+  height: 1.1rem;
+  flex: none;
+  transition: transform .15s;
+}
+body.ad-landing-enhanced main#main form[data-landing-form] .lf-more[open] .lf-chevron {
+  transform: rotate(180deg);
+}
+body.ad-landing-enhanced main#main form[data-landing-form] .lf-more-content {
+  display: grid;
+  gap: 1rem;
+  padding: .25rem .85rem .9rem;
+}
+body.ad-landing-enhanced main#main form[data-landing-form] .lf-selections {
+  padding: .65rem .85rem;
+  background: #edf4f5;
+  border-color: #cbdde2;
+}
+body.ad-landing-enhanced main#main form[data-landing-form] .lf-selections > summary {
+  color: #075477;
+  font-size: .88rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+body.ad-landing-enhanced main#main form[data-landing-form] .lf-selections > p {
+  max-height: 12rem;
+  overflow-y: auto;
+  margin: .65rem 0 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  font-size: .86rem;
+  line-height: 1.55;
+}
+
+body.ad-landing-enhanced main#main form[data-landing-form] .lf-consent {
+  display: grid;
+  gap: .5rem;
+  font-size: .85rem;
+  line-height: 1.5;
+  color: #43525a;
+}
+body.ad-landing-enhanced main#main form[data-landing-form] .lf-consent > * {
+  margin: 0;
+}
+body.ad-landing-enhanced main#main form[data-landing-form] .lf-consent label {
+  display: flex;
+  align-items: flex-start;
+  gap: .6rem;
+  min-height: 1.6rem;
+  font-weight: 400;
+  cursor: pointer;
+}
+body.ad-landing-enhanced main#main form[data-landing-form] input[type="checkbox"] {
+  width: 1.15rem;
+  height: 1.15rem;
+  min-width: 1.15rem;
+  margin: .15rem 0 0;
+  accent-color: #075477;
+  cursor: pointer;
+  scroll-margin-top: 7rem;
+  scroll-margin-bottom: 6rem;
+}
+body.ad-landing-enhanced main#main form[data-landing-form] input[type="checkbox"][aria-invalid="true"] {
+  outline: 2px solid #b42318;
+  outline-offset: 2px;
+}
+body.ad-landing-enhanced main#main form[data-landing-form] .lf-consent a {
+  color: #075477;
+  text-decoration: underline;
+  text-underline-offset: .15em;
+}
+
+body.ad-landing-enhanced main#main form[data-landing-form] > button[type="submit"] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .6rem;
+  width: 100%;
+  min-height: 3.25rem;
+  padding: .75rem 1rem;
+  border: 1px solid #b8460c;
+  border-radius: .65rem;
+  background: #b8460c;
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  cursor: pointer;
+  transition: background-color .15s, box-shadow .15s;
+}
+body.ad-landing-enhanced main#main form[data-landing-form] > button[type="submit"]:hover:not(:disabled) {
+  background: #963a0a;
+  border-color: #963a0a;
+  box-shadow: 0 5px 12px -5px rgb(150 58 10 / .5);
+}
+body.ad-landing-enhanced main#main :is(form[data-landing-form], #fee-dialog form[data-lead-form]) button[type="submit"]:disabled {
+  opacity: .8;
+  cursor: wait;
+}
+body.ad-landing-enhanced main#main form[data-landing-form][aria-busy="true"] > button[type="submit"]::before {
+  content: "";
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid rgb(255 255 255 / .4);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: lf-spin .7s linear infinite;
+}
+@keyframes lf-spin { to { transform: rotate(360deg); } }
+
+body.ad-landing-enhanced main#main :is(form[data-landing-form], #fee-dialog form[data-lead-form]) [data-form-error]:not(:empty) {
+  padding: .75rem .85rem;
+  border: 1px solid #efc2bd;
+  border-radius: .6rem;
+  background: #fff4f2;
+  color: #a52218;
+  font-size: .88rem;
+  line-height: 1.5;
+}
+body.ad-landing-enhanced main#main form[data-landing-form] [data-form-error][data-success="true"]:not(:empty) {
+  border-color: #b8d8c7;
+  background: #eff8f2;
+  color: #17643e;
+}
+body.ad-landing-enhanced main#main form[data-landing-form] .lf-fallback {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: .6rem;
+}
+body.ad-landing-enhanced main#main form[data-landing-form] .lf-fallback a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+  min-height: 2.85rem;
+  padding: .5rem .65rem;
+  border: 1px solid #b9cbd0;
+  border-radius: .6rem;
+  background: #fff;
+  color: #075477;
+  font-size: .88rem;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+body.ad-landing-enhanced main#main form[data-landing-form] .lf-noscript {
+  font-size: .88rem;
+  line-height: 1.5;
+}
+body.ad-landing-enhanced main#main form[data-landing-form] .lf-noscript a {
+  color: #075477;
+  text-decoration: underline;
+}
+body.ad-landing-enhanced main#main form[data-landing-form] :is(button, summary, a, input[type="checkbox"]):focus-visible {
+  outline: 3px solid #075477;
+  outline-offset: 3px;
+}
+body.ad-landing-enhanced main#main .lf-card > [data-form-success]:not([hidden]) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 16rem;
+}
+
+@container landing-form (min-width: 23rem) {
+  body.ad-landing-enhanced main#main form[data-landing-form] > .lf-fields,
+  body.ad-landing-enhanced main#main form[data-landing-form] .lf-preferences {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  body.ad-landing-enhanced main#main form[data-landing-form] > .lf-fields > .lf-full {
+    grid-column: 1 / -1;
+  }
+  body.ad-landing-enhanced main#main form[data-landing-form] > .lf-fields > div:has(> :is(.ul-form-note, .ec-form-note, .ms-selection-note, .lm-selection-note, .wp-selection-note, .emc-form-summary, .lx-prefilled):not([hidden])) {
+    grid-column: 1 / -1;
+  }
+}
+/* If the product expands because selections are attached, keep the preceding field from leaving a gap. */
+@container landing-form (min-width: 23rem) {
+  body.ad-landing-enhanced main#main form[data-landing-form] > .lf-fields:has(> div:last-child:not(.lf-full) > :is(.ul-form-note, .ec-form-note, .ms-selection-note, .lm-selection-note, .wp-selection-note, .emc-form-summary, .lx-prefilled):not([hidden])) > div:nth-last-child(2) {
+    grid-column: 1 / -1;
+  }
+}
+
+body.ad-landing-enhanced main#main form[data-landing-form] > .lf-next {
+  display: none;
+}
+@media (min-width: 64rem) {
+  body.ad-landing-enhanced main#main #quote > .lf-card > form[data-landing-form]:not([hidden]) > .lf-next {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+    justify-content: center;
+    gap: .65rem;
+    padding: .9rem 1rem;
+    border-radius: .65rem;
+    background: #f6f5f0;
+  }
+}
+body.ad-landing-enhanced main#main form[data-landing-form] .lf-next-title {
+  margin: 0;
+  color: #063b55;
+  font-size: .88rem;
+  font-weight: 600;
+}
+body.ad-landing-enhanced main#main form[data-landing-form] .lf-next ol {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+body.ad-landing-enhanced main#main form[data-landing-form] .lf-next li {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  margin: 0;
+  color: #43525a;
+  font-size: .8rem;
+  font-weight: 400;
+  line-height: 1.4;
+}
+body.ad-landing-enhanced main#main form[data-landing-form] .lf-next li > span:first-child {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: #e8f0f3;
+  color: #075477;
+  font-weight: 600;
+}
+@media (max-width: 47.99rem) {
+  body.ad-landing-enhanced main#main .lf-card {
+    --lf-pad: 1.1rem;
+  }
+  body.ad-landing-enhanced main#main form[data-landing-form] > .lf-header > p:first-child {
+    font-size: 1.35rem;
+  }
+}
+@media (max-width: 22rem) {
+  body.ad-landing-enhanced main#main .lf-card {
+    --lf-pad: .9rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.ad-landing-enhanced main#main form[data-landing-form] *,
+  body.ad-landing-enhanced main#main form[data-landing-form] *::before {
+    transition: none !important;
+    animation: none !important;
+  }
+}

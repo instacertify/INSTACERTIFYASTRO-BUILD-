@@ -1,0 +1,915 @@
+/* Shared alignment, typography and full-width content for landing pages. */
+body.ad-landing-enhanced main#main :is(h1, h2) {
+  font-weight: 700;
+}
+body.ad-landing-enhanced main#main :is(h3, h4, h5, h6) {
+  font-weight: 600;
+}
+body.ad-landing-enhanced main :is(h1, h2, h3, h4) :is(a, span, strong) {
+  font-weight: inherit;
+}
+body.ad-landing-enhanced main#main :is(.ul-declaration, .ec-declaration, .ms-declaration, .lm-declaration, .wp-declaration) h2 {
+  font-size: .95rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+body.ad-landing-enhanced main :is(strong, b):not(:is(h1, h2, h3, h4) *) {
+  font-weight: 600;
+}
+body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main :is(h1, h2) {
+  max-width: none;
+  text-wrap: pretty;
+}
+body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main h1 {
+  font-size: clamp(2.3rem, 3.6vw, 3.35rem);
+  line-height: 1.12;
+  letter-spacing: -.025em;
+}
+body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main h2:not(:is(.ul-declaration, .ec-declaration, .ms-declaration, .lm-declaration, .wp-declaration) h2) {
+  font-size: clamp(1.65rem, 2.5vw, 2.15rem);
+  line-height: 1.22;
+  letter-spacing: -.02em;
+}
+body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main :is(:is(.ul-kicker, .ec-kicker, .ms-kicker, .lm-kicker, .wp-kicker), :is(.ul-eyebrow, .ec-eyebrow, .ms-eyebrow, .lm-eyebrow, .wp-eyebrow)) {
+  font-size: .95rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main :is(:is(.ul-lead, .ec-lead, .ms-lead, .lm-lead, .wp-lead), :is(.ul-copy, .ec-copy, .ms-copy, .lm-copy, .wp-copy)) {
+  max-width: none;
+  font-weight: 400;
+}
+body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main :is(:is(.ul-heading, .ec-heading, .ms-heading, .lm-heading, .wp-heading), :is(.ul-heading-row, .ec-heading-row, .ms-heading-row, .lm-heading-row, .wp-heading-row) > div:first-child) {
+  max-width: none;
+}
+body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main :is(:is(.ul-heading, .ec-heading, .ms-heading, .lm-heading, .wp-heading), :is(.ul-heading-row, .ec-heading-row, .ms-heading-row, .lm-heading-row, .wp-heading-row)) :is(p, .rich-copy) {
+  max-width: none;
+}
+body.ad-landing-enhanced main#main :is(
+  :is(.ul-primary, .ec-primary, .ms-primary, .lm-primary, .wp-primary), :is(.ul-secondary, .ec-secondary, .ms-secondary, .lm-secondary, .wp-secondary), :is(.ul-link, .ec-link, .ms-link, .lm-link, .wp-link), :is(.ul-whatsapp, .ec-whatsapp, .ms-whatsapp, .lm-whatsapp, .wp-whatsapp),
+  .showcase-link, .btn, .lx-btn, .lx-card-actions, .lx-card-actions a,
+  summary, legend, dt,
+  form[data-lead-form] label.label
+) {
+  font-weight: 600;
+}
+body.ad-landing-enhanced main :is(:is(.ul-hero-points, .ec-hero-points, .ms-hero-points, .lm-hero-points, .wp-hero-points), :is(.ul-benefits, .ec-benefits, .ms-benefits, .lm-benefits, .wp-benefits)) strong {
+  font-weight: 600;
+}
+body.ad-landing-enhanced main form[data-lead-form] > div:first-child > p:first-child {
+  font-weight: 700;
+}
+body.ad-landing-enhanced main form[data-lead-form] :is(input:not([type="submit"]), select, textarea) {
+  font-weight: 400;
+}
+body.ad-landing-enhanced main .container-page {
+  width: 100%;
+}
+body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main :is(:is(.ul-section, .ec-section, .ms-section, .lm-section, .wp-section)) {
+  padding-block: 3rem;
+}
+
+/* Restore the highlighted service card overridden by the previous landing template. */
+body.ad-landing-enhanced.unified-landing main > section#options .ul-services article.ul-dark,
+body.ad-landing-enhanced.unified-landing main > section#options .ul-services article.ul-dark:hover {
+  background: linear-gradient(145deg, #075477, #063b55);
+  border: 0;
+  border-radius: 1rem;
+  padding: 1.5rem;
+  color: #fff;
+}
+
+@media (min-width: 64rem) {
+  body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main :is(.ul-hero-grid, .ec-hero-grid, .ms-hero-grid, .lm-hero-grid, .wp-hero-grid) {
+    grid-template-columns: minmax(0, 1.25fr) minmax(20rem, .85fr);
+    gap: 4.5rem;
+    align-items: stretch;
+  }
+  body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main :is(.ul-hero-copy, .ec-hero-copy, .ms-hero-copy, .lm-hero-copy, .wp-hero-copy) {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-self: stretch;
+  }
+  body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main :is(.ul-hero-copy, .ec-hero-copy, .ms-hero-copy, .lm-hero-copy, .wp-hero-copy) > * {
+    flex-shrink: 0;
+  }
+  body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main :is(.ul-hero-copy, .ec-hero-copy, .ms-hero-copy, .lm-hero-copy, .wp-hero-copy) > :is(.ul-hero-points, .ec-benefits, .ms-benefits, .lm-benefits) {
+    flex: 1 0 auto;
+    align-content: center;
+  }
+  body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main .wp-hero-copy > .wp-hero-connect {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main :is(.ul-hero-form, .ec-hero-form, .ms-hero-form, .lm-hero-form, .wp-hero-form) {
+    display: flex;
+    flex-direction: column;
+    align-self: stretch;
+  }
+  body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main :is(.ul-hero-form, .ec-hero-form, .ms-hero-form, .lm-hero-form, .wp-hero-form) > .card {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+  }
+  body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main :is(.ul-hero-form, .ec-hero-form, .ms-hero-form, .lm-hero-form, .wp-hero-form) > .card > form[data-lead-form]:not([hidden]) {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main :is(.ul-split, .ul-documents, .ul-closing, .ec-closing, .ms-closing, .lm-closing, .wp-closing,
+    .ms-documents, .lm-documents, .ec-prepare, .wp-readiness, .ip-chart-grid) {
+    align-items: stretch;
+  }
+  body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main .ul-questions {
+    padding-top: 0;
+  }
+
+  body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main .ul-split > .ul-figure {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main .ul-split > .ul-figure > .ul-photo {
+    flex: 1 1 auto;
+    height: 100%;
+    min-height: 0;
+  }
+  body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main .ul-split > img.ul-photo {
+    height: 100%;
+    align-self: stretch;
+  }
+  body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main .ul-split > div:not(.ul-benefits) {
+    display: flex;
+    flex-direction: column;
+  }
+  body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main .ul-split > div:not(.ul-benefits) > :last-child:not(.ul-heading) {
+    margin-bottom: 0;
+  }
+  body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main #about .ul-split > div > .ul-about-details {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main #about .ul-split > div > .ul-about-details > details {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main #about .ul-split > div > .ul-checks {
+    flex: 1 0 auto;
+    align-content: space-around;
+    padding-top: 1rem;
+    border-top: 1px solid #dcdbd0;
+  }
+  body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main #about .ul-split > div > .ul-checks > li {
+    align-self: center;
+  }
+  body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main .ul-split > .ul-benefits-compact {
+    grid-auto-rows: 1fr;
+    align-content: stretch;
+  }
+  body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main .ul-split > .ul-benefits-compact > .ul-item {
+    display: flex;
+    flex-direction: column;
+  }
+
+  body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main .ul-documents > div:first-child {
+    display: flex;
+    flex-direction: column;
+  }
+  body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main .ul-documents > div:first-child > img.ul-photo {
+    flex: 1 1 0;
+    height: 0;
+    min-height: 14rem;
+    aspect-ratio: auto;
+  }
+  body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main .ul-documents:not(:has(> div:first-child > img.ul-photo)) > div:first-child {
+    justify-content: space-between;
+  }
+  body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main :is(.ul-doc-groups, .ms-checklists, .lm-checklists) {
+    align-self: stretch;
+    grid-auto-rows: 1fr;
+  }
+  body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main .ul-doc-group {
+    display: flex;
+    flex-direction: column;
+  }
+  body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main .ul-doc-group > legend {
+    float: left;
+    width: 100%;
+  }
+  body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main .ul-doc-group > ul {
+    clear: both;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+  }
+  body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main .ul-doc-group > ul > li {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main :is(.ul-closing > div:not(.ul-closing-form):not(.ec-waves), .ec-closing-copy, .ms-closing-copy, .lm-closing-copy, .wp-closing-copy) {
+    display: flex;
+    flex-direction: column;
+    align-self: stretch;
+  }
+  body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main :is(.ul-closing > div > .ul-contact, .ec-closing-copy > .ec-contact, .ms-closing-copy > .ms-contact, .lm-closing-copy > .lm-contact, .wp-closing-copy > .wp-contact) {
+    margin-top: auto;
+    padding-top: 1.5rem;
+    border-top: 1px solid rgb(255 255 255 / .3);
+  }
+
+  body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main :is(.ms-reg-panel, .lm-reg-panel, .wp-reg-panel) > :is(.ms-reg-copy, .lm-reg-copy, .wp-reg-copy) {
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    padding: .25rem 0;
+  }
+  body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main :is(.ms-reg-copy, .lm-reg-copy, .wp-reg-copy) > :is(.ms-actions, .lm-actions, .wp-actions) {
+    margin-top: auto;
+    padding-top: 1.25rem;
+  }
+
+  body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main .ul-faq-layout > .ul-heading,
+  body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main :is(.ec-faq-layout, .ms-faq-layout, .lm-faq-layout, .wp-faq-layout) > div:first-child {
+    align-self: start;
+    position: sticky;
+    top: 6rem;
+    margin-bottom: 0;
+  }
+
+  body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main .showcase-layout:not(.showcase-side) .showcase-link {
+    justify-self: end;
+  }
+  body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main .showcase-layout.showcase-side {
+    align-items: stretch;
+  }
+  body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main .showcase-layout.showcase-side .showcase-copy {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main .showcase-layout.showcase-side .showcase-link {
+    margin-top: auto;
+  }
+
+  body.ad-landing-enhanced.unified-landing main #offices .ul-grid:has(> :nth-child(4):last-child),
+  body.ad-landing-enhanced.unified-landing main #scope .ul-grid:has(> :nth-child(4):last-child) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  body.ad-landing-enhanced.unified-landing main .ul-grid:has(> :nth-child(2):last-child) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  body.ad-landing-enhanced.unified-landing main .ul-grid:has(> :only-child) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  body.ad-landing-enhanced.unified-landing main .ul-benefits:not(.ul-benefits-compact):has(> :nth-child(3):last-child) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main fieldset.wp-documents {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 1.5rem;
+    align-content: stretch;
+    align-items: stretch;
+  }
+}
+
+body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main fieldset.wp-documents > legend {
+  float: left;
+  width: 100%;
+  grid-column: 1 / -1;
+}
+body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main fieldset.wp-documents > label {
+  align-items: flex-start;
+  min-width: 0;
+}
+
+body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main .ul-explorer-detail {
+  display: flex;
+  flex-direction: column;
+}
+body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main .ul-explorer-detail > [data-ul-explore-panel]:not([hidden]) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main .ul-explorer-detail [data-ul-explore-panel] > .ul-select-check {
+  margin-top: auto;
+}
+body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main .ul-explorer-detail [data-ul-explore-panel] > :nth-last-child(2) {
+  margin-bottom: 1.25rem;
+}
+
+body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main :is(.ms-case-image, .lm-case-image, .wp-case-image) {
+  flex: none;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+}
+body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main :is(.ms-case-image, .lm-case-image, .wp-case-image) img {
+  width: 100%;
+  height: 100%;
+}
+
+body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main .showcase-grid > li > figure {
+  height: 100%;
+}
+body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main .showcase-grid > li .showcase-photo {
+  flex: 1 1 auto;
+}
+
+body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main #offices .ul-item {
+  display: flex;
+  flex-direction: column;
+}
+body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main #offices .ul-item > .ul-actions {
+  margin-top: auto;
+  padding-top: .5rem;
+}
+body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main .ul-related a {
+  font-weight: 500;
+}
+
+@media (max-width: 63.99rem) {
+  body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main :is(.ul-hero-form, .ec-hero-form, .ms-hero-form, .lm-hero-form, .wp-hero-form) {
+    width: 100%;
+    max-width: none;
+    margin-inline: 0;
+  }
+  body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main fieldset.wp-documents {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+}
+@media (min-width: 48rem) and (max-width: 63.99rem) {
+  body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main fieldset.wp-documents {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 1.5rem;
+  }
+}
+@media (max-width: 47.99rem) {
+  body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main h1 {
+    font-size: 2.25rem;
+  }
+  body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main :is(:is(.ul-section, .ec-section, .ms-section, .lm-section, .wp-section)) {
+    padding-block: 2.5rem;
+  }
+  body.ad-landing-enhanced.unified-landing main > section#options .ul-services article.ul-dark,
+  body.ad-landing-enhanced.unified-landing main > section#options .ul-services article.ul-dark:hover {
+    padding: 1.25rem;
+  }
+}
+
+body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main [hidden] {
+  display: none !important;
+}
+
+/* Keep expanded gallery images consistent with the height of the other photos. */
+@media (min-width: 48rem) {
+  body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main .showcase-grid {
+    container-type: inline-size;
+  }
+  body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main .showcase-grid > li[data-landing-fill] .showcase-photo {
+    aspect-ratio: auto;
+    height: calc((100cqw - 1.5rem) / 2 * .75);
+  }
+}
+@media (min-width: 64rem) {
+  body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main .showcase-layout:not(.showcase-side) .showcase-grid > li[data-landing-fill] .showcase-photo {
+    height: calc((100cqw - 3rem) / 3 * .75);
+  }
+}
+
+@media (min-width: 48rem) {
+  body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main .showcase-grid > li[data-landing-fill] .showcase-photo {
+    background: #fff;
+  }
+  body.ad-landing-enhanced:is(.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing) main .showcase-grid > li[data-landing-fill] .showcase-photo img {
+    object-fit: contain;
+  }
+}
+
+/* Content added or edited in the backend on dedicated landing pages. */
+body.ad-landing-enhanced main#main section.lc-section {
+  padding-block: 3rem;
+  background: var(--color-tint, #f6f5f0);
+  color: #33434b;
+  scroll-margin-top: 5rem;
+}
+body.ad-landing-enhanced main .lc-heading {
+  width: 100%;
+  margin-bottom: 1.5rem;
+}
+body.ad-landing-enhanced main :is(.lc-section, .lc-card) :is(h2, h3) {
+  font-family: "Manrope Variable", Manrope, sans-serif;
+  color: #063b55;
+  margin: 0 0 .75rem;
+  overflow-wrap: anywhere;
+}
+body.ad-landing-enhanced main :is(.lc-section, .lc-card) h3 {
+  font-size: 1.15rem;
+  line-height: 1.4;
+}
+body.ad-landing-enhanced main :is(.lc-rich, .lc-card > p, .lc-note, .lc-figure figcaption, .lc-photo figcaption) {
+  font-weight: 400;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+body.ad-landing-enhanced main .lc-rich :is(p, ul, ol) {
+  margin: 0 0 .75rem;
+}
+body.ad-landing-enhanced main .lc-rich > :last-child {
+  margin-bottom: 0;
+}
+body.ad-landing-enhanced main .lc-eyebrow {
+  margin: 0 0 .75rem;
+  color: #075477;
+  font-size: .95rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+body.ad-landing-enhanced main :is(.lc-grid, .lc-doc-groups) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  align-items: stretch;
+}
+body.ad-landing-enhanced main .lc-card {
+  display: flex;
+  flex-direction: column;
+  gap: .75rem;
+  min-width: 0;
+  margin: 0;
+  padding: 1.5rem;
+  border: 1px solid #dcded6;
+  border-radius: 1rem;
+  background: #fff;
+  overflow-wrap: anywhere;
+}
+body.ad-landing-enhanced main .lc-card > :is(h2, h3, p) {
+  margin: 0;
+}
+body.ad-landing-enhanced main#main .lc-dark {
+  background: linear-gradient(145deg, #075477, #063b55);
+  border-color: transparent;
+  color: #fff;
+}
+body.ad-landing-enhanced main#main .lc-dark :is(h2, h3, p, li, div) {
+  color: #fff;
+}
+body.ad-landing-enhanced main .lc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem 1.25rem;
+  margin-top: auto;
+  padding-top: .5rem;
+}
+body.ad-landing-enhanced main .lc-link {
+  color: #075477;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+body.ad-landing-enhanced main .lc-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.9rem;
+  margin-top: 1.25rem;
+  padding: .65rem 1.2rem;
+  border-radius: .6rem;
+  background: #b8460c;
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+}
+body.ad-landing-enhanced main .lc-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: .75rem;
+  object-fit: cover;
+}
+body.ad-landing-enhanced main .lc-card > .lc-image {
+  aspect-ratio: 16 / 10;
+}
+body.ad-landing-enhanced main .lc-hero-image {
+  margin-top: 1.5rem;
+  max-height: 22rem;
+  object-fit: contain;
+}
+body.ad-landing-enhanced main .lc-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem;
+  align-items: stretch;
+}
+body.ad-landing-enhanced main :is(.lc-copy, .lc-figure) {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+}
+body.ad-landing-enhanced main .lc-figure > .lc-image {
+  flex: 1 1 auto;
+  min-height: 12rem;
+}
+body.ad-landing-enhanced main .lc-details {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+body.ad-landing-enhanced main .lc-details h3 {
+  margin-bottom: .35rem;
+}
+body.ad-landing-enhanced main .lc-checks {
+  display: grid;
+  gap: .65rem;
+  margin: 1rem 0 0;
+  padding: 0 0 0 1.25rem;
+  list-style: disc;
+  line-height: 1.6;
+}
+body.ad-landing-enhanced main .lc-doc-groups ul {
+  display: grid;
+  gap: .65rem;
+  margin: 0;
+  padding-left: 1.25rem;
+  list-style: disc;
+  line-height: 1.6;
+}
+body.ad-landing-enhanced main .lc-related a {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.5rem;
+  padding: .85rem 1rem;
+  border: 1px solid #dcded6;
+  border-radius: .75rem;
+  background: #fff;
+  color: #075477;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+body.ad-landing-enhanced main .lc-related > li {
+  display: flex;
+  min-width: 0;
+}
+body.ad-landing-enhanced main :is(.lc-related a, .lc-link):hover {
+  color: #063b55;
+  border-color: #075477;
+}
+body.ad-landing-enhanced main :is(.lc-related a, .lc-link, .lc-button):focus-visible {
+  outline: 3px solid #f36b21;
+  outline-offset: 3px;
+}
+body.ad-landing-enhanced main .lc-video {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 1rem;
+  background: #063b55;
+}
+body.ad-landing-enhanced main .lc-video iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+body.ad-landing-enhanced main .lc-hero-points {
+  display: grid;
+  gap: .75rem;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+body.ad-landing-enhanced main .lc-hero-points :is(strong, small) {
+  display: block;
+}
+body.ad-landing-enhanced main .lc-note {
+  margin-top: 1rem;
+}
+body.ad-landing-enhanced main dl.lc-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding-block: 1.5rem;
+}
+body.ad-landing-enhanced main dl.lc-stats > div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: center;
+  text-align: center;
+}
+body.ad-landing-enhanced main dl.lc-stats dd {
+  margin: 0;
+  color: #075477;
+  font-family: "Manrope Variable", Manrope, sans-serif;
+  font-size: 1.8rem;
+  font-weight: 700;
+}
+body.ad-landing-enhanced main details > .lc-rich {
+  padding: 0 1rem 1rem;
+}
+body.ad-landing-enhanced main#main :is(h1, h2, h3, h4) {
+  overflow-wrap: break-word;
+}
+
+@media (min-width: 48rem) {
+  body.ad-landing-enhanced main :is(.lc-grid, .lc-doc-groups) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  body.ad-landing-enhanced main dl.lc-stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (min-width: 64rem) {
+  body.ad-landing-enhanced main .lc-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  body.ad-landing-enhanced main .lc-grid:has(> :nth-child(2):last-child) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  body.ad-landing-enhanced main .lc-grid:has(> :nth-child(4):last-child) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  body.ad-landing-enhanced main .lc-grid:has(> :only-child) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  body.ad-landing-enhanced main .lc-split {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  body.ad-landing-enhanced main .lc-split > .lc-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 47.99rem) {
+  body.ad-landing-enhanced main#main section.lc-section {
+    padding-block: 2.5rem;
+  }
+  body.ad-landing-enhanced main .lc-card {
+    padding: 1.25rem;
+  }
+}
+
+/* Previous landing design, available as a backend design choice. */
+body.ad-landing-enhanced.previous-landing main#main :is(h1, h2) {
+  max-width: none;
+  text-wrap: pretty;
+  font-weight: 700;
+}
+body.ad-landing-enhanced.previous-landing main#main h1 {
+  font-size: clamp(2.3rem, 3.6vw, 3.35rem);
+  line-height: 1.12;
+  letter-spacing: -.025em;
+}
+body.ad-landing-enhanced.previous-landing main#main h2:not(#declaration-h) {
+  font-size: clamp(1.65rem, 2.5vw, 2.15rem);
+  line-height: 1.22;
+  letter-spacing: -.02em;
+}
+body.ad-landing-enhanced.previous-landing main#main h2#declaration-h {
+  font-size: .95rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+body.ad-landing-enhanced.previous-landing main .container-page :is(.max-w-2xl, .max-w-3xl, .max-w-4xl):not(figure):not(img) {
+  max-width: none;
+  width: 100%;
+}
+@media (min-width: 64rem) {
+  body.ad-landing-enhanced.previous-landing main .lx-hero-grid {
+    grid-template-columns: minmax(0, 1.25fr) minmax(20rem, .85fr);
+    column-gap: 4.5rem;
+    align-items: stretch;
+  }
+  body.ad-landing-enhanced.previous-landing main .lx-hero-copy {
+    display: flex;
+    flex-direction: column;
+    align-self: stretch;
+  }
+  body.ad-landing-enhanced.previous-landing main .lx-hero-copy > ul {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  body.ad-landing-enhanced.previous-landing main .lx-hero-grid > #quote {
+    display: flex;
+    flex-direction: column;
+    align-self: stretch;
+  }
+  body.ad-landing-enhanced.previous-landing main .lx-hero-grid > #quote > .card {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+  }
+  body.ad-landing-enhanced.previous-landing main .lx-hero-grid > #quote > .card > form[data-lead-form]:not([hidden]) {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  body.ad-landing-enhanced.previous-landing main section > .container-page.grid {
+    align-items: stretch;
+  }
+}
+@media (max-width: 47.99rem) {
+  body.ad-landing-enhanced.previous-landing main#main h1 {
+    font-size: 2.25rem;
+  }
+}
+body.ad-landing-enhanced.previous-landing main [hidden] {
+  display: none !important;
+}
+
+/* Shared related reading on every landing page. */
+body.ad-landing-enhanced main#main section.lq-related {
+  position: relative;
+  padding-block: 3rem;
+  background: var(--color-tint, #f6f5f0);
+  color: #28333b;
+  border-top: 1px solid #dedfd7;
+  scroll-margin-top: 5rem;
+}
+body.ad-landing-enhanced main#main .lq-head { margin-bottom: 1.5rem; }
+body.ad-landing-enhanced main#main .lq-head h2 {
+  margin: 0;
+  color: #063b55;
+  font-family: var(--font-display, 'Manrope Variable', sans-serif);
+  font-size: clamp(1.65rem, 2.5vw, 2.15rem);
+  font-weight: 700;
+  line-height: 1.22;
+  letter-spacing: -.02em;
+  max-width: none;
+}
+body.ad-landing-enhanced main#main .lq-head p {
+  margin: .65rem 0 0;
+  color: #46545c;
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.6;
+}
+body.ad-landing-enhanced main#main ul.lq-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+body.ad-landing-enhanced main#main .lq-grid > li { min-width: 0; margin: 0; padding: 0; }
+body.ad-landing-enhanced main#main .lq-grid a {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: .6rem;
+  width: 100%;
+  height: 100%;
+  padding: 1.25rem;
+  border: 1px solid #d5d9d5;
+  border-radius: .9rem;
+  background: #fffefa;
+  color: #28333b;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  transition: border-color .15s, box-shadow .15s;
+}
+body.ad-landing-enhanced main#main .lq-grid a:hover {
+  border-color: #075477;
+  box-shadow: 0 6px 18px rgb(6 59 85 / .08);
+}
+body.ad-landing-enhanced main#main .lq-kind {
+  color: #075477;
+  font-size: .8rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+body.ad-landing-enhanced main#main .lq-grid strong {
+  color: #063b55;
+  font-family: var(--font-display, 'Manrope Variable', sans-serif);
+  font-size: 1.1rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+body.ad-landing-enhanced main#main .lq-text {
+  color: #46545c;
+  font-size: .95rem;
+  font-weight: 400;
+  line-height: 1.6;
+}
+body.ad-landing-enhanced main#main .lq-more {
+  display: flex;
+  gap: .35rem;
+  margin-top: auto;
+  padding-top: .35rem;
+  color: #075477;
+  font-size: .9rem;
+  font-weight: 600;
+}
+body.ad-landing-enhanced main#main .lq-directory {
+  margin-top: 1.25rem;
+  border: 1px solid #d5d9d5;
+  border-radius: .9rem;
+  background: #fffefa;
+  padding: 1rem 1.25rem;
+}
+body.ad-landing-enhanced main#main .lq-directory summary {
+  cursor: pointer;
+  color: #075477;
+  font-weight: 600;
+}
+body.ad-landing-enhanced main#main .lq-directory ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: .5rem 1.5rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+body.ad-landing-enhanced main#main .lq-directory li { margin: 0; padding: 0; }
+body.ad-landing-enhanced main#main .lq-directory a {
+  display: flex;
+  align-items: center;
+  min-height: 2.5rem;
+  color: #075477;
+  font-size: .95rem;
+  font-weight: 400;
+  text-decoration: underline;
+  text-underline-offset: .15em;
+}
+body.ad-landing-enhanced main#main .lq-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  margin-top: 1.25rem;
+}
+body.ad-landing-enhanced main#main .lq-bottom p {
+  margin: 0;
+  color: #46545c;
+  font-size: .9rem;
+  font-weight: 400;
+  line-height: 1.6;
+}
+body.ad-landing-enhanced main#main .lq-bottom p a {
+  color: #075477;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: .15em;
+}
+body.ad-landing-enhanced main#main a.lq-quote {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: .65rem 1.2rem;
+  border-radius: .6rem;
+  background: #b8460c;
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+}
+body.ad-landing-enhanced main#main a.lq-quote:hover { background: #963a0a; }
+body.ad-landing-enhanced main#main .lq-related a:focus-visible {
+  outline: 3px solid #075477;
+  outline-offset: 3px;
+}
+body.ad-landing-enhanced main#main .lx-card h3 a {
+  color: inherit;
+  text-decoration: none;
+}
+body.ad-landing-enhanced main#main .lx-card h3 a:hover {
+  color: #075477;
+  text-decoration: underline;
+  text-underline-offset: .15em;
+}
+body.ad-landing-enhanced main#main #landing-declaration { scroll-margin-top: 5rem; }
+@media (max-width: 63.99rem) {
+  body.ad-landing-enhanced main#main ul.lq-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 39.99rem) {
+  body.ad-landing-enhanced main#main section.lq-related { padding-block: 2rem; }
+  body.ad-landing-enhanced main#main ul.lq-grid { grid-template-columns: minmax(0, 1fr); }
+  body.ad-landing-enhanced main#main .lq-bottom { flex-direction: column; align-items: stretch; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.ad-landing-enhanced main#main .lq-grid a { transition: none; }
+}

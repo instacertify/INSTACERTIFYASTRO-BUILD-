@@ -17,8 +17,9 @@ import RichCopy from './RichCopy.astro';
 import CtaBand from './CtaBand.astro';
 import LogoMarquee from './LogoMarquee.astro';
 import ServiceSection from './ServiceSection.astro';
-import { fillCopy, formatDate, getContactBoxes, getHome, getPageCopy, getPosts, getService, getServices, getSite, getStandardCategories, getTestCategories, getTestimonials, servicesByPaths } from '../lib/content';
+import { fillCopy, getContactBoxes, getHome, getPageCopy, getPosts, getService, getServices, getSite, getStandardCategories, getTestCategories, getTestimonials, servicesByPaths } from '../lib/content';
 import { isCanonicalIndexable, officialSources, relatedGuides } from '../lib/relatedContent';
+import { landingsForService } from '../lib/landingQuality';
 import { breadcrumbSchema, trailFor } from '../lib/breadcrumbs';
 import { faqSchema, howToSchema, reviewerPerson, schemaText } from '../lib/schema';
 import { createAutolinker } from '../lib/autolink';
@@ -83,6 +84,7 @@ const relatedServices = related.length ? related : all.filter((s) =>
   s.path !== service.path && s.kind === service.kind && isCanonicalIndexable(s.url, s.seo) && !/fmcs/i.test(`${s.title} ${s.path}`),
 ).slice(0, 4);
 const guides = relatedGuides(service, await getPosts('blog'));
+const serviceLandings = await landingsForService(service);
 const sources = officialSources(service);
 
 const trail = trailFor(service.path, service.title, copy).map((item) => {
@@ -267,8 +269,8 @@ const jsonLd: Record<string, unknown>[] = [
 if (d.steps?.length) {
   jsonLd.push(howToSchema(h.steps ?? fillCopy(words.steps, { title: service.title }), d.steps));
 }
-if (d.faqs?.length) {
-  jsonLd.push(faqSchema(d.faqs));
+if (faqItems.length) {
+  jsonLd.push(faqSchema(faqItems));
 }
 ---
 
@@ -290,7 +292,6 @@ if (d.faqs?.length) {
             {site.contact.whatsapp && <a href={whatsapp} target="_blank" rel="noopener" class="btn-whatsapp" data-track="whatsapp"><Icon name="whatsapp" class="size-4" />{expert.chat}</a>}
           </div>
         )}
-        {service.updatedAt && <p class="mt-3 text-sm text-slate-500">{words.updated} <time datetime={service.updatedAt}>{formatDate(service.updatedAt)}</time></p>}
         {!priority && <ReviewedBy seo={seo} class="mt-3" />}
 
         <ReviewProof site={site} testimonials={testimonials} tone="light" class="mt-6" />
@@ -660,7 +661,6 @@ if (d.faqs?.length) {
             <p class="text-sm font-semibold text-slate-500">{words.reviewedBy}</p>
             <h2 id="reviewer-h" class="mt-2 text-xl leading-tight font-bold text-slate-950 sm:text-2xl">{seo.reviewer}</h2>
             {seo.reviewerCredentials && <p class="mt-1.5 font-semibold text-brand-700">{seo.reviewerCredentials}</p>}
-            {seo.reviewedAt && <p class="mt-3 text-sm text-slate-500">{words.lastReviewed} {new Date(seo.reviewedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}</p>}
           </article>
         )}
       </div>
@@ -674,6 +674,21 @@ if (d.faqs?.length) {
                 <li>
                   <a href={s.url} class="group flex items-center justify-between gap-3 py-2.5 text-base text-slate-700 hover:text-brand-700">
                     {s.title}<Icon name="chevron-right" class="size-4 shrink-0 text-slate-300 group-hover:text-brand-700" />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
+
+        {serviceLandings.length > 0 && (
+          <nav aria-labelledby="service-landings-h" class="card order-2 rounded-[1.25rem] p-5 lg:order-none">
+            <h2 id="service-landings-h" class="text-base font-bold text-slate-950">Plan your requirements</h2>
+            <ul class="mt-3 divide-y divide-slate-100">
+              {serviceLandings.map((landing) => (
+                <li>
+                  <a href={landing.href} class="group flex items-center justify-between gap-3 py-2.5 text-base text-slate-700 hover:text-brand-700">
+                    {landing.label.charAt(0).toUpperCase() + landing.label.slice(1)}<Icon name="chevron-right" class="size-4 shrink-0 text-slate-300 group-hover:text-brand-700" />
                   </a>
                 </li>
               ))}

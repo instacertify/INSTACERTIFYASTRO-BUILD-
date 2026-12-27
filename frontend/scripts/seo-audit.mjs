@@ -7,7 +7,7 @@ const DIST = resolve('dist');
 const args = process.argv.slice(2);
 const legacySource = args.find((a) => !a.startsWith('--')) ?? '../backend/storage/app/legacy/sitemap.xml';
 const mediaRoot = resolve(args.find((a) => a.startsWith('--media-root='))?.split('=')[1] ?? '../backend/storage/app/public');
-const norm = (u) => '/' + u.replace(/^https?:\/\/[^/]+/i, '').replace(/\{[^}]*\}/g, '').replace(/[?#].*$/, '').replace(/^\/+|\/+$/g, '');
+const norm = (u) => '/' + u.replace(/\{\?query\}/g, '').replace(/^https?:\/\/[^/]+/i, '').replace(/[?#].*$/, '').replace(/^\/+|\/+$/g, '');
 const locs = (xml) => [...xml.matchAll(/<loc>\s*([^<]+?)\s*<\/loc>/g)].map((m) => m[1].replace(/&amp;/g, '&'));
 const decode = (s) => s.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
 const attr = (tag, name) => decode(tag.match(new RegExp(`\\s${name}=(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i'))?.slice(1).find((v) => v !== undefined) ?? '');
@@ -94,7 +94,7 @@ for (const [path, file] of pages) {
   if (!noindex) {
     if (title) titles.set(title, [...(titles.get(title) ?? []), path]);
     if (desc) descriptions.set(desc, [...(descriptions.get(desc) ?? []), path]);
-    if (!sitemapUrls.has(path) && !/\/page\/\d+$/.test(path)) flag('indexable page missing from sitemap', path);
+    if (!sitemapUrls.has(path) && !/\/page\/\d+$/.test(path) && !redirects.has(path)) flag('indexable page missing from sitemap', path);
   } else if (sitemapUrls.has(path)) flag('noindex page listed in sitemap', path);
 
   for (const [tag] of main.matchAll(/<img\b[^>]*>/gi)) {

@@ -1,6 +1,7 @@
 import { type ContactKind, conversionContext, hasConsent, prefStorage, trackLead } from './consent';
 import { trackingPosition } from './trackingPosition';
 import { UTM_KEYS, attribution } from './attribution';
+import { errorSlot, initLandingForm, isEnhancedLandingForm, landingMessage, normalizePhone, showLandingFallback, validateLandingForm } from './landing-form';
 
 const API_URL = (import.meta.env.PUBLIC_API_URL ?? 'http://localhost:8000').replace(/\/$/, '');
 declare global {
@@ -16,6 +17,37 @@ export function track(action: string, label?: string) {
   if (!hasConsent('analytics') && !hasConsent('marketing')) return;
   window._paq?.push(['trackEvent', 'Lead', action, label]);
   window.dataLayer?.push({ event: `lead_${action}`, label });
+}
+
+let activeLandingForm: HTMLFormElement | null = null;
+
+function landingServerErrors(form: HTMLFormElement, errors: unknown) {
+  const general = form.querySelector<HTMLElement>('[data-form-error]')!;
+  const entries = errors && typeof errors === 'object' ? Object.entries(errors as Record<string, unknown>) : [];
+  let first: HTMLElement | null = null;
+  const unmatched: string[] = [];
+  for (const [field, value] of entries) {
+    const message = Array.isArray(value) ? String(value[0] ?? '') : typeof value === 'string' ? value : '';
+    if (!message) continue;
+    const slot = errorSlot(form, field);
+    const control = form.querySelector<HTMLElement>(`[name="${CSS.escape(field)}"]`);
+    if (slot) {
+      slot.textContent = message;
+      if (control && !(control instanceof HTMLInputElement && control.type === 'hidden')) {
+        control.setAttribute('aria-invalid', 'true');
+        first ??= control;
+      }
+    } else if (field === 'timeline') {
+      const details = form.querySelector<HTMLDetailsElement>('[data-lf-more]');
+      if (details) details.open = true;
+      unmatched.push(message);
+    } else {
+      unmatched.push(message);
+    }
+  }
+  if (unmatched.length) general.textContent = unmatched.join(' ');
+  else if (!first) general.textContent = 'We could not accept your enquiry. Please check your details and try again.';
+  if (first) first.focus();
 }
 
 function setErrors(form: HTMLFormElement, errors: Record<string, string[]>) {
@@ -34,7 +66,9 @@ function setErrors(form: HTMLFormElement, errors: Record<string, string[]>) {
     else form.querySelector('[data-form-error]')!.textContent = messages[0];
   }
 
-  const step = firstInvalid?.closest<HTMLElement>('[data-step]');
+    const contactDetails = firstInvalid?.closest<HTMLDetailsElement>('details.contact-more');
+    if (contactDetails) contactDetails.open = true;
+    const step = firstInvalid?.closest<HTMLElement>('[data-step]');
   if (step) showStep(form, Number(step.dataset.step));
   firstInvalid?.focus();
 }
@@ -53,11 +87,13 @@ function initForm(form: HTMLFormElement) {
   const known: Record<string, string> = JSON.parse(form.dataset.serviceRequirements ?? '{}');
   if (preselect && known[preselect]) {
     const service = form.querySelector<HTMLInputElement>('input[name="service_path"]');
-    const requirement = form.querySelector<HTMLSelectElement>('select[name="requirement"]');
+    const requirement = form.querySelector<HTMLSelectElement | HTMLInputElement>('select[name="requirement"], input[type="hidden"][name="requirement"]');
     if (service) service.value = preselect;
     if (requirement) requirement.value = known[preselect];
   }
 
+  const landing = isEnhancedLandingForm(form);
+  initLandingForm(form);
   let started = false;
   form.addEventListener('focusin', () => {
     if (!started) track('form_start', form.dataset.leadForm);
@@ -88,9 +124,30 @@ function initForm(form: HTMLFormElement) {
     const errorBox = form.querySelector<HTMLElement>('[data-form-error]')!;
     errorBox.textContent = '';
     delete errorBox.dataset.success;
+    if (landing) showLandingFallback(form, false);
+    if (landing && activeLandingForm && activeLandingForm !== form) {
+      errorBox.textContent = 'Another enquiry on this page is being sent. Please wait a moment.';
+      return;
+    }
     setErrors(form, {});
+    if (landing && !validateLandingForm(form)) return;
 
-    const data: Record<string, unknown> = Object.fromEntries(new FormData(form));
+    const formData = new FormData(form);
+    const data: Record<string, unknown> = Object.fromEntries(formData);
+    const messages = formData.getAll('message').filter((value): value is string => typeof value === 'string').map((value) => value.trim()).filter(Boolean);
+    const certification = form.dataset.certificationMessage?.trim();
+    if (certification && !messages.some((message) => message.includes(certification))) messages.unshift(certification);
+    if (messages.length > 1 || certification) {
+      const unique = [...new Set(messages)];
+      data.message = unique.filter((message) => !unique.some((other) => other !== message && other.includes(message))).join('\n').slice(0, 3000);
+    }
+    if (landing) {
+      for (const key of ['name', 'email', 'company', 'product']) {
+        if (typeof data[key] === 'string') data[key] = (data[key] as string).trim();
+      }
+      if (typeof data.phone === 'string') data.phone = normalizePhone(data.phone);
+      if (form.hasAttribute('data-landing-form')) Object.assign(data, landingMessage(form, formData));
+    }
     const consent = form.querySelector<HTMLInputElement>('[name="consent"]');
     data.consent = consent?.type === 'checkbox' ? consent.checked : consent?.value === '1';
     const marketing = form.querySelector<HTMLInputElement>('[name="marketing_opt_in"]');
@@ -100,32 +157,51 @@ function initForm(form: HTMLFormElement) {
     data.landing_page = attribution('ic_landing_page');
     for (const key of UTM_KEYS) data[key] = attribution(key);
     for (const key of Object.keys(data)) if (data[key] === '') delete data[key];
-    const eventId = crypto.randomUUID();
+    const eventId = typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) => {
+          const n = Number(c);
+          return (n ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (n / 4)))).toString(16);
+        });
     const position = trackingPosition(form);
-    data.tracking = conversionContext(eventId, position);
+    try {
+      data.tracking = conversionContext(eventId, position);
+    } catch (error) {
+      if (!landing) throw error;
+    }
 
     submit.disabled = true;
+    if (landing) activeLandingForm = form;
     const originalLabel = submit.innerHTML;
     submit.textContent = 'Sending…';
     let leaving = false;
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 30000);
+    form.setAttribute('aria-busy', 'true');
 
     try {
       const res = await fetch(`${API_URL}/api/v1/${form.dataset.endpoint ?? 'leads'}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify(data),
+        signal: controller.signal,
       });
-      const body = await res.json().catch(() => ({}));
+      const parsed = await res.json().catch(() => ({}));
+      const body = parsed && typeof parsed === 'object' ? parsed : {};
 
       if (res.status === 422) {
-        setErrors(form, body.errors ?? {});
+        if (landing) landingServerErrors(form, body.errors);
+        else setErrors(form, body.errors ?? {});
         return;
       }
       if (res.status === 429) {
         errorBox.textContent = 'Too many attempts. Please call or WhatsApp us instead.';
+        if (landing) showLandingFallback(form, true);
         return;
       }
       if (!res.ok) throw new Error(String(res.status));
+      // A captive portal or proxy can return an HTML page with a successful status.
+      if (landing && !body.data) throw new Error('Unconfirmed enquiry');
 
       // The enquiry is already saved; tracking or storage errors must not report a failed submission.
       for (const record of [
@@ -139,17 +215,33 @@ function initForm(form: HTMLFormElement) {
       if (form.dataset.redirect) {
         const next = new URL(form.dataset.redirect, location.origin);
         next.searchParams.set('from', location.pathname);
+        if (landing) {
+          const confirmation = form.parentElement?.querySelector<HTMLElement>('[data-form-success]');
+          if (confirmation) {
+            form.hidden = true;
+            confirmation.hidden = false;
+            confirmation.focus({ preventScroll: true });
+          }
+        }
         // Gives the conversion tags a moment to send before the page unloads.
         setTimeout(() => location.assign(next), 400);
         leaving = true;
-        window.addEventListener('pageshow', (event) => {
+        const restore = (event: PageTransitionEvent) => {
           if (!event.persisted) return;
+          window.removeEventListener('pageshow', restore);
           form.reset();
           submit.disabled = false;
           submit.innerHTML = originalLabel;
+          if (landing) {
+            form.hidden = false;
+            const confirmation = form.parentElement?.querySelector<HTMLElement>('[data-form-success]');
+            if (confirmation) confirmation.hidden = true;
+            if (activeLandingForm === form) activeLandingForm = null;
+          }
           const firstStep = form.querySelector<HTMLElement>('[data-step]');
           if (firstStep) showStep(form, Number(firstStep.dataset.step));
-        }, { once: true });
+        };
+        window.addEventListener('pageshow', restore);
         return;
       }
       const success = form.parentElement?.querySelector<HTMLElement>('[data-form-success]');
@@ -163,9 +255,15 @@ function initForm(form: HTMLFormElement) {
         errorBox.textContent = body.data?.message ?? 'Thank you!';
       }
     } catch {
-      errorBox.textContent = 'Something went wrong. Please call or WhatsApp us — we respond within minutes.';
+      errorBox.textContent = controller.signal.aborted
+        ? 'We could not confirm your enquiry because the connection took too long. Your details are still in the form. Please try again or contact us by phone or WhatsApp.'
+        : 'We could not send your enquiry. Your details are still in the form. Please try again or contact us by phone or WhatsApp.';
+      if (landing) showLandingFallback(form, true);
     } finally {
+      window.clearTimeout(timeout);
+      form.removeAttribute('aria-busy');
       if (!leaving) {
+        if (activeLandingForm === form) activeLandingForm = null;
         submit.disabled = false;
         submit.innerHTML = originalLabel;
       }
