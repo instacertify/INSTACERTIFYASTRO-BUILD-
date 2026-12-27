@@ -30,7 +30,7 @@ class LandingDedicatedFields
         'steps' => 'How it works',
         'checklist' => 'Documents',
         'faqs' => 'FAQ',
-        'other' => 'Search, reviews, offices and closing section',
+        'other' => 'Contact links, reviews, offices and closing section',
     ];
 
     public static function defaults(string $design, ?string $group = null): array
@@ -78,8 +78,8 @@ class LandingDedicatedFields
                     'label' => $s('Device'), 'short' => $s('Short name'),
                     'note' => $a('Advice'), 'related' => $l('Related approvals'),
                 ]],
-                'radios' => ['Radio technologies', ['label' => $s('Technology'), 'band' => $s('Frequency band')]],
-                'products' => ['Products visitors can search for', []],
+                'radios' => ['Previously saved radio technologies', ['label' => $s('Technology'), 'band' => $s('Frequency band')]],
+                'products' => ['Previously saved searchable products', []],
                 'applicants' => ['Applicant types', ['label' => $s('Applicant'), 'text' => $a('Advice')]],
                 'process' => ['Responsibilities in each process step', [
                     'you' => $a('What the visitor does'), 'us' => $a('What Instacertify does'),
@@ -136,7 +136,7 @@ class LandingDedicatedFields
             if ($design === 'wpc') {
                 $schema[] = Section::make('RF report and GSR introduction')->columns(2)->columnSpanFull()->collapsed()->schema([
                     self::text('heading', 'Section heading', 160)
-                        ->placeholder('The right RF report helps you make the right WPC declaration')->columnSpanFull(),
+                        ->placeholder('RF reports and WPC requirements')->columnSpanFull(),
                     self::area('intro', 'Introduction', 1000)
                         ->placeholder('For wireless products that operate in licence-exempt frequency bands, the applicant makes a one-time WPC ETA self-declaration for each product. The declaration is based on your RF test report and must state the GSR number that applies to each frequency.'),
                 ]);
@@ -150,7 +150,7 @@ class LandingDedicatedFields
                 } elseif ($design === 'lmpc' && $group === 'labels') {
                     $description = 'The example labels may show a retail product’s MRP. Consulting prices are not shown.';
                 } elseif ($design === 'wpc' && $group === 'products') {
-                    $description = 'This list replaces the product search list. You can add, remove and reorder products.';
+                    $description = 'This list was used by the previous product search. Edit Wireless devices to change the products explained on the current page.';
                 }
                 $schema[] = Section::make($label)->description($description)->columnSpanFull()->collapsed()
                     ->schema([self::group($design, $group, $label, $fields)]);

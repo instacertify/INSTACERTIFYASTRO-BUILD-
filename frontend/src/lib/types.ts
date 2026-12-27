@@ -865,7 +865,12 @@ export interface LandingPageRecord {
     disclaimer?: string;
     steps?: { heading?: string; icon_align?: IconAlign; items?: { title: string; text?: string; icon?: string; iconImage?: string }[] };
     benefits?: { heading?: string; image?: string; image_alt?: string; icon_align?: IconAlign; items?: { icon?: string; iconImage?: string; title: string; text?: string }[] } & PhotoLayout;
-    related?: { heading?: string; intro?: string; keywords?: (string | { text?: string; href?: string })[]; ask?: string; ask_prefix?: string };
+    related?: {
+      heading?: string; intro?: string; keywords?: (string | { text?: string; href?: string })[]; ask?: string; ask_prefix?: string;
+      additional_mode?: 'auto' | 'custom' | 'none';
+      additional_products?: (string | { text?: string; href?: string })[];
+      more_button?: string; less_button?: string; product_note?: string; hide_product_note?: boolean;
+    };
     /** The reviews themselves are the website-wide testimonials. */
     reviews?: { heading?: string; hidden?: boolean; link_label?: string; rating_caption?: string };
     faqs?: { heading?: string; intro?: string; help_title?: string; help_text?: string; items?: { question: string; answer: string }[] };

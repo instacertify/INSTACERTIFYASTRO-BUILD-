@@ -3,6 +3,7 @@ import { decodeHTML } from 'entities';
 import type { LandingPageRecord } from './types';
 import { responsive } from './images';
 import { safeHref } from './safeHref';
+import { landingProducts, productNote } from './landingProducts';
 import { richHtml } from './richCopy';
 import { displayText, plainText } from './unifiedLanding';
 
@@ -625,14 +626,14 @@ export async function applyDedicatedEdits(html: string, page: LandingPageRecord)
     const cards = `<div class="lc-grid">${b.items!.map((x) => `<article class="lc-card"><h3>${esc(clean(x.title))}</h3>${rich(x.text)}</article>`).join('')}</div>`;
     insert(wrap('why-us', b.heading || 'Why choose Instacertify', img ? `<div class="lc-split">${cards}<figure class="lc-figure">${img}</figure></div>` : cards), 'benefits');
   }
-  if (edited.has('related') && enabled('related') && c.related?.keywords?.length) {
-    const links = c.related.keywords.flatMap((k) => {
-      const label = typeof k === 'string' ? k : k.text;
-      if (!label) return [];
-      const href = (typeof k === 'string' ? null : safeHref(k.href)) || enquiry;
-      return [`<li><a href="${esc(href)}">${esc(clean(label))}</a></li>`];
-    });
-    insert(wrap('products', c.related.heading || 'Related products', `<ul class="lc-grid lc-related">${links.join('')}</ul>`, c.related.intro), 'related');
+  const products = edited.has('related') && enabled('related') ? landingProducts(page, c.related) : [];
+  if (products.length) {
+    const links = products.map((item) => `<li><a href="${esc(item.href || enquiry)}">${esc(clean(item.text))}</a></li>`);
+    const note = productNote(page, c.related);
+    const ask = c.related?.ask || c.related?.ask_prefix
+      ? `<p>${esc(clean(c.related.ask_prefix || 'Product not listed?'))} <a href="${esc(enquiry)}">${esc(clean(c.related.ask || 'Ask us – the check is free'))}</a></p>`
+      : '';
+    insert(wrap('products', c.related?.heading || 'Related products', `<ul class="lc-grid lc-related">${links.join('')}</ul>${note ? `<p>${esc(clean(note))}</p>` : ''}${ask}`, c.related?.intro), 'related');
   }
 
   // Video and custom gallery sections on dedicated pages that do not render them themselves.

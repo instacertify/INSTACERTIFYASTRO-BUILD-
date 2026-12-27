@@ -79,7 +79,7 @@ class LandingSharedExperienceTest extends TestCase
                 'lmpc-certificate' => 'lmpc-channels',
             ][$path] ?? 'knowledge-library';
             $test = Livewire::test(EditLandingPage::class, ['record' => $page->id])
-                ->assertSee('Articles & all services')
+                ->assertSee('Articles & related services')
                 ->set('data.content.experience.articles.heading', 'Read before you apply')
                 ->set('data.content.experience.articles.intro', 'Useful guides for your product.')
                 ->set('data.content.experience.articles.items', [$post->url()])

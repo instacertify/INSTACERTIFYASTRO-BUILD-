@@ -28,6 +28,7 @@ import { mainEntity } from '../lib/entities';
 import { schemaText } from '../lib/schema';
 import { responsive, type Responsive } from '../lib/images';
 import { safeHref } from '../lib/safeHref';
+import { landingProducts, productNote } from '../lib/landingProducts';
 import { stableExtraAnchor } from '../lib/landingExtra';
 import { photoAlign, photoFocus } from '../lib/photoLayout';
 import { changedDuplicateCategory, displayContent, displayText, landingTopic, plainText } from '../lib/unifiedLanding';
@@ -56,14 +57,19 @@ const e = c.experience ?? {};
 const hero = c.hero ?? {};
 const seo = page.seo ?? {};
 const t = landingTopic(page, c);
-const categoryChanged = changedDuplicateCategory(page).changed;
-const ipDedicated = !categoryChanged && isIpLanding(e.duplicate?.source_path || page.path || Astro.props.path) && (!e.template || e.template === 'auto');
+const duplicateCategory = changedDuplicateCategory(page);
+const categoryChanged = duplicateCategory.changed;
+// Keep the copied testing design for a category that does not belong to another known service,
+// and whenever the editor has configured that design's specialized content.
+const keepSpecialized = (settings: unknown) => !categoryChanged || duplicateCategory.key === 'generic'
+  || (!!settings && typeof settings === 'object' && Object.keys(settings).length > 0);
+const ipDedicated = keepSpecialized(e.ip) && isIpLanding(e.duplicate?.source_path || page.path || Astro.props.path) && (!e.template || e.template === 'auto');
 const ipSettings = e.ip ?? {};
 const ipContent = resolveIpLanding(ipSettings);
-const lmDedicated = !categoryChanged && lmPath && (!e.template || e.template === 'auto');
+const lmDedicated = keepSpecialized(e.lm79) && lmPath && (!e.template || e.template === 'auto');
 const lmSettings = e.lm79 ?? {};
 const lmContent = resolveLighting(lmSettings);
-const unDedicated = !categoryChanged && unPath && (!e.template || e.template === 'auto');
+const unDedicated = keepSpecialized(e.un38) && unPath && (!e.template || e.template === 'auto');
 const unSettings = e.un38 ?? {};
 const unTests = resolveUn38Tests(unSettings);
 const testDedicated = ipDedicated || lmDedicated || unDedicated;
@@ -158,10 +164,7 @@ if (c.layout?.length && !c.interactive_layout) {
     rows.splice(at < 0 ? rows.length : at, 0, { type: 'library' });
   }
 }
-const related = (c.related?.keywords ?? []).flatMap((k) => {
-  const text = typeof k === 'string' ? k : k.text?.trim();
-  return text ? [{ text, href: typeof k === 'string' ? null : safeHref(k.href) }] : [];
-});
+const related = landingProducts(page, c.related);
 const shown = (r: Row) => {
   if (r.enabled === false || e.hidden_sections?.includes(r.type) || (anchor(r) && e.hidden_sections?.includes(anchor(r)))) return false;
   switch (r.type) {
@@ -678,7 +681,7 @@ const liquids = [
                         {o.audience && <p>{o.audience}</p>}
                         {(o.timeline || (c.options?.show_price !== false && o.price)) && <dl class="ul-option-meta">
                           {o.timeline && <div><dt>{c.options?.timeline_label || 'Timeline'}</dt><dd>{o.timeline}</dd></div>}
-                          {c.options?.show_price !== false && o.price && <div><dt>{c.options?.price_label || 'Consulting'}</dt><dd>{o.price}</dd></div>}
+                          {c.options?.show_price !== false && o.price && <div data-option-price><dt>{c.options?.price_label || 'Consulting'}</dt><dd>{o.price}</dd></div>}
                         </dl>}
                         {o.points?.length ? <ul class="ul-checks">{o.points.map((p) => <li>{p}</li>)}</ul> : null}
                         <div class="ul-card-actions">
@@ -806,7 +809,8 @@ const liquids = [
                 <ul class="ul-related" id="ul-related-list">
                   {related.map((x, i) => <li data-ul-related={i >= 8 ? 'extra' : undefined}>{x.href ? <a href={x.href}>{x.text}<Icon name="arrow-right" class="size-4" /></a> : <a href={enquiryTarget} data-ul-enquire={x.text}>{x.text}<Icon name="arrow-right" class="size-4" /></a>}</li>)}
                 </ul>
-                {related.length > 8 && <button type="button" class="ul-secondary ul-mt" data-ul-related-more aria-expanded="false" aria-controls="ul-related-list">Show all {related.length}</button>}
+                {related.length > 8 && <button type="button" class="ul-secondary ul-mt" data-ul-related-more data-more-label={c.related?.more_button || 'Show more products'} data-less-label={c.related?.less_button || 'Show fewer products'} aria-expanded="false" aria-controls="ul-related-list">{c.related?.more_button || 'Show more products'}</button>}
+                {productNote(page, c.related) && <p class="ul-copy ul-mt ul-product-note">{productNote(page, c.related)}</p>}
                 <p class="ul-copy ul-mt">{c.related?.ask_prefix || 'Product not listed?'} <a class="ul-link" href={enquiryTarget}>{c.related?.ask || 'Ask us – the check is free'}</a></p>
               </div>
             </section>
@@ -955,5 +959,5 @@ const liquids = [
 </Layout>
 
 <script>
-  import '../scripts/unified-landing';
+  if (!document.querySelector('[data-landing-informative]')) import('../scripts/unified-landing');
 </script>

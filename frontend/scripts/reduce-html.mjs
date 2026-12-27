@@ -9,6 +9,7 @@ import { pathToFileURL } from 'node:url';
 const require = createRequire(import.meta.url);
 const ultrahtml = createRequire(require.resolve('astro/package.json')).resolve('ultrahtml/package.json');
 const { parse, walkSync } = await import(new URL('./dist/index.js', pathToFileURL(ultrahtml)).href);
+const { decodeHTML } = require('entities');
 
 const DIST = resolve(process.argv[2] || 'dist');
 const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]));
@@ -76,6 +77,8 @@ let before = 0;
 let after = 0;
 let hidden = 0;
 let lazy = 0;
+let tableHeaders = 0;
+let descriptiveLinks = 0;
 
 for (const file of walk(DIST).filter((f) => f.endsWith('.html'))) {
   const html = readFileSync(file, 'utf8');
@@ -149,8 +152,70 @@ for (const file of walk(DIST).filter((f) => f.endsWith('.html'))) {
     if (!has(node, 'decoding') && (inMain || inFooter)) queue(node, 'decoding', 'async');
   });
 
+  // Give CMS tables accessible headers without changing their content or appearance.
+  const nodeText = (n) => n.type === 2 ? decodeHTML(n.value ?? '') : (n.children ?? []).map(nodeText).join('');
+  walkSync(doc, (node) => {
+    if (node.type !== 1 || node.name !== 'table' || has(node, 'role')) return;
+    const rows = elements(node).flatMap((child) => child.name === 'tr' ? [child]
+      : ['thead', 'tbody', 'tfoot'].includes(child.name) ? elements(child).filter((r) => r.name === 'tr') : []);
+    const cells = rows.map((row) => elements(row).filter((c) => c.name === 'td' || c.name === 'th'));
+    // Comparison tables can leave the top-left header empty because the first column names each row.
+    if (rows.length > 1 && cells[0].length > 1 && cells[0][0].name === 'th' && !nodeText(cells[0][0]).trim()
+        && cells[0].slice(1).every((c) => c.name === 'th')
+        && cells.every((row) => row.length === cells[0].length && row.every((c) => !has(c, 'colspan') && !has(c, 'rowspan')))) {
+      for (const row of cells.slice(1)) {
+        const label = row[0];
+        if (label?.name === 'td' && !has(label, 'role') && nodeText(label).trim()) {
+          if (queue(label, 'role', 'rowheader')) tableHeaders++;
+        }
+      }
+      return;
+    }
+    if (cells.some((row) => row.some((c) => c.name === 'th' || has(c, 'role')))) return;
+    if (rows.length < 2 || cells[0].length < 2) return;
+    const first = cells[0].map((c) => nodeText(c).replace(/\s+/g, ' ').trim());
+    if (first.some((text) => !text || text.length > 120)) return;
+    const rowHeaders = /^\d+$/.test(first[0]) ||
+      (first.length === 3 && cells.every((row) => row.length === 3 && /^IS\s+\d+/i.test(nodeText(row[1]).trim())));
+    if (rowHeaders) {
+      for (const row of cells) {
+        if (row[0] && nodeText(row[0]).trim()) {
+          if (queue(row[0], 'role', 'rowheader')) tableHeaders++;
+        }
+      }
+    } else {
+      for (const cell of cells[0]) {
+        if (queue(cell, 'role', 'columnheader')) tableHeaders++;
+      }
+    }
+  });
+
   for (const [node, attributes] of pending) addAttributes(html, edits, node, attributes);
   let out = applyEdits(html, [...edits.values()]);
+
+  // Use descriptive names for links whose visible text is only a URL.
+  const linkParts = out.split(PROTECTED);
+  for (let i = 0; i < linkParts.length; i += 2) {
+    linkParts[i] = linkParts[i].replace(/<a\b((?:[^>"']|"[^"]*"|'[^']*')*)>(https?:\/\/[^<\s]+)<\/a>/gi, (tag, attributes, text) => {
+      const href = attributes.match(/\shref="([^"]*)"/i)?.[1];
+      if (!href) return tag;
+      try {
+        const target = new URL(decodeHTML(href), 'https://instacertify.com');
+        const displayed = new URL(decodeHTML(text));
+        if (target.hostname.replace(/^www\./, '') !== displayed.hostname.replace(/^www\./, '')) return tag;
+        const host = target.hostname.replace(/^www\./, '');
+        const root = target.pathname === '/' && !target.search && !target.hash;
+        const label = host === 'instacertify.com' && root ? 'Instacertify'
+          : host === 'saber.sa' && root ? 'SABER'
+          : host + (root ? '' : target.pathname.replace(/\/$/, ''));
+        descriptiveLinks++;
+        return `<a${attributes}>${label.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</a>`;
+      } catch {
+        return tag;
+      }
+    });
+  }
+  out = linkParts.join('');
 
   const parts = out.split(PROTECTED);
   for (let i = 0; i < parts.length; i += 2) {
@@ -169,4 +234,4 @@ for (const file of walk(DIST).filter((f) => f.endsWith('.html'))) {
   }
 }
 
-console.log(`reduce-html: ${Math.round((before - after) / 1024)} KB removed, ${hidden} later list items hidden before first paint, ${lazy} media elements lazy-loaded`);
+console.log(`reduce-html: ${Math.round((before - after) / 1024)} KB removed, ${hidden} later list items hidden before first paint, ${lazy} media elements lazy-loaded, ${tableHeaders} table headers added, ${descriptiveLinks} URL links renamed`);

@@ -11,16 +11,17 @@ type N = { type: number; name?: string; value?: string; attributes: Record<strin
 /** The visitor journey shared by every landing page design. */
 const GROUPS: [number, string[]][] = [
   [0, ['landing-hero']],
+  [5, ['about']],
+  [8, ['image-showcase']],
   [10, ['trust']],
   [20, [
     'compliance-planner', 'bis-fees', 'service-explorer', 'environmental-tests', 'ip-custom-explorer',
     'un-shipping', 'un-summary', 'emc-test-finder', 'lmpc-guide', 'lmpc-label',
     'msds-regulations', 'msds-guide', 'wpc-rf', 'wpc-explorer',
   ]],
-  [30, ['about']],
   [40, ['options', 'lmpc-services', 'emc-cost']],
   [50, ['scope']],
-  [60, ['image-showcase']],
+  [65, ['testing-fees']],
   [70, ['how-it-works']],
   [80, ['documents']],
   [90, ['compare', 'emc-standards', 'sds-sections', 'lmpc-channels', 'wpc-approvals', 'wpc-consulting', 'wpc-help']],
@@ -76,13 +77,16 @@ export function hasCustomLandingLayout(page: LandingPageRecord, dedicated: boole
   if (dedicated) return false;
   const actual = layout.map((r) => r.type).filter((type) => !CUSTOM.includes(type));
   const template = c.experience?.template ?? 'auto';
-  if (template === 'previous') return !subsequence(actual, LEGACY_ORDER);
+  if (template === 'previous') return !subsequence(actual, LEGACY_ORDER)
+    && !subsequence(actual, ['intro', ...LEGACY_ORDER.filter((type) => type !== 'intro')]);
   const source = landingSourcePath(page);
   const testing = (!template || template === 'auto') && (isIpLanding(source) || isLm79Landing(source) || isUn38Landing(source));
   const expected = testing
     ? ['trust', 'explorer', ...DEFAULT_ORDER.filter((type) => type !== 'trust' && type !== 'explorer')]
     : DEFAULT_ORDER;
   if (subsequence(actual, expected)) return false;
+  // The editor now shows the service introduction first.
+  if (template !== 'previous' && subsequence(actual, ['intro', ...expected.filter((type) => type !== 'intro')])) return false;
   // The editor previously listed the shared default order for specialized testing pages.
   if (testing && subsequence(actual, DEFAULT_ORDER)) return false;
   // Switching designs keeps an untouched default order of the previous design.
@@ -129,8 +133,9 @@ export function arrangeLanding(root: N, page: LandingPageRecord) {
       const key = keyOf(node);
       let rank = key ? landingRanks[key] : undefined;
       if (key === 'image-showcase') {
-        if (c.showcase?.position === 'top') rank = 15;
+        if (c.showcase?.position === 'top') rank = 4;
         else if (c.showcase?.position === 'bottom') rank = 145;
+        else if (root.children!.some((n) => keyOf(n) === 'about' && n.attributes?.['data-landing-hidden'] === undefined)) rank = 60;
       }
       if (rank !== undefined) {
         groups.push({ nodes: [node], rank, index: groups.length });
@@ -189,6 +194,8 @@ export function arrangeLanding(root: N, page: LandingPageRecord) {
     }
     const articles = find(['landing-articles', 'wpc-guides']);
     if (articles) moveBefore(root, articles, find(['closing', 'emc-enquiry', 'landing-related', 'landing-declaration']));
+    const fees = find(['testing-fees']);
+    if (fees) moveBefore(root, fees, find(['how-it-works', 'documents', 'faq', 'closing', 'emc-enquiry', 'landing-related', 'landing-declaration']));
   }
 
   // The order saved under Fix text, images & links has the final priority.

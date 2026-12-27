@@ -252,10 +252,6 @@ const tile = 'flex cursor-pointer flex-col rounded-xl border border-slate-300 px
             <dt class="text-slate-600">Lab testing</dt>
             <dd class="text-right font-semibold text-slate-950" data-r-test></dd>
           </div>
-          <div class="flex items-baseline justify-between gap-4 py-3">
-            <dt class="text-slate-600">Our consulting fee</dt>
-            <dd class="text-right font-semibold text-brand-700" data-r-consulting></dd>
-          </div>
         </dl>
         <p class="mt-3 text-xs text-slate-500">{words.disclaimer}</p>
         <div class="mt-5 grid gap-3 sm:grid-cols-2">
@@ -507,7 +503,6 @@ const tile = 'flex cursor-pointer flex-col rounded-xl border border-slate-300 px
       const idx = scale && !foreign ? SCALES.indexOf(scale) : -1;
       const set = (sel: string, text: string) => ($(sel, dialog).textContent = text);
       set('[data-r-when]', p.w ?? 'Not notified yet');
-      set('[data-r-consulting]', config.consulting);
       const other = $('[data-r-other-row]', dialog);
 
       if (p.s === 'crs') {

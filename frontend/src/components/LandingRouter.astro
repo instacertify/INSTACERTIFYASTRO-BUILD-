@@ -6,6 +6,8 @@ import '../styles/landing-contrast.css';
 import '../styles/landing-hero.css';
 import '../styles/wpc-spacing.css';
 import '../styles/landing-simple.css';
+import '../styles/landing-informative.css';
+import '../styles/landing-visibility.css';
 import AdLanding from './AdLanding.astro';
 import EmcLanding from './EmcLanding.astro';
 import MsdsLanding from './MsdsLanding.astro';
@@ -47,3 +49,6 @@ if (page) {
 }
 ---
 <Component path={path} canonical={canonical} />
+<script>
+  import '../scripts/landing-informative';
+</script>

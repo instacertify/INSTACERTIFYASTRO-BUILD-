@@ -4,6 +4,7 @@ import SampleCertificate from './SampleCertificate.astro';
 import Layout from '../layouts/Layout.astro';
 import Icon from './Icon.astro';
 import { displayContent } from '../lib/unifiedLanding';
+import { landingProducts, productNote } from '../lib/landingProducts';
 import MaterialIcon from './MaterialIcon.astro';
 import LeadForm from './LeadForm.astro';
 import BisFeeFinder from './BisFeeFinder.astro';
@@ -192,10 +193,7 @@ const safeHref = (href?: string | null) => {
   if (/^https:\/\//i.test(value)) return value;
   return null;
 };
-const relatedTiles = (c.related?.keywords ?? []).flatMap((item) => {
-  const text = typeof item === 'string' ? item : item.text?.trim();
-  return text ? [{ text, href: typeof item === 'string' ? null : safeHref(item.href) }] : [];
-});
+const relatedTiles = landingProducts(page!, c.related);
 const shown = (row: Row) => {
   if (row.enabled === false) return false;
   switch (row.type) {
@@ -818,6 +816,7 @@ jsonLd.push({
                   </li>
                 ))}
               </ul>
+              {productNote(page!, c.related) && <p class="mt-6 text-slate-600">{productNote(page!, c.related)}</p>}
               <p class="mt-6 text-slate-600">
                 {c.related.ask_prefix || 'Product not listed?'}{' '}
                 <a href="#quote" class="font-semibold text-brand-700 underline underline-offset-4 hover:text-brand-800" data-track="quote" data-focus-quote>{c.related.ask ?? 'Ask us – the check is free'}</a>

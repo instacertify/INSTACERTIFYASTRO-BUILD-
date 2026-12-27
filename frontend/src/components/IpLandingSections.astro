@@ -268,5 +268,5 @@ const initialEnv = Math.max(0, environments.findIndex((v) => v.rating === 'IP65'
 )}
 
 <script>
-  import '../scripts/ip-landing';
+  if (!document.querySelector('[data-landing-informative]')) import('../scripts/ip-landing');
 </script>

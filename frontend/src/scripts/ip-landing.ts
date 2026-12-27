@@ -8,6 +8,7 @@ export function normalizeIpSearch(value: string): string {
 }
 
 function initIp() {
+  if (document.querySelector('[data-landing-informative]')) return;
   const root = document.querySelector<HTMLElement>('.ip-section');
   if (!root || document.body.dataset.ipReady) return;
   document.body.dataset.ipReady = 'true';

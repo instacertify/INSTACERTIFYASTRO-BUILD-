@@ -62,10 +62,14 @@ function start() {
   let frame = 0;
   let timer = 0;
 
+  const informative = body.classList.contains('landing-informative');
+  let generation = 0;
+
   function update() {
     frame = 0;
+    const current = ++generation;
     const previous = [...main!.querySelectorAll<HTMLElement>('[data-landing-contrast]')];
-    previous.forEach((el) => el.removeAttribute('data-landing-contrast'));
+    if (!informative || forced.matches) previous.forEach((el) => el.removeAttribute('data-landing-contrast'));
     if (forced.matches) return;
 
     const cache = new Map<Element, Background>();
@@ -110,19 +114,20 @@ function start() {
     }
 
     const changes: [HTMLElement, string][] = [];
-    for (const el of main!.querySelectorAll<HTMLElement>('*')) {
-      if (!(el instanceof HTMLElement)) continue;
-      if (el.closest('script, style, noscript, svg, .ec-waves, [data-landing-hidden]')) continue;
+    const nodes = [...main!.querySelectorAll<HTMLElement>('*')];
+    function inspect(el: HTMLElement) {
+      if (!(el instanceof HTMLElement)) return;
+      if (el.closest('script, style, noscript, svg, .ec-waves, [data-landing-hidden]')) return;
       const field = el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement;
-      if (el instanceof HTMLInputElement && ['hidden', 'checkbox', 'radio', 'range', 'file', 'color'].includes(el.type)) continue;
+      if (el instanceof HTMLInputElement && ['hidden', 'checkbox', 'radio', 'range', 'file', 'color'].includes(el.type)) return;
       const hasText = field || [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && !!n.textContent?.trim());
-      if (!hasText) continue;
+      if (!hasText) return;
 
       const style = getComputedStyle(el);
       const fg = parse(style.color);
-      if (fg[3] === 0 || style.webkitTextFillColor === 'rgba(0, 0, 0, 0)') continue;
+      if (fg[3] === 0 || style.webkitTextFillColor === 'rgba(0, 0, 0, 0)') return;
       const bg = background(el);
-      if (bg.unknown) continue;
+      if (bg.unknown) return;
 
       const ratio = Math.min(...bg.colors.map((c) => contrast(over(fg, c), c)));
       const light = bg.colors.every((c) => luminance(c) > .4);
@@ -143,23 +148,77 @@ function start() {
           const d = Math.min(...bg.colors.map((c) => contrast(black, c)));
           changes.push([el, w > d ? 'light' : 'dark']);
         }
+      } else if (informative) {
+        const existing = el.getAttribute('data-landing-contrast');
+        if (existing) changes.push([el, existing]);
       }
     }
-    changes.forEach(([el, value]) => el.setAttribute('data-landing-contrast', value));
+
+    function finish() {
+      if (current !== generation) return;
+      const next = new Map(changes);
+      if (informative) {
+        for (const el of previous) if (!next.has(el)) el.removeAttribute('data-landing-contrast');
+      }
+      changes.forEach(([el, value]) => {
+        if (el.getAttribute('data-landing-contrast') !== value) el.setAttribute('data-landing-contrast', value);
+      });
+    }
+    if (!informative) {
+      nodes.forEach(inspect);
+      finish();
+      return;
+    }
+    let index = 0;
+    const run = () => {
+      if (current !== generation) return;
+      const started = performance.now();
+      while (index < nodes.length) {
+        inspect(nodes[index++]);
+        if (index % 20 === 0 && performance.now() - started > 8) break;
+      }
+      if (index < nodes.length) window.setTimeout(run, 16);
+      else finish();
+    };
+    run();
   }
 
   function schedule() {
+    if (informative) {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        if (!frame) frame = window.requestAnimationFrame(update);
+      }, 250);
+      return;
+    }
     if (!frame) frame = window.requestAnimationFrame(update);
   }
   function settle() {
+    if (informative) { schedule(); return; }
     schedule();
     window.clearTimeout(timer);
     timer = window.setTimeout(schedule, 300);
   }
 
-  update();
+  if (informative) {
+    const initial = () => {
+      if ('requestIdleCallback' in window) window.requestIdleCallback(() => update(), { timeout: 1500 });
+      else window.setTimeout(update, 100);
+    };
+    if (document.readyState === 'complete') initial();
+    else window.addEventListener('load', initial, { once: true });
+  } else update();
   const observer = new MutationObserver((records) => {
-    if (records.some((r) => r.type !== 'attributes' || r.attributeName !== 'data-landing-contrast')) schedule();
+    if (records.some((r) => {
+      if (r.type !== 'attributes') return true;
+      if (r.attributeName === 'data-landing-contrast') return false;
+      // Grid alignment changes do not affect text contrast.
+      if (informative && r.attributeName === 'style') {
+        const target = r.target as HTMLElement;
+        if (target.matches?.('.li-grid, .li-grid > *, [data-landing-fill]') || target.parentElement?.matches('.li-grid')) return false;
+      }
+      return true;
+    })) schedule();
   });
   observer.observe(main, {
     childList: true,
@@ -170,6 +229,7 @@ function start() {
   });
   for (const event of ['change', 'click', 'toggle', 'pointerover', 'pointerout', 'focusin', 'focusout']) {
     main.addEventListener(event, (event) => {
+      if (informative && (event.type.startsWith('pointer') || event.type.startsWith('focus') || event.type === 'click')) return;
       const target = event.target;
       if (!(target instanceof Element)) return;
       if (event.type.startsWith('pointer') || event.type.startsWith('focus')) {

@@ -23,7 +23,7 @@ class LandingExperienceFields
 {
     public static function tabs(): array
     {
-        return [self::duplicateSettings(), ...LandingDedicatedFields::tabs(), self::interactive(), self::sharedContent(), self::ingressProtection(), self::lighting(), self::batteryTransport(), self::corrections()];
+        return [self::duplicateSettings(), self::testingFees(), ...LandingDedicatedFields::tabs(), self::interactive(), self::sharedContent(), self::ingressProtection(), self::lighting(), self::batteryTransport(), self::corrections()];
     }
 
     private static function duplicateSettings(): Tab
@@ -112,7 +112,7 @@ class LandingExperienceFields
                 self::note('For the automatic design of ingress protection landing pages. Leave a field empty to use the default content. Load the current content to edit, add, remove or reorder individual items. Use Fix text, images & links for smaller corrections.')->columnSpanFull(),
 
                 Section::make('IP ratings')->columns(2)->columnSpanFull()->collapsed()->schema([
-                    self::input('ratings_heading', 'Section heading', null, 160, 'Explore IP ratings, from IP20 to IP69K')->columnSpanFull(),
+                    self::input('ratings_heading', 'Section heading', null, 160, 'Understanding IP ratings')->columnSpanFull(),
                     self::area('ratings_intro', 'Introduction', null, 600),
                     self::list('ratings', 'IP ratings', 'code', [
                         self::input('code', 'IP rating', null, 20)->required()->placeholder('IP65'),
@@ -146,7 +146,7 @@ class LandingExperienceFields
 
                 Section::make('Working environments')->columns(2)->columnSpanFull()->collapsed()->schema([
                     Toggle::make('hide_environments')->label('Hide working environment suggestions')->columnSpanFull(),
-                    self::input('environments_heading', 'Section heading', null, 160, 'Which tests suit your working environment?')->columnSpanFull(),
+                    self::input('environments_heading', 'Section heading', null, 160, 'Testing for different working environments')->columnSpanFull(),
                     self::list('environments', 'Working environments', 'title', [
                         self::input('title', 'Environment', null, 120)->required(),
                         self::input('rating', 'Suggested IP rating', null, 20)->required(),
@@ -171,8 +171,8 @@ class LandingExperienceFields
             ->visible(fn (LivewireComponent $livewire) => LandingEditor::isUn38(LandingEditor::source($livewire)))
             ->schema([
                 self::note('For the automatic design of UN 38.3 battery landing pages. Leave a field empty to use the default content. Use Fix text, images & links for smaller corrections.')->columnSpanFull(),
-                Section::make('Battery test explorer')->columns(2)->columnSpanFull()->schema([
-                    self::input('heading', 'Section heading', null, 160, 'Find the UN 38.3 tests for your battery')->columnSpanFull(),
+                Section::make('Battery tests')->columns(2)->columnSpanFull()->schema([
+                    self::input('heading', 'Section heading', null, 160, 'The eight UN 38.3 battery tests')->columnSpanFull(),
                     self::area('intro', 'Introduction', null, 600),
                     self::list('tests', 'Test descriptions', 'title', [
                         Select::make('code')->label('Test')->options(fn () => collect(self::un38Defaults()['tests'] ?? [])->mapWithKeys(fn ($t) => [$t['code'] => $t['code'].' '.$t['title']])->all())->required()->distinct(),
@@ -192,12 +192,12 @@ class LandingExperienceFields
                 ]),
                 Section::make('Shipping classification')->columns(2)->columnSpanFull()->collapsed()->schema([
                     Toggle::make('hide_shipping')->label('Hide shipping classification')->columnSpanFull(),
-                    self::input('shipping_heading', 'Section heading', null, 160, 'Find the UN number for your battery shipment')->columnSpanFull(),
+                    self::input('shipping_heading', 'Section heading', null, 160, 'UN numbers for battery shipments')->columnSpanFull(),
                     self::area('shipping_intro', 'Introduction', null, 600),
                 ]),
                 Section::make('Test summary')->columns(2)->columnSpanFull()->collapsed()->schema([
                     Toggle::make('hide_summary')->label('Hide test summary and retesting guide')->columnSpanFull(),
-                    self::input('summary_heading', 'Section heading', null, 160, 'Check your UN 38.3 test summary')->columnSpanFull(),
+                    self::input('summary_heading', 'Section heading', null, 160, 'What a UN 38.3 test summary contains')->columnSpanFull(),
                     self::area('summary_intro', 'Introduction', null, 600),
                 ]),
             ]);
@@ -211,7 +211,7 @@ class LandingExperienceFields
                 self::note('For the automatic design of LM-79 lighting landing pages. Leave a field empty to use the default content. Load the current content to edit, add, remove or reorder individual items. Use Fix text, images & links for smaller corrections.')->columnSpanFull(),
 
                 Section::make('LM-79 measurements')->columns(2)->columnSpanFull()->collapsed()->schema([
-                    self::input('ratings_heading', 'Section heading', null, 160, 'Explore what an LM-79 test measures')->columnSpanFull(),
+                    self::input('ratings_heading', 'Section heading', null, 160, 'What LM-79 lighting testing measures')->columnSpanFull(),
                     self::area('ratings_intro', 'Introduction', null, 600),
                     self::list('ratings', 'LM-79 measurements', 'title', [
                         self::input('code', 'Short label', null, 20)->required()->placeholder('Lumens'),
@@ -226,7 +226,7 @@ class LandingExperienceFields
                         self::input('keywords', 'Search keywords', null, 400)->columnSpanFull(),
                     ], 30)->hintAction(self::loadIp('loadLm79Measurements', 'ratings', 'ratings', true)),
                     Toggle::make('hide_chart')->label('Hide the comparison of LM-79, LM-80 and TM-21'),
-                    Toggle::make('hide_calculator')->label('Hide the luminous efficacy calculator'),
+                    Toggle::make('hide_calculator')->label('Hide the luminous efficacy explanation'),
                 ]),
 
                 Section::make('Other lighting tests')->columns(2)->columnSpanFull()->collapsed()->schema([
@@ -246,7 +246,7 @@ class LandingExperienceFields
 
                 Section::make('Lighting products')->columns(2)->columnSpanFull()->collapsed()->schema([
                     Toggle::make('hide_environments')->label('Hide lighting product suggestions')->columnSpanFull(),
-                    self::input('environments_heading', 'Section heading', null, 160, 'Which tests does your light need?')->columnSpanFull(),
+                    self::input('environments_heading', 'Section heading', null, 160, 'Testing for different lighting products')->columnSpanFull(),
                     self::list('environments', 'Lighting products', 'title', [
                         self::input('title', 'Lighting product', null, 120)->required(),
                         self::input('rating', 'Related measurement label', null, 20)->required()
@@ -259,14 +259,46 @@ class LandingExperienceFields
             ]);
     }
 
+    private static function testingFees(): Tab
+    {
+        return Tab::make('Testing fees')->icon(Heroicon::OutlinedBanknotes)->statePath('experience.testing_fees')->columns(2)->schema([
+            self::note('Shown on every landing page design. This section explains laboratory testing fees. Instacertify’s own fees are not displayed on the website. Leave a field empty to use the default content shown in grey. Use Fix text, images & links to change the position of this section.')->columnSpanFull(),
+            Toggle::make('hidden')->label('Hide the testing fees section')->columnSpanFull(),
+            self::input('heading', 'Section heading', null, 160, 'Understanding laboratory testing fees')->columnSpanFull(),
+            self::area('intro', 'Introduction', null, 600)
+                ->placeholder(function (LivewireComponent $livewire): string {
+                    $source = LandingEditor::source($livewire).' '.LandingEditor::path($livewire);
+
+                    return preg_match('/testing|test$|ingress|lm.?79|un.?38|emi|emc|nutrition/i', $source)
+                        ? 'If your product needs laboratory testing, we’ll send you a written testing quote before any testing begins.'
+                        : 'If your product needs laboratory testing, we’ll send you a written testing quote before any testing begins.';
+                }),
+            self::input('lab_title', 'Laboratory fees heading', null, 120, 'Lab fees'),
+            self::input('quote_title', 'Testing quote heading', null, 120, 'Your testing quote'),
+            self::area('lab_text', 'Laboratory fees explanation', null, 600)
+                ->placeholder('The charge from the independent partner laboratory that carries out your tests. It depends on the tests, standards and number of samples.')
+                ->columnSpan(1),
+            self::area('quote_text', 'Testing quote explanation', null, 600)
+                ->placeholder('A written quote for the tests agreed for your product.')
+                ->columnSpan(1),
+            self::area('note', 'What the testing quote includes', null, 1000)
+                ->placeholder('This quote covers only the testing listed in it. Government fees, certification fees and other services are not included. Testing starts after you approve the written quote.'),
+            self::input('enquire_button', 'Enquiry button', null, 80, 'Request a testing quote'),
+            self::input('call_button', 'Call button', null, 80, 'Call us')
+                ->helperText('The phone number from the site settings appears after this text.'),
+            ImageUpload::make('image', 'landing/sections', maxWidth: 1400)->label('Image (optional)')->imagePreviewHeight('140')->columnSpanFull(),
+            self::input('image_alt', 'Image description (alt text)', null, 140)->requiredWith('image')->columnSpanFull(),
+        ]);
+    }
+
     private static function interactive(): Tab
     {
-        return Tab::make('Interactive design')->icon(Heroicon::OutlinedAdjustmentsHorizontal)->statePath('experience')->columns(2)->schema([
+        return Tab::make('Service information')->icon(Heroicon::OutlinedAdjustmentsHorizontal)->statePath('experience')->columns(2)->schema([
             self::note('Leave a field empty to use the default content shown in grey. Changes appear on the website after it is published and rebuilt. Use Preview to check unsaved changes.'),
             Select::make('template')->label('Page design')->default('auto')->selectablePlaceholder(false)->live()->columnSpanFull()
                 ->options([
                     'auto' => 'Automatic: use the design made for this service',
-                    'unified' => 'Shared interactive design',
+                    'unified' => 'Shared informative design',
                     'previous' => 'Previous landing page design',
                 ])
                 ->afterStateUpdated(function ($state, $old, LivewireComponent $livewire): void {
@@ -315,38 +347,38 @@ class LandingExperienceFields
                     }
                     data_set($livewire->data, 'content.layout', $rows);
                 })
-                ->helperText('EMI/EMC, MSDS, LMPC, WPC, ingress protection, LM-79 and UN 38.3 have their own designs and editing tabs. All other pages use the shared interactive design.'),
-            Toggle::make('hide_waves')->label('Hide decorative blue and grey waves'),
+                ->helperText('EMI/EMC, MSDS, LMPC, WPC, ingress protection, LM-79 and UN 38.3 have their own designs and editing tabs. All other pages use the shared informative design.'),
+            Toggle::make('hide_waves')->label('Hide decorative blue and grey waves')->hidden()->dehydratedWhenHidden(),
             Toggle::make('hide_whatsapp')->label('Hide WhatsApp links on this page'),
 
-            Section::make('Top of page and search')->columns(2)->columnSpanFull()->collapsed()
-                ->description('Edit the heading, search and WhatsApp link at the top of this page. Popular searches are shown in the shared design and on EMI/EMC and WPC pages.')
+            Section::make('Top of page and contact links')->columns(2)->columnSpanFull()->collapsed()
+                ->description('The top of the page invites visitors to call or send an enquiry. Edit the main headline and enquiry button under 1. Top of page.')
                 ->schema([
                     self::input('hero_eyebrow', 'Small heading above the main headline', 'eyebrow', 120),
-                    self::input('whatsapp', 'WhatsApp link text', null, 80, 'Discuss your requirements on WhatsApp'),
+                    self::input('whatsapp', 'WhatsApp link text', null, 80, 'WhatsApp us'),
                     Toggle::make('hide_hero_search')->label('Hide the search at the top')->columnSpanFull()
-                        ->visible(fn (LivewireComponent $livewire) => self::hasHeroSearch($livewire))->dehydratedWhenHidden(),
+                        ->visible(false)->dehydratedWhenHidden(),
                     self::input('search_label', 'Search label', null, 120, 'Search by product, requirement or standard')
-                        ->visible(fn (LivewireComponent $livewire) => self::hasHeroSearch($livewire))->dehydratedWhenHidden(),
+                        ->visible(false)->dehydratedWhenHidden(),
                     self::input('search_placeholder', 'Hint inside the search box', 'search', 120)
-                        ->visible(fn (LivewireComponent $livewire) => self::hasHeroSearch($livewire))->dehydratedWhenHidden(),
+                        ->visible(false)->dehydratedWhenHidden(),
                     self::input('search_button', 'Search button', null, 40, 'Search')
-                        ->visible(fn (LivewireComponent $livewire) => self::hasHeroSearch($livewire))->dehydratedWhenHidden(),
+                        ->visible(false)->dehydratedWhenHidden(),
                     self::input('popular_label', 'Label before popular searches', null, 40, 'Popular:')
-                        ->visible(fn (LivewireComponent $livewire) => self::hasHeroSearch($livewire))->dehydratedWhenHidden(),
+                        ->visible(false)->dehydratedWhenHidden(),
                     self::points('popular', 'Popular searches', 10, 60)
-                        ->visible(fn (LivewireComponent $livewire) => self::hasHeroSearch($livewire))->dehydratedWhenHidden()
+                        ->visible(false)->dehydratedWhenHidden()
                         ->helperText(fn (LivewireComponent $livewire) => self::defaultList(LandingEditor::topic($livewire)['popular'] ?? []))
                         ->hintAction(self::load('loadPopular', 'popular', 'popular', 'text')),
                 ]),
 
-            Section::make('Guided planner')->statePath('planner')->columns(2)->columnSpanFull()->collapsed()
-                ->description('For the shared interactive design. Visitors choose a requirement, their business type and their starting point, then send the resulting plan as an enquiry. EMI/EMC, MSDS, LMPC and WPC have their own editing tabs.')
+            Section::make('Service overview')->statePath('planner')->columns(2)->columnSpanFull()->collapsed()
+                ->description('Explains the service and its requirements in readable cards. Visitors can call or send an enquiry. EMI/EMC, MSDS, LMPC and WPC have their own editing tabs.')
                 ->schema([
                     self::input('heading', 'Section heading', 'plannerHeading', 160)->columnSpanFull(),
                     self::area('intro', 'Introduction', 'plannerIntro', 600),
-                    self::input('question', 'First question', 'question', 120)->columnSpanFull(),
-                    self::list('routes', 'Requirements visitors can choose', 'title', [
+                    self::input('question', 'First question', 'question', 120)->columnSpanFull()->hidden()->dehydratedWhenHidden(),
+                    self::list('routes', 'Requirements explained on this page', 'title', [
                         self::input('title', 'Requirement', null, 120)->required(),
                         self::input('timeline', 'Timeline (optional)', null, 80),
                         self::area('description', 'Description', null, 600),
@@ -355,10 +387,10 @@ class LandingExperienceFields
                         self::input('keywords', 'Search keywords', null, 400)->columnSpanFull(),
                         self::link('link', 'Read more link (optional)'),
                     ], 16)
-                        ->helperText('Empty: the planner uses the Options tab, or the default requirements for this service. Load the current requirements to edit them here.')
+                        ->helperText('Empty: the page uses the Options tab, or the default requirements for this service. Load the current requirements to edit them here.')
                         ->hintAction(self::load('loadRoutes', 'routes', 'routes')),
-                    self::input('role_label', 'Business type question', null, 120, 'Which best describes you?'),
-                    self::input('stage_label', 'Starting point question', null, 120, 'Where are you starting?'),
+                    self::input('role_label', 'Business types heading', null, 120, 'Information for different businesses'),
+                    self::input('stage_label', 'Getting started heading', null, 120, 'Getting started with this service'),
                     self::list('roles', 'Business types', 'label', [
                         self::input('label', 'Business type', null, 120)->required()->columnSpanFull(),
                         self::area('text', 'Advice for this business', null, 600),
@@ -367,15 +399,15 @@ class LandingExperienceFields
                         self::input('label', 'Starting point', null, 120)->required()->columnSpanFull(),
                         self::area('text', 'Advice for this starting point', null, 600),
                     ], 12)->hintAction(self::load('loadStages', 'stages', 'stages')),
-                    self::input('product_label', 'Product field label', null, 100, 'Product or business'),
-                    self::input('product_placeholder', 'Hint inside the product field', 'product', 120),
-                    self::input('result_label', 'Label above the plan', null, 80, 'Your initial plan'),
-                    self::input('button', 'Enquiry button', null, 60, 'Get help with this plan'),
-                    self::area('note', 'Note under the plan', null, 400),
+                    self::input('product_label', 'Product field label', null, 100, 'Product or business')->hidden()->dehydratedWhenHidden(),
+                    self::input('product_placeholder', 'Hint inside the product field', 'product', 120)->hidden()->dehydratedWhenHidden(),
+                    self::input('result_label', 'Label above the plan', null, 80, 'Your initial plan')->hidden()->dehydratedWhenHidden(),
+                    self::input('button', 'Enquiry button', null, 60, 'Send an enquiry'),
+                    self::area('note', 'Note under the service overview', null, 400),
                 ]),
 
-            Section::make('Explore requirements')->statePath('explorer')->columns(2)->columnSpanFull()->collapsed()
-                ->description('Visitors explore topics and add the ones they need to their enquiry. On dedicated ingress protection, LM-79 and UN 38.3 pages, edit the main tests in their own tabs; topics added here appear as additional information.')
+            Section::make('Service details')->statePath('explorer')->columns(2)->columnSpanFull()->collapsed()
+                ->description('Each topic is explained in a card with a link to ask about it. On dedicated ingress protection, LM-79 and UN 38.3 pages, edit the main tests in their own tabs; topics added here appear as additional information.')
                 ->schema([
                     self::input('heading', 'Section heading', 'explorerHeading', 160)->columnSpanFull()
                         ->label(fn (LivewireComponent $livewire) => \App\Support\LandingLayout::specializedHeading(
@@ -398,22 +430,22 @@ class LandingExperienceFields
                     ], 20)
                         ->helperText('Empty: the page shows the default topics for this service. Load them to edit, reorder or remove individual topics.')
                         ->hintAction(self::load('loadExplorer', 'items', 'explorer')),
-                    Select::make('tool')->label('Additional interactive tool')->placeholder('Use the tool for this service')
+                    Select::make('tool')->label('Additional explanation')->placeholder('Use the explanation for this service')
                         ->options([
-                            'none' => 'No additional tool',
-                            'ip' => 'IP rating builder',
-                            'imei' => 'IMEI format checker',
-                            'nutrition' => 'Nutrition serving calculator',
-                            'epr' => 'Annual waste quantities',
-                            'shipment' => 'Shipping date',
+                            'none' => 'No additional explanation',
+                            'ip' => 'Understanding IP ratings',
+                            'imei' => 'Understanding IMEI numbers',
+                            'nutrition' => 'Understanding nutrition values per serving',
+                            'epr' => 'Keeping records of annual quantities',
+                            'shipment' => 'Preparing for a shipping date',
                         ])->columnSpanFull(),
-                    self::input('button', 'Enquiry button', null, 60, 'Ask about my selection'),
+                    self::input('button', 'Enquiry button', null, 60, 'Send an enquiry'),
                     self::area('note', 'Note under the topics', null, 400),
                 ]),
 
-            Section::make('Knowledge library')->statePath('library')->columns(2)->columnSpanFull()->collapsed()
+            Section::make('Further reading')->statePath('library')->columns(2)->columnSpanFull()->collapsed()
                 ->schema([
-                    self::input('heading', 'Section heading', null, 160, 'Explore before you decide.')->columnSpanFull(),
+                    self::input('heading', 'Section heading', null, 160, 'Further reading')->columnSpanFull(),
                     self::area('intro', 'Introduction', null, 600),
                     self::list('items', 'Recommended resources for this page', 'title', [
                         self::input('title', 'Title', null, 160)->required()->columnSpanFull(),
@@ -427,13 +459,13 @@ class LandingExperienceFields
                                     $fail('Use a page on this website, starting with /.');
                                 }
                             }),
-                    ], 12)->helperText('These resources appear first in the knowledge library.'),
+                    ], 12)->helperText('The page shows up to six of these resources. Leave empty to show three related resources automatically.'),
                     self::points('hidden', 'Hide resources', 30, 300)
                         ->helperText('Enter the exact title or website path of each resource to hide from this page’s library.'),
                 ]),
 
             Section::make('Related services')->statePath('related_links')->columns(2)->columnSpanFull()->collapsed()
-                ->description('Shown on every landing page design, together with links to all landing pages. The website chooses related services and guides automatically. Add your own links to show them first. Hiding this section also hides the list of all landing pages.')
+                ->description('Shown on every landing page design, together with the services chosen under Articles & related services. The website chooses related services and guides automatically. Add your own links to show them first. Hiding this section also hides the services showcase.')
                 ->schema([
                     Toggle::make('hidden')->label('Hide this section')->columnSpanFull(),
                     self::input('heading', 'Section heading', null, 160, 'Related services')->columnSpanFull(),
@@ -489,12 +521,216 @@ class LandingExperienceFields
         return $out;
     }
 
+    public static function additionalProducts(): array
+    {
+        return [
+            Section::make('Additional products')->columns(2)->columnSpanFull()->schema([
+                Text::make(function (LivewireComponent $livewire): string {
+                    $mode = data_get($livewire, 'data.content.related.additional_mode') ?: 'auto';
+                    if ($mode === 'none') {
+                        return 'Only the main products above are shown.';
+                    }
+                    if ($mode === 'custom') {
+                        return 'The additional products entered below are shown after the main products.';
+                    }
+                    if (\App\Support\LandingShowcase::isBis($livewire)) {
+                        $products = array_column(\App\Support\LandingShowcase::additionalProducts($livewire), 'text');
+
+                        return $products
+                            ? 'Additional BIS products shown automatically: '.implode(', ', $products).'. Any products entered below are also added.'
+                            : 'Add main products above to show the additional BIS products.';
+                    }
+
+                    return 'Add more products below to show them after the main products.';
+                })->color('gray')->columnSpanFull(),
+                Select::make('additional_mode')->label('Additional products to show')->live()->columnSpanFull()
+                    ->placeholder(fn (LivewireComponent $livewire) => \App\Support\LandingShowcase::isBis($livewire)
+                        ? 'Default BIS products and products entered here'
+                        : 'Products entered here')
+                    ->options(fn (LivewireComponent $livewire) => [
+                        'auto' => \App\Support\LandingShowcase::isBis($livewire)
+                            ? 'Default BIS products and products entered here'
+                            : 'Add the products entered here',
+                        'custom' => 'Only the additional products entered here',
+                        'none' => 'No additional products',
+                    ]),
+                self::list('additional_products', 'Additional products', 'text', [
+                    self::input('text', 'Product', null, 80)->required(),
+                    self::link('href', 'Link (optional)')->maxLength(200)
+                        ->helperText('Optional. Leave empty to open the enquiry form.'),
+                ], 100, 'Add product')
+                    ->visible(fn (Get $get) => $get('additional_mode') !== 'none')
+                    ->dehydratedWhenHidden()
+                    ->hintAction(Action::make('loadAdditionalProducts')->label('Load default BIS products')
+                        ->visible(fn (LivewireComponent $livewire) => \App\Support\LandingShowcase::isBis($livewire))
+                        ->action(function (Set $set, Get $get, LivewireComponent $livewire): void {
+                            $items = \App\Support\LandingShowcase::additionalProducts($livewire);
+                            if (($get('additional_mode') ?: 'auto') === 'auto') {
+                                foreach (\App\Support\LandingLayout::keywordsForForm($get('additional_products')) as $item) {
+                                    $exists = collect($items)->contains(fn ($p) => mb_strtolower($p['text']) === mb_strtolower($item['text']));
+                                    if (! $exists) {
+                                        $items[] = $item;
+                                    }
+                                }
+                            }
+                            $set('additional_products', LandingEditor::repeaterState($items));
+                            $set('additional_mode', 'custom');
+                        })
+                        ->requiresConfirmation()
+                        ->modalHeading('Load default BIS products')
+                        ->modalDescription('Load the additional BIS products into this list so you can edit, remove or reorder them? Save the page to keep your changes.')),
+            ]),
+            Section::make('Product buttons and note')->columns(2)->columnSpanFull()->collapsed()->schema([
+                self::input('more_button', 'Show more button', null, 80, 'Show more products')
+                    ->helperText('Used by the shared interactive design when there are more than eight products.'),
+                self::input('less_button', 'Show fewer button', null, 80, 'Show fewer products')
+                    ->helperText('Used by the shared interactive design.'),
+                self::area('product_note', 'Note below the products', null, 400)
+                    ->placeholder(fn (LivewireComponent $livewire) => \App\Support\LandingShowcase::isBis($livewire)
+                        ? 'These are some of the products we help with. BIS certification and registration cover many more products; ask us about yours.'
+                        : 'No note'),
+                Toggle::make('hide_product_note')->label('Hide the note below the products')->columnSpanFull(),
+            ]),
+        ];
+    }
+
+    public static function showcaseOptions(LivewireComponent $livewire, mixed $state = null): array
+    {
+        $options = \App\Support\LandingShowcase::options(LandingEditor::path($livewire));
+        if (is_string($state) && $state !== '') {
+            $found = false;
+            foreach ($options as $group) {
+                if (array_key_exists($state, $group)) {
+                    $found = true;
+                }
+            }
+            if (! $found) {
+                $options['Previously saved'] = [$state => $state.' (not shown on this page)'];
+            }
+        }
+
+        return $options;
+    }
+
+    public static function showcaseTitle(mixed $href): string
+    {
+        if (! is_string($href) || $href === '') {
+            return '';
+        }
+        foreach (\App\Support\LandingShowcase::pages() as $page) {
+            if (\App\Support\LandingShowcase::url($page['path']) === $href || '/'.$page['path'] === $href) {
+                return $page['name'];
+            }
+        }
+
+        return (string) (\App\Models\Service::where('path', trim($href, '/'))->value('title') ?: $href);
+    }
+
+    public static function exclusionOptions(): array
+    {
+        $out = self::landingOptions();
+        foreach (\App\Models\Service::published()->orderBy('title')->get(['id', 'path', 'title']) as $service) {
+            $href = $service->url();
+            if (! isset($out[$href]) && ! preg_match('/\bFMCS\b|foreign manufacturers? certification scheme/i', $service->title.' '.$href)) {
+                $out[$href] = $service->title.' — '.$href;
+            }
+        }
+
+        return $out;
+    }
+
     private static function sharedContent(): Tab
     {
         $articles = fn () => self::articleOptions();
 
-        return Tab::make('Articles & all services')->icon(Heroicon::OutlinedBookOpen)->statePath('experience')->columns(2)->schema([
-            self::note('Every landing page follows the same order: top of page, requirements, photos, how it works, documents, reviews, FAQs, related articles, closing enquiry form, all services and the declaration. These settings work on every design. Leave a field empty to use the default content.')->columnSpanFull(),
+        return Tab::make('Articles & related services')->icon(Heroicon::OutlinedBookOpen)->statePath('experience')->columns(2)->schema([
+            self::note('Every landing page follows the same order: top of page, service introduction with photos, requirements, testing fees, how it works, documents, reviews, FAQs, related articles, closing enquiry form, related services and the declaration. These settings work on every design. Leave a field empty to use the default content.')->columnSpanFull(),
+
+            Section::make('Services to showcase')->statePath('directory')->columns(2)->columnSpanFull()->schema([
+                self::note('Shown on every landing page design, within Related services. By default, visitors see only services related to this page.')->columnSpanFull(),
+                Toggle::make('hidden')->label('Hide the services showcase')->live()->columnSpanFull(),
+                Select::make('mode')->label('Which services to show')->live()->columnSpanFull()
+                    ->placeholder('Related services, chosen automatically')
+                    ->options([
+                        'related' => 'Related services, chosen automatically',
+                        'selected' => 'Only the services I choose',
+                        'all' => 'All landing pages',
+                    ]),
+                Select::make('limit')->label('Number of related services')->live()->placeholder('6')
+                    ->options([3 => '3', 4 => '4', 6 => '6', 8 => '8', 9 => '9', 12 => '12'])
+                    ->visible(fn (Get $get) => ! in_array($get('mode'), ['selected', 'all'], true))
+                    ->dehydratedWhenHidden(),
+                Toggle::make('hide_resources')->label('Hide the resource cards above the services')
+                    ->helperText('Use this to show only the services showcase in this section.'),
+                self::input('heading', 'List heading', null, 160)->columnSpanFull()
+                    ->placeholder(fn (Get $get) => $get('mode') === 'all'
+                        ? 'All certification, registration and testing services'
+                        : 'Explore related services'),
+                self::area('intro', 'Introduction to the services', null, 600),
+                Text::make(function (LivewireComponent $livewire): string {
+                    $items = \App\Support\LandingShowcase::automatic($livewire);
+                    $names = array_column($items, 'name');
+
+                    return $names
+                        ? 'Automatically shown on this page: '.implode(', ', $names).'.'
+                        : 'No related services are currently available for this page.';
+                })->color('gray')->columnSpanFull()
+                    ->visible(fn (Get $get) => ! in_array($get('mode'), ['selected', 'all'], true)),
+
+                self::list('items', 'Services chosen for this page', 'title', [
+                    Select::make('href')->label('Service')->required()->searchable()->columnSpanFull()->live()
+                        ->options(fn (LivewireComponent $livewire, Select $component) => self::showcaseOptions($livewire, $component->getState())),
+                    self::input('title', 'Custom title (optional)', null, 160)
+                        ->placeholder(fn (Get $get) => self::showcaseTitle($get('href'))),
+                    self::area('text', 'Custom description (optional)', null, 300)
+                        ->placeholder(function (Get $get): string {
+                            $href = $get('href');
+                            if (! is_string($href) || $href === '') {
+                                return '';
+                            }
+                            foreach (\App\Support\LandingShowcase::pages() as $page) {
+                                if (\App\Support\LandingShowcase::url($page['path']) === $href || '/'.$page['path'] === $href) {
+                                    $source = \App\Support\LandingDuplicate::sourcePath($page['path'], $page['content']);
+                                    $category = trim((string) ($page['content']['experience']['duplicate']['category'] ?? ''));
+                                    if ($category === '' || ! \App\Support\LandingShowcase::categoryChanged($source, $category)) {
+                                        if (in_array($source, ['emi-emc-testingi', 'lp/emi-emc-testingi', 'lp/emi-emc-testing'], true)) {
+                                            $source = 'emi-emc-testing';
+                                        }
+                                        $description = \App\Support\LandingShowcase::defaults()['descriptions'][$source] ?? null;
+                                        if ($description) {
+                                            return $description;
+                                        }
+                                    }
+
+                                    return 'Explore the requirements and next steps for '.$page['name'].'.';
+                                }
+                            }
+
+                            return 'Read the full service details, requirements and documents.';
+                        }),
+                ], 24, 'Add service')
+                    ->itemLabel(fn (array $state): ?string => filled($state['title'] ?? null)
+                        ? (string) $state['title']
+                        : (filled($state['href'] ?? null) ? self::showcaseTitle($state['href']) : null))
+                    ->helperText('Choose landing pages or other website services. Drag to change the order. Only these services appear in the showcase.')
+                    ->required(fn (Get $get) => $get('mode') === 'selected')
+                    ->visible(fn (Get $get) => $get('mode') === 'selected')
+                    ->dehydratedWhenHidden()
+                    ->hintAction(Action::make('loadRelatedServices')->label('Load related services')
+                        ->action(function (Set $set, LivewireComponent $livewire): void {
+                            $items = array_map(fn ($item) => [
+                                'href' => $item['href'], 'title' => null, 'text' => null,
+                            ], \App\Support\LandingShowcase::automatic($livewire));
+                            $set('items', LandingEditor::repeaterState($items));
+                        })
+                        ->requiresConfirmation(fn (Get $get) => filled($get('items')))
+                        ->modalHeading('Load related services')
+                        ->modalDescription('Load the related services for this page into the form? This replaces the services currently chosen here. Save the page to keep your changes.')),
+
+                Select::make('hidden_pages')->label('Services to exclude')->multiple()->searchable()->columnSpanFull()
+                    ->options(fn () => self::exclusionOptions())
+                    ->helperText('These services will not appear in this page’s services section.'),
+            ]),
 
             Section::make('Articles on related topics')->statePath('articles')->columns(2)->columnSpanFull()->schema([
                 Toggle::make('hidden')->label('Hide related articles')->columnSpanFull(),
@@ -514,14 +750,6 @@ class LandingExperienceFields
                     ->helperText('These articles will not appear in the related articles section.'),
             ]),
 
-            Section::make('Links to all landing pages')->statePath('directory')->columns(2)->columnSpanFull()->schema([
-                self::note('Shown directly at the bottom of every landing page, within Related services. Newly published landing pages are added automatically when the website is rebuilt.')->columnSpanFull(),
-                Toggle::make('hidden')->label('Hide the list of all landing pages')->columnSpanFull(),
-                self::input('heading', 'List heading', null, 160, 'All certification, registration and testing services')->columnSpanFull(),
-                Select::make('hidden_pages')->label('Landing pages to exclude')->multiple()->searchable()->columnSpanFull()
-                    ->options(fn () => self::landingOptions())
-                    ->helperText('Exclude a page from this page’s list of landing pages.'),
-            ]),
         ]);
     }
 
@@ -600,7 +828,7 @@ class LandingExperienceFields
             ]),
 
             Section::make('Hide or reorder sections')->columnSpanFull()->collapsed()
-                ->description('For the shared interactive design, Sections & header also controls the order and visibility. The settings here apply afterwards.')
+                ->description('Sections & header also controls the order and visibility. The settings here apply afterwards.')
                 ->schema([
                     Select::make('hidden_sections')->label('Hidden sections')->multiple()->searchable()->columnSpanFull()
                         ->options(fn (LivewireComponent $livewire) => LandingEditor::sections($livewire))

@@ -34,7 +34,7 @@ trait HasSeo
             'robots' => $seo['robots'] ?? 'index,follow',
             'reviewer' => $profile?->name ?? ($seo['reviewer'] ?? null),
             'reviewerCredentials' => $profile?->credentials ?: ($profile?->role ?: ($seo['reviewer_credentials'] ?? null)),
-            'reviewerUrl' => $profile ? "https://instacertify.com/author/{$profile->slug}" : null,
+            'reviewerUrl' => $profile && $profile->is_published ? "https://instacertify.com/author/{$profile->slug}" : null,
             'reviewedAt' => $seo['reviewed_at'] ?? null,
             ...StructuredData::forApi($seo),
         ], fn ($v) => $v !== null && $v !== '');

@@ -2,10 +2,10 @@ export function openLandingDisclosures(target: Element | null | undefined) {
   if (!target) return;
   let parent: Element | null = target;
   while (parent) {
-    if (parent instanceof HTMLDetailsElement && parent.hasAttribute('data-ls-details')) parent.open = true;
+    if (parent instanceof HTMLDetailsElement && (parent.hasAttribute('data-ls-details') || parent.classList.contains('li-more'))) parent.open = true;
     parent = parent.parentElement;
   }
-  const own = target.querySelector<HTMLDetailsElement>(':scope > details[data-ls-details], :scope > .container-page > details.ls-section-details');
+  const own = target.querySelector<HTMLDetailsElement>(':scope > details[data-ls-details], :scope > .container-page > details.ls-section-details, :scope > .container-page > details.li-more');
   if (own) own.open = true;
 }
 
@@ -26,7 +26,8 @@ const openHash = () => {
   const target = fromHash(window.location.hash);
   if (!target) return;
   openLandingDisclosures(target);
-  if (target.matches('.ls-collapsed') || target.closest('[data-ls-details]')) {
+  if (target.matches('.ls-collapsed') || target.closest('[data-ls-details], details.li-more')
+    || target.querySelector(':scope > .container-page > details.li-more')) {
     requestAnimationFrame(() => target.scrollIntoView({ block: 'start' }));
   }
 };
@@ -34,7 +35,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 else openHash();
 window.addEventListener('hashchange', openHash);
 window.addEventListener('beforeprint', () => {
-  document.querySelectorAll<HTMLDetailsElement>('details[data-ls-details]').forEach((d) => { d.open = true; });
+  document.querySelectorAll<HTMLDetailsElement>('details[data-ls-details], details.li-more').forEach((d) => { d.open = true; });
 });
 
 // Optional search added to MSDS and LMPC heroes by the page editor.
@@ -65,7 +66,7 @@ document.querySelectorAll<HTMLFormElement>('[data-lc-page-search]').forEach((for
         if (!best || score > best.score) {
           best = {
             title: isHeading ? value : title || value.slice(0, 80),
-            snippet: isHeading ? '' : value.length > 150 ? value.slice(0, 147).replace(/\s+\S*$/, '') + '?' : value,
+            snippet: isHeading ? '' : value.length > 150 ? value.slice(0, 147).replace(/\s+\S*$/, '') + '…' : value,
             score,
           };
         }

@@ -112,11 +112,11 @@ class DuplicateLandingPage
                 ->helperText('Enquiries from the new page are tagged with this service.')->columnSpanFull(),
             Select::make('design')->label('Design')->required()->default('same')->selectablePlaceholder(false)
                 ->options([
-                    'same' => 'Keep the design and interactive tools of the copied page',
-                    'unified' => 'Use the shared interactive design',
+                    'same' => 'Keep the design of the copied page',
+                    'unified' => 'Use the shared informative design',
                 ])->columnSpanFull(),
             Section::make('Replace wording across the new page')->compact()->columns(2)->collapsed()->columnSpanFull()
-                ->description('Optional. Replace the original product or service name throughout the copied page, including its interactive sections.')
+                ->description('Optional. Replace the original product or service name throughout the copied page, including its service information sections.')
                 ->schema([
                     TextInput::make('find')->label('Wording to find')->maxLength(120)->placeholder('EMI/EMC'),
                     TextInput::make('replace')->label('Replace with')->maxLength(120)->rule($safe)

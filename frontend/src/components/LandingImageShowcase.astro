@@ -155,7 +155,8 @@ const intro = text(showcase.intro) || (unified ? '' : lmpc ? 'See how we review 
     const links = [...section.querySelectorAll<HTMLAnchorElement>('[data-showcase-open]')].filter((link) => {
       const image = link.querySelector('img');
       const hidden = !image || [link, image, link.closest('li')].some((el) =>
-        el instanceof HTMLElement && (el.hidden || el.style.display === 'none'));
+        el instanceof HTMLElement && (el.hidden || el.style.display === 'none'))
+        || !!image.closest('[data-landing-hidden]');
       if (hidden) {
         const item = link.closest('li');
         if (item) item.hidden = true;

@@ -1,6 +1,7 @@
 import { defineMiddleware } from 'astro:middleware';
 import { setOverrides } from '../lib/content';
 import { overridesFor, type Preview } from './overrides';
+import { mayMentionCompanyFees, withoutCompanyFeesHtml } from '../lib/companyFees';
 
 const API_URL = (import.meta.env.API_URL ?? '').replace(/\/$/, '');
 
@@ -36,7 +37,9 @@ export const onRequest = defineMiddleware(async (context, next) => {
     try {
       context.locals.preview = preview;
       const page = await next();
-      const html = (await page.text())
+      const rendered = await page.text();
+      const filtered = mayMentionCompanyFees(rendered) ? withoutCompanyFeesHtml(rendered) : rendered;
+      const html = filtered
         .replace(/<meta name="robots"[^>]*>/, '')
         .replace('</head>', '<meta name="robots" content="noindex, nofollow"></head>')
         .replace(/<body([^>]*)>/, `<body$1>${BANNER}`)

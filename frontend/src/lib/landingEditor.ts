@@ -102,7 +102,15 @@ function applyText(node: N, rules: Correction[], scope?: string) {
       }
     }
   }
+  const removable = node.type === 1 && ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'li', 'a', 'button', 'figcaption', 'dt', 'dd', 'blockquote'].includes(node.name ?? '');
+  const before = removable ? normalizeCopy(textOf(node)) : '';
   (node.children ?? []).forEach((c) => applyText(c, rules, scope));
+  if (removable && before && !normalizeCopy(textOf(node))
+    && !(node.children ?? []).some((c) => c.type === 1 && !['svg', 'br'].includes(c.name ?? ''))) {
+    node.attributes['data-landing-hidden'] = '';
+    node.attributes.hidden = '';
+    node.attributes.style = `${node.attributes.style ?? ''};display:none!important`;
+  }
 }
 
 /** Clean automatic claims first, while retaining corrections written for the original wording. */
@@ -295,7 +303,6 @@ export async function editLandingHtml(html: string, page: LandingPageRecord, ded
           while (p && p.type === 1) {
             if (p.name === 'picture') {
               p.children = (p.children ?? []).filter((c) => !(c.type === 1 && c.name === 'source'));
-              break;
             }
             if (p.name === 'a' && p.attributes['data-showcase-open'] !== undefined) {
               p.attributes.href = esc(rule.image);
@@ -307,9 +314,11 @@ export async function editLandingHtml(html: string, page: LandingPageRecord, ded
         if (rule.alt) n.attributes.alt = esc(rule.alt);
         if (rule.hidden) {
           n.attributes.style = `${n.attributes.style ?? ''};display:none!important`;
+          n.attributes['data-landing-hidden'] = '';
           const parent = n.parent;
           if (parent?.name === 'a' && parent.attributes['data-showcase-open'] !== undefined) {
             parent.attributes.style = `${parent.attributes.style ?? ''};display:none!important`;
+            parent.attributes['data-landing-hidden'] = '';
           }
         }
       }

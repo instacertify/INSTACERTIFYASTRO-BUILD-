@@ -30,6 +30,7 @@ import { categoryReplacer, dedicatedAnchor, dedicatedAnchors } from '../lib/land
 import { emcLandingPaths, landingSourcePath } from '../lib/landingTemplates';
 import { correctCopy, prepareCorrections } from '../lib/landingCorrections';
 import { parse as parseLandingHtml } from 'ultrahtml';
+import { chromeHidden, visibilityLayoutInfo } from '../lib/landingVisibility';
 import { collectionSchema, fallbackServiceSchema, syncLandingFaqs } from '../lib/searchSchema';
 import '../styles/landing-extra.css';
 
@@ -208,6 +209,34 @@ if (landingEdit) {
     const id = href.slice(1);
     return !hiddenMenuTargets.has(id) && [...contentHtml.matchAll(/\sid="([^"]+)"/g)].some((m) => m[1] === id);
   });
+  if (sections && contentHtml.includes('data-landing-informative')) {
+    const labels: Record<string, string> = {
+      'Your plan': 'Overview',
+      'Explore': 'Service details',
+      'Find your tests': 'Tests & products',
+      'Find your SDS': 'Products & markets',
+      'Find your registration': 'Who needs registration',
+      'Check your label': 'Labelling',
+      'Check your device': 'Wireless products',
+      'Check fees': 'BIS costs',
+      'Check BIS fees': 'BIS costs',
+    };
+    const customMenu = dedicatedContent.experience?.edited_fields?.includes('layout.menu');
+    if (!customMenu) {
+      sections = sections.map((s) => labels[s.label ?? ''] ? { ...s, label: labels[s.label ?? ''] } : s);
+    }
+    const feesVisible = /<section\b[^>]*\bid="testing-fees"/.test(contentHtml) && !hiddenMenuTargets.has('testing-fees');
+    if (feesVisible && !customMenu && !sections.some((s) => s.href === '#testing-fees')) {
+      sections = [...sections];
+      const faq = sections.findIndex((s) => s.href === '#faq');
+      const item = { href: '#testing-fees', label: 'Testing fees' } as Link;
+      if (sections.length >= 6) {
+        const replaceAt = sections.findIndex((s) => ['#service-explorer', '#emc-standards', '#sds-sections', '#lmpc-label', '#wpc-consulting'].includes(String(s.href)));
+        if (replaceAt >= 0) sections[replaceAt] = item;
+        else if (faq >= 0) sections[faq] = item;
+      } else sections.push(item);
+    }
+  }
   // The menu follows the final order of the rendered sections on every landing page.
   if (sections) {
     const positions = new Map<string, number>();
@@ -230,6 +259,17 @@ if (landingEdit) {
     sections = [...sections];
     slots.forEach((slot, i) => { sections![slot] = linked[i]; });
   }
+}
+const visibilityRules = landingEdit?.page.content?.experience?.hidden_elements ?? [];
+const visibilityInfo = landingEdit && (visibilityRules.length || contentHtml.includes('data-landing-hidden'))
+  ? visibilityLayoutInfo(contentHtml) : undefined;
+if (preloadImage && visibilityInfo?.hiddenImages.includes(preloadImage.src)) preloadImage = null;
+const chromeOff = (key: string) => chromeHidden(landingEdit?.page, key);
+const mobileBarVisible = !!ctaBar && !chromeOff('mobile')
+  && (!chromeOff('mobile-call') || !chromeOff('mobile-quote')
+    || (!chromeOff('mobile-whatsapp') && !landingEdit?.page.content?.experience?.hide_whatsapp));
+if (sections && visibilityRules.length) {
+  sections = sections.filter((s) => !chromeOff(`menu-${String(s.href ?? '').replace(/^#/, '')}`));
 }
 // Improve rendered search metadata while leaving the values saved in the admin unchanged.
 const preserveMetadata = minimal || noindex || /noindex/i.test(seo?.robots ?? '') || pathname.startsWith('/lp/');
@@ -463,19 +503,19 @@ if (!hidden && !landingEdit && !(seo?.schemaMode === 'replace' && customSchema.l
       </script>
     )}
   </head>
-  <body class:list={['home-ref flex min-h-dvh flex-col', ctaBar && 'pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0', watermarkOn && 'has-hero-watermark', bodyClass]}>
+  <body class:list={['home-ref flex min-h-dvh flex-col', landingEdit && 'landing-informative', mobileBarVisible && 'pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0', watermarkOn && 'has-hero-watermark', bodyClass]}>
     <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:rounded focus:bg-white focus:px-3 focus:py-2">
       {chrome.skipToContent}
     </a>
     {/* Fixed to the bottom of the screen; first in the markup so it paints with the page instead of after it. */}
     <CookieConsent site={site} />
-    {minimal ? <LandingHeader site={site} quote={ctaBar} sections={sections} quoteLabel={landingHeader?.quote || chrome.landingQuote} menuQuote={landingHeader?.menuQuote || chrome.landingMenuQuote} showPhone={landingHeader?.showPhone} /> : <Header site={site} />}
+    {minimal ? (!chromeOff('header') && <LandingHeader quoteHref={visibilityInfo?.quoteHref} site={site} quote={ctaBar} sections={sections} quoteLabel={landingHeader?.quote || chrome.landingQuote} menuQuote={landingHeader?.menuQuote || chrome.landingMenuQuote} showPhone={landingHeader?.showPhone} />) : <Header site={site} />}
     <main id="main" tabindex="-1" class:list={['flex-1 outline-none', minimal && 'text-base sm:text-[1.0625rem]']}>
       <Fragment set:html={contentHtml} />
     </main>
     <HeroWatermark site={site} />
     {minimal ? <LandingFooter site={site} note={landingFooterNote} /> : <Footer site={site} />}
-    {ctaBar && <MobileCtaBar site={site} hideWhatsapp={!!landingEdit?.page.content?.experience?.hide_whatsapp} quoteHref={minimal ? '#quote' : undefined} whatsappText={whatsappText || chrome.whatsappMessage} callLabel={minimal ? landingHeader?.call || chrome.mobileCall : chrome.mobileCall} whatsappLabel={minimal ? landingHeader?.whatsapp || chrome.mobileWhatsapp : chrome.mobileWhatsapp} quoteLabel={minimal ? landingHeader?.quote || chrome.mobileQuote : chrome.mobileQuote} whatsappAria={chrome.whatsappAria} />}
+    {ctaBar && <MobileCtaBar site={site} hideWhatsapp={!!landingEdit?.page.content?.experience?.hide_whatsapp} quoteHref={minimal ? (visibilityInfo?.quoteHref ?? '#quote') : undefined} whatsappText={whatsappText || chrome.whatsappMessage} callLabel={minimal ? landingHeader?.call || chrome.mobileCall : chrome.mobileCall} whatsappLabel={minimal ? landingHeader?.whatsapp || chrome.mobileWhatsapp : chrome.mobileWhatsapp} quoteLabel={minimal ? landingHeader?.quote || chrome.mobileQuote : chrome.mobileQuote} whatsappAria={chrome.whatsappAria} />}
     {!minimal && pathname !== '/contact' && (
       [...PRIORITY_SERVICE_PATHS, ...PRIORITY_LANDING_PATHS].includes(pathname.slice(1))
         ? <LeadScroll />

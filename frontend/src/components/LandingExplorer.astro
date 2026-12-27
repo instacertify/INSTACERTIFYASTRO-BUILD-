@@ -242,6 +242,8 @@ const serviceDocuments = service?.detail && !Array.isArray(service.detail) && !s
     const finish = root.querySelector<HTMLAnchorElement>('[data-plan-finish]')!;
     const count = root.querySelector<HTMLElement>('[data-plan-count]')!;
     const progress = root.querySelector<HTMLElement>('[data-plan-progress]')!;
+    // The informative design replaces the interactive planner with static content.
+    if (!steps.length || !product || !error || !back || !next || !finish || !count || !progress) return;
     const documents: string[] = JSON.parse(root.querySelector('[data-plan-documents]')?.textContent || '[]');
     let current = 0;
 
@@ -368,6 +370,8 @@ const serviceDocuments = service?.detail && !Array.isArray(service.detail) && !s
     const browse = root.querySelector<HTMLButtonElement>('[data-lib-browse]')!;
     const dialog = root.querySelector<HTMLDialogElement>('[data-lib-dialog]')!;
     const filters = [...root.querySelectorAll<HTMLButtonElement>('[data-lib-filter]')];
+    // The informative design replaces the searchable library with a static reading list.
+    if (!grid || !search || !clear || !status || !empty || !more || !browse || !dialog) return;
     const saved = new Map<string, LibraryItem>();
     let full: LibraryItem[] | null = null;
     let filter = 'all';

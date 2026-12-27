@@ -15,7 +15,7 @@ class AuthorResource extends JsonResource
         return [
             'name' => $this->name,
             'slug' => $this->slug,
-            'url' => "/author/{$this->slug}",
+            'url' => $this->is_published ? "/author/{$this->slug}" : '/about',
             'role' => $this->role,
             'company' => $this->company,
             'shortBio' => $this->short_bio,

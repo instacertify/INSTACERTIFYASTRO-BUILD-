@@ -135,7 +135,8 @@ class LandingEditor
                 'options' => ['options', ! empty($content['options']['items'])],
                 'compare' => ['compare', ! empty($content['compare']['good'])],
                 'benefits' => ['benefits', ! empty($content['benefits']['items'])],
-                'related' => ['related', ! empty($content['related']['keywords'])],
+                'related' => ['related', ! empty($content['related']['keywords'])
+                    || (($content['related']['additional_mode'] ?? 'auto') !== 'none' && ! empty($content['related']['additional_products']))],
                 'finder' => ['finder', ! empty($content['finder']['enabled'])],
                 'video' => [null, filled($content['video']['url'] ?? null)],
                 'work' => ['work.photos', ! empty($content['work']['photos'])],
@@ -278,6 +279,8 @@ class LandingEditor
             $id = LandingExtraSections::anchor($extra) ?? $id;
             $out[$id] = filled($extra['heading'] ?? null) ? (string) $extra['heading'] : 'Additional section';
         }
+        $feeHeading = $content['experience']['testing_fees']['heading'] ?? null;
+        $out['testing-fees'] = filled($feeHeading) ? (string) $feeHeading : 'Understanding laboratory testing fees';
         $out = self::arrangeSections($out, $path, $content);
 
         foreach ($content['experience']['hidden_sections'] ?? [] as $id) {
@@ -311,14 +314,15 @@ class LandingEditor
     private static function arrangeSections(array $out, string $path, array $content): array
     {
         $groups = [
+            5 => ['about'],
+            8 => ['image-showcase'],
             10 => ['trust'],
             20 => ['compliance-planner', 'bis-fees', 'service-explorer', 'environmental-tests', 'ip-custom-explorer',
                 'un-shipping', 'un-summary', 'emc-test-finder', 'lmpc-guide', 'lmpc-label',
                 'msds-regulations', 'msds-guide', 'wpc-rf', 'wpc-explorer'],
-            30 => ['about'],
             40 => ['options', 'lmpc-services', 'emc-cost'],
             50 => ['scope'],
-            60 => ['image-showcase'],
+            65 => ['testing-fees'],
             70 => ['how-it-works'],
             80 => ['documents'],
             90 => ['compare', 'emc-standards', 'sds-sections', 'lmpc-channels', 'wpc-approvals', 'wpc-consulting', 'wpc-help'],
@@ -352,9 +356,19 @@ class LandingEditor
 
         $position = $content['showcase']['position'] ?? 'middle';
         if ($position === 'top') {
-            $ranks['image-showcase'] = 15;
+            $ranks['image-showcase'] = 4;
         } elseif ($position === 'bottom') {
             $ranks['image-showcase'] = 145;
+        } elseif (array_key_exists('about', $out) && ! in_array('about', (array) ($e['hidden_sections'] ?? []), true)) {
+            $introDisabled = false;
+            foreach ($layout as $row) {
+                if (($row['type'] ?? '') === 'intro' && ! LandingLayout::enabled($row)) {
+                    $introDisabled = true;
+                }
+            }
+            if (! $introDisabled) {
+                $ranks['image-showcase'] = 60;
+            }
         }
 
         $moveBefore = function (array $list, string $id, array $targets): array {
@@ -452,6 +466,7 @@ class LandingEditor
             }
             $article = array_key_exists('wpc-guides', $out) ? 'wpc-guides' : 'landing-articles';
             $out = $moveBefore($out, $article, ['closing', 'emc-enquiry', 'landing-related', 'landing-declaration']);
+            $out = $moveBefore($out, 'testing-fees', ['how-it-works', 'documents', 'faq', 'closing', 'emc-enquiry', 'landing-related', 'landing-declaration']);
         }
 
         // Show the order currently saved by the editor, using the same slots as the website.
@@ -526,7 +541,7 @@ class LandingEditor
 
         // Include content the editor has added or changed since the catalog was built.
         $content = (array) data_get($livewire, 'data.content', []);
-        $skip = ['duplicate', 'edited_fields', 'image', 'iconImage', 'backdrop', 'link', 'href', 'url', 'id', 'type', 'icon', 'corrections', 'image_replacements', 'link_replacements', 'hidden_sections', 'section_order', 'template', 'scope', 'mode', 'position', 'original_alt', 'item_id', 'device', 'radios'];
+        $skip = ['duplicate', 'edited_fields', 'image', 'iconImage', 'backdrop', 'link', 'href', 'url', 'id', 'type', 'icon', 'corrections', 'image_replacements', 'link_replacements', 'hidden_sections', 'section_order', 'hidden_elements', 'visibility_section', 'visibility_kind', 'template', 'scope', 'mode', 'position', 'original_alt', 'item_id', 'device', 'radios'];
         $walk = function ($value, $key = '') use (&$walk, &$out, $skip): void {
             if (in_array((string) $key, $skip, true)) {
                 return;

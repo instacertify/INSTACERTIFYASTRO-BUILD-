@@ -1,4 +1,5 @@
 function initLighting() {
+  if (document.querySelector('[data-landing-informative]')) return;
   if (document.querySelector('[data-lm-section]') && !document.getElementById('service-explorer')) {
     document.querySelectorAll<HTMLElement>('[data-lm-section] [data-ip-open]').forEach((button) => { button.hidden = true; });
   }

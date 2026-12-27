@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
+import { landingCssContext, pruneLandingCss } from './landing-css.mjs';
 
 const DIST = resolve('dist');
 const LANDING = join(DIST, 'lp');
@@ -54,6 +55,46 @@ function scopeToDesign(css, html) {
   } catch {
     return css;
   }
+}
+
+// Regular pages share a smaller stylesheet without rules that only apply to landing-page bodies.
+const LANDING_BODY = new Set([...DESIGNS, 'ad-landing-enhanced', 'landing-informative', 'previous-landing']);
+const regularCache = new Map();
+function regularStyles(href) {
+  if (regularCache.has(href)) return regularCache.get(href);
+  const css = readCss(href);
+  let result = href;
+  if (postcss && css !== null) {
+    try {
+      const root = postcss.parse(css);
+      let changed = false;
+      root.walkRules((rule) => {
+        if (rule.parent?.type === 'atrule' && /keyframes$/i.test(rule.parent.name)) return;
+        const selectors = rule.selectors;
+        const kept = selectors.filter((selector) => {
+          const match = selector.trim().match(/^body((?:\.[\w-]+)+)(?=$|[\s>+~.#:\[])/);
+          return !match || !match[1].slice(1).split('.').some((c) => LANDING_BODY.has(c));
+        });
+        if (kept.length === selectors.length) return;
+        changed = true;
+        if (!kept.length) rule.remove();
+        else rule.selectors = kept;
+      });
+      if (changed) {
+        root.walkAtRules((rule) => {
+          if (rule.nodes && !rule.nodes.length && /^(?:media|supports|container)$/i.test(rule.name)) rule.remove();
+        });
+        const content = root.toString();
+        const hash = createHash('sha256').update(content).digest('hex').slice(0, 12);
+        result = `/_astro/site.${hash}.css`;
+        writeFileSync(join(DIST, result), content);
+      }
+    } catch {
+      result = href;
+    }
+  }
+  regularCache.set(href, result);
+  return result;
 }
 
 const cssCache = new Map();
@@ -124,16 +165,44 @@ for (const file of walk(DIST).filter((f) => f.endsWith('.html'))) {
   const isHome = file === home;
   if (landing || isHome) {
     const before = out;
+    const used = landing && !isHome && /<body\b[^>]*\sclass="[^"]*\blanding-informative\b/.test(before)
+      ? landingCssContext(before, DIST) : null;
     out = out.replace(LINK, (tag, href) => {
       const original = readCss(href);
       if (original === null) return tag;
-      const css = landing && !isHome ? scopeToDesign(original, before) : original;
+      const scoped = landing && !isHome ? scopeToDesign(original, before) : original;
+      const css = used ? pruneLandingCss(scoped, used) : scoped;
       const style = `<style>${css.replace(/<\/style/gi, '<\\/style')}</style>`;
       return isHome ? `${style}<link rel="prefetch" href="${href}" as="style">` : style;
     });
+    if (used) {
+      // Also prune styles that Astro inlined directly.
+      const originalStyles = new Set([...before.matchAll(/<style>([\s\S]*?)<\/style>/g)].map((m) => m[1]));
+      const end = out.indexOf('</head>');
+      if (end >= 0) {
+        out = out.slice(0, end).replace(/<style>([\s\S]*?)<\/style>/g, (tag, css) =>
+          originalStyles.has(css) ? `<style>${pruneLandingCss(css, used).replace(/<\/style/gi, '<\\/style')}</style>` : tag) + out.slice(end);
+      }
+    }
     if (out !== before) {
       if (isHome) homeDone = true;
       else count++;
+    }
+  }
+  if (!landing && !isHome) {
+    const body = out.match(/<body\b[^>]*>/i)?.[0];
+    const classes = body?.match(/\sclass="([^"]*)"/i)?.[1].split(/\s+/) ?? [];
+    const end = out.indexOf('</head>');
+    if (body && end >= 0 && !classes.some((c) => LANDING_BODY.has(c))) {
+      const head = out.slice(0, end).replace(LINK, (tag, href) => {
+        const next = regularStyles(href);
+        if (next !== href) {
+          usage.set(href, Math.max(0, (usage.get(href) || 0) - 1));
+          usage.set(next, (usage.get(next) || 0) + 1);
+        }
+        return `<link rel="stylesheet" href="${next}">`;
+      });
+      out = head + out.slice(end);
     }
   }
   save(file, html, out);

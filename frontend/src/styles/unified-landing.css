@@ -243,7 +243,11 @@ body.unified-landing .ul-compare li { display: flex; align-items: flex-start; ga
 body.unified-landing .ul-compare li svg { flex: none; margin-top: .15rem; }
 body.unified-landing .ul-benefits { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.5rem; }
 body.unified-landing .ul-benefits-compact { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-body.unified-landing .ul-work { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(16rem, calc((100% - 3rem) / 3)); gap: 1.5rem; margin: 0; padding: 0 0 .5rem; overflow-x: auto; scroll-snap-type: x mandatory; list-style: none; }
+body.unified-landing #work > .container-page { container-type: inline-size; }
+body.unified-landing .ul-work { display: grid; grid-auto-flow: column; grid-auto-columns: max(16rem, calc((100cqw - 3rem) / 3)); gap: 1.5rem; margin: 0; padding: 0 0 .5rem; overflow-x: auto; scroll-snap-type: x mandatory; list-style: none; }
+@media (min-width: 48rem) and (max-width: 63.99rem) {
+  body.unified-landing .ul-work { grid-auto-columns: calc((100cqw - 1.5rem) / 2); }
+}
 body.unified-landing .ul-work li { scroll-snap-align: start; }
 body.unified-landing .ul-round { display: inline-flex; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; border: 1px solid #7f8177; border-radius: 50%; background: transparent; color: #075477; cursor: pointer; }
 body.unified-landing .ul-related { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 1.5rem; margin: 0; padding: 0; list-style: none; }

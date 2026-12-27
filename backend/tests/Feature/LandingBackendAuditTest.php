@@ -311,7 +311,9 @@ class LandingBackendAuditTest extends TestCase
             $this->assertFalse($api['experience']['custom_order'], $path);
             $this->assertNotContains('layout.order', $api['experience']['edited_fields'] ?? [], $path);
             $actual = array_values(array_filter(array_column($api['layout'], 'type'), fn ($t) => ! LandingLayout::isRepeatable($t)));
-            $this->assertSame(LandingLayout::defaultOrder($path, $to), $actual, $path);
+            $expected = LandingLayout::defaultOrder($path, $to);
+            $expected = ['intro', ...array_values(array_diff($expected, ['intro']))];
+            $this->assertSame($expected, $actual, $path);
         }
 
         $page = LandingPage::where('path', 'iso-certification')->firstOrFail();
@@ -501,7 +503,9 @@ class LandingBackendAuditTest extends TestCase
         $test->set('data.content.experience.template', 'unified')
             ->assertFormFieldHidden('content.images.size')
             ->assertFormFieldHidden('content.hero.backdrop')
-            ->assertFormFieldVisible('content.experience.search_label')
+            ->assertFormFieldHidden('content.experience.search_label')
+            ->assertFormFieldVisible('content.experience.whatsapp')
+            ->assertFormFieldVisible('content.experience.testing_fees.heading')
             ->call('save')->assertHasNoFormErrors();
 
         $saved = $previous->fresh()->content;

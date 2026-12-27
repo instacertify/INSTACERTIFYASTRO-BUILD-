@@ -12,6 +12,7 @@ use Filament\Resources\Pages\EditRecord;
 class EditLandingPage extends EditRecord
 {
     use PreviewsOnWebsite;
+    use \App\Filament\Concerns\ManagesLandingVisibility;
 
     protected static string $resource = LandingPageResource::class;
 

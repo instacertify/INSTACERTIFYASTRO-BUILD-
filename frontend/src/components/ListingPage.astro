@@ -29,6 +29,15 @@ const sections: [string, Service[]][] = listing.groupBy
       .filter(([, list]) => list.length > 0)
   : [['', items]];
 
+if (listing.groupBy) {
+  const grouped = new Set(sections.flatMap(([, list]) => list));
+  const remaining = items.filter((s) => !grouped.has(s));
+  if (remaining.length) {
+    labels['other-services'] = 'Other services';
+    sections.push(['other-services', remaining]);
+  }
+}
+
 const trail = trailFor(path, segmentLabel(path.split('/').pop()!, copy), copy);
 
 const jsonLd = [

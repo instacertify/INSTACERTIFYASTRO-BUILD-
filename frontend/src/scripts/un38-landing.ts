@@ -6,6 +6,7 @@ export interface Un38Selection {
 }
 
 function init() {
+  if (document.querySelector('[data-landing-informative]')) return;
   const anchor = document.querySelector<HTMLElement>('.un-section');
   if (!anchor || document.body.dataset.unReady) return;
   document.body.dataset.unReady = 'true';

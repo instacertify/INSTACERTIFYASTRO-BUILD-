@@ -130,7 +130,7 @@ class EditorialController extends Controller
         return response()->json(['data' => [
             ...(new AuthorResource($author))->resolve(),
             'seo' => $author->seoMeta($author->name, $author->short_bio),
-            'posts' => PostResource::collection($author->posts()->published()->with('category')->latest('published_at')->limit(50)->get()),
+            'posts' => PostResource::collection($author->posts()->published()->with('category')->latest('published_at')->get()),
         ]]);
     }
 

@@ -9,6 +9,7 @@ import { categoryReplacer } from './landingDedicatedEdits';
 import { prepareCorrections } from './landingCorrections';
 import { displayText, plainText } from './unifiedLanding';
 import { safeHref } from './safeHref';
+import { localLandingImages } from './landingLocalImages';
 import type { LandingPageRecord, Post } from './types';
 
 export type N = { type: number; name?: string; value?: string; attributes: Record<string, string>; children?: N[]; parent?: N };
@@ -274,7 +275,7 @@ function imageTag(img: Responsive, alt: string, sizes: string, cls = ''): string
 async function loadPhoto(src?: string | null, widths = [480, 760, 1140]): Promise<Responsive | null> {
   if (!src || !/^(https?:\/\/|\/(?!\/))/i.test(src) || mediaKind(src) === 'video') return null;
   try {
-    if (src.startsWith('/images/landing/')) return { src, width: 1200, height: 900 };
+    if (src.startsWith('/images/landing/')) return localLandingImages[src] ?? { src, width: 1200, height: 900 };
     return await responsive(src, widths);
   } catch {
     return null;
@@ -309,7 +310,10 @@ export function applyLateEdits(section: N | undefined, page: LandingPageRecord, 
             if (n.parent?.name === 'a' && n.parent.attributes['data-visual-image'] !== undefined) n.parent.attributes.href = esc(src);
           }
           if (rule.alt) n.attributes.alt = esc(rule.alt);
-          if (rule.hidden) n.attributes.style = `${n.attributes.style ?? ''};display:none!important`;
+          if (rule.hidden) {
+            n.attributes.style = `${n.attributes.style ?? ''};display:none!important`;
+            n.attributes['data-landing-hidden'] = '';
+          }
         }
       }
       if (n.name === 'a' && n.attributes.href) {
@@ -469,7 +473,7 @@ export async function addLandingVisuals(root: N, page: LandingPageRecord) {
 }
 
 function excerpt(value: string | undefined, max = 145): string {
-  const text = plainText(dec(value ?? ''));
+  const text = plainText(dec(value ?? '')).replace(/([a-z][.!?])(?=[A-Z][a-z])/g, '$1 ');
   if (text.length <= max) return text;
   return text.slice(0, max - 1).replace(/\s+\S*$/, '').replace(/[\s,;:.–—-]+$/, '') + '…';
 }

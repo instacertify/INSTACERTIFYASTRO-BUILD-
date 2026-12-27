@@ -593,14 +593,16 @@ function init() {
   });
 
   const more = $<HTMLButtonElement>('[data-ul-related-more]');
-  const related = $$('[data-ul-related]');
+  const related = $$('[data-ul-related]').filter((item) => !item.hasAttribute('data-landing-hidden'));
   if (more) {
+    const moreLabel = more.textContent?.trim() || more.dataset.moreLabel || 'Show more products';
+    const lessLabel = more.dataset.lessLabel || 'Show fewer products';
     related.forEach((r) => { r.hidden = true; });
     more.addEventListener('click', () => {
       const expanded = more.getAttribute('aria-expanded') !== 'true';
       more.setAttribute('aria-expanded', String(expanded));
       related.forEach((r) => { r.hidden = !expanded; });
-      more.textContent = expanded ? 'Show fewer' : `Show all ${$$('#ul-related-list li').length}`;
+      more.textContent = expanded ? lessLabel : moreLabel;
     });
   }
 

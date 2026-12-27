@@ -317,9 +317,35 @@ export function schemesOf(items: { schemes?: { name: string; slug: string }[] }[
   return [...counts.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
 }
 
+const allPosts = new WeakMap<Post[], Promise<Post[]>>();
+
 export async function getPosts(type: PostType): Promise<Post[]> {
   const posts = await api<Post[]>(`posts?type=${type}&per_page=500&content=1`);
-  return posts ? cleanOnce(posts, (list) => list.map((p) => (p.faqs?.length ? { ...p, faqs: uniqueFaqs(p.faqs) } : p))) : [];
+  if (!posts) return [];
+  if (posts.length < 500) {
+    return cleanOnce(posts, (list) => list.map((p) => (p.faqs?.length ? { ...p, faqs: uniqueFaqs(p.faqs) } : p)));
+  }
+  if (!allPosts.has(posts)) {
+    allPosts.set(posts, (async () => {
+      const combined = [...posts];
+      const seen = new Set(posts.map((p) => p.url));
+      for (let page = 2; ; page++) {
+        const next = await api<Post[]>(`posts?type=${type}&per_page=500&content=1&page=${page}`);
+        if (!next) throw new Error(`[api] Could not load page ${page} of ${type} posts.`);
+        const previousCount = combined.length;
+        for (const post of next) {
+          if (!seen.has(post.url)) {
+            seen.add(post.url);
+            combined.push(post);
+          }
+        }
+        if (next.length < 500) break;
+        if (combined.length === previousCount) throw new Error(`[api] Repeated page ${page} of ${type} posts.`);
+      }
+      return combined.map((p) => (p.faqs?.length ? { ...p, faqs: uniqueFaqs(p.faqs) } : p));
+    })());
+  }
+  return allPosts.get(posts)!;
 }
 
 /** Newest posts of one type, without their body text. */
@@ -332,7 +358,15 @@ const publishedImages = new Map<string, Promise<Pick<Post, 'image' | 'imageAlt' 
 const publishedLists = new Map<string, Promise<unknown>>();
 
 function localCms(): boolean {
-  return !!API_URL && !API_URL.includes('cms.instacertify.com');
+  if (!API_URL) return false;
+  try {
+    const host = new URL(API_URL).hostname.toLowerCase();
+    // The production builder uses an internal Docker address; its CMS is authoritative.
+    return host === 'localhost' || host === '[::1]' || host === '0.0.0.0'
+      || /^127\./.test(host) || host.endsWith('.localhost') || host.endsWith('.test');
+  } catch {
+    return false;
+  }
 }
 
 function publishedApi<T>(endpoint: string): Promise<T | null> {
@@ -379,7 +413,7 @@ export async function postFeaturedImage(post: Post): Promise<Pick<Post, 'image' 
   if (post.image) {
     return { image: post.image, imageAlt: post.imageAlt, imageWidth: post.imageWidth, imageHeight: post.imageHeight };
   }
-  if (!API_URL || API_URL.includes('cms.instacertify.com')) return null;
+  if (!localCms()) return null;
 
   const key = `${post.type}/${post.slug}`;
   if (!publishedImages.has(key)) {

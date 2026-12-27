@@ -34,7 +34,7 @@ class LandingExperienceEditorTest extends TestCase
     {
         $page = $this->page();
         $test = Livewire::test(EditLandingPage::class, ['record' => $page->getKey()])
-            ->assertSee('Interactive design')
+            ->assertSee('Service information')
             ->assertSee('Fix text, images & links');
 
         $test->set('data.content.experience.hero_eyebrow', 'ISO support')
@@ -61,7 +61,7 @@ class LandingExperienceEditorTest extends TestCase
         $this->assertSame(['offices'], $content['experience']['hidden_sections']);
         $this->assertSame('#quote', $content['experience']['link_replacements'][0]['href']);
         $this->assertSame('Need help?', $content['experience']['extra_sections'][0]['heading']);
-        $this->assertSame(LandingLayout::UNIFIED_ORDER, array_column($content['layout'], 'type'));
+        $this->assertSame(['intro', ...array_values(array_diff(LandingLayout::UNIFIED_ORDER, ['intro']))], array_column($content['layout'], 'type'));
         $this->assertTrue($content['interactive_layout']);
     }
 
@@ -71,7 +71,7 @@ class LandingExperienceEditorTest extends TestCase
         $test = Livewire::test(EditLandingPage::class, ['record' => $page->getKey()]);
         $test->callAction(\Filament\Actions\Testing\TestAction::make('loadExplorer')->schemaComponent('content.experience.explorer.items', schema: 'form'))->assertHasNoActionErrors();
         $test->callAction(\Filament\Actions\Testing\TestAction::make('loadRoutes')->schemaComponent('content.experience.planner.routes', schema: 'form'))->assertHasNoActionErrors();
-        $test->callAction(\Filament\Actions\Testing\TestAction::make('loadPopular')->schemaComponent('content.experience.popular', schema: 'form'))->assertHasNoActionErrors();
+        $test->assertFormFieldHidden('content.experience.popular');
         $test->callAction(\Filament\Actions\Testing\TestAction::make('loadSectionOrder')->schemaComponent('content.experience.section_order', schema: 'form'))->assertHasNoActionErrors();
         $test->set('data.content.experience.corrections', ['pick' => ['mode' => 'exact', 'replacement' => 'Changed']])
             ->set('data.content.experience.corrections.pick.pick_text', 'Common questions')
@@ -85,7 +85,7 @@ class LandingExperienceEditorTest extends TestCase
         $this->assertSame('ISO 9001', $saved[0]['points'][0]);
         $experience = $page->fresh()->content['experience'];
         $this->assertNotEmpty($experience['planner']['routes']);
-        $this->assertContains('ISO 9001', $experience['popular']);
+        $this->assertEmpty($experience['popular'] ?? []);
         $this->assertNotEmpty($experience['section_order']);
         $this->assertArrayNotHasKey('pick_text', $experience['corrections'][0]);
     }
@@ -153,7 +153,7 @@ class LandingExperienceEditorTest extends TestCase
             ->assertHasNoFormErrors();
 
         $page = LandingPage::where('path', 'lp/lm79-testing')->firstOrFail();
-        $this->assertSame(['trust', 'explorer', 'planner'], array_slice(array_column($page->content['layout'], 'type'), 0, 3));
+        $this->assertSame(['intro', 'trust', 'explorer', 'planner'], array_slice(array_column($page->content['layout'], 'type'), 0, 4));
         $this->assertSame('LED bulbs', $page->content['related']['keywords'][0]['text']);
 
         $test = Livewire::test(EditLandingPage::class, ['record' => $page->getKey()])

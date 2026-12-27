@@ -111,7 +111,7 @@ class LandingPageResource extends Resource
                                     : 'These defaults apply to every photo on this landing page. Each photo can still set its own position and crop. The website shrinks photos on phones and tablets automatically.')
                                 ->schema(PhotoLayout::pageFields()),
                             Hidden::make('interactive_layout'),
-                            self::note('All landing pages use the same section order until you rearrange it. EMI/EMC, MSDS, LMPC and WPC keep their own service-specific content. Use Fix text, images & links to hide or reorder every section, including photos, related articles, all services and sections unique to each design.'),
+                            self::note('All landing pages use the same section order until you rearrange it. EMI/EMC, MSDS, LMPC and WPC keep their own service-specific content. Use Fix text, images & links to hide or reorder every section, including photos, testing fees, related articles, related services and sections unique to each design.'),
                             Repeater::make('layout')->label('Sections, top to bottom')
                                 ->reorderable()->collapsible()->cloneable(false)->defaultItems(0)
                                 ->addActionLabel('Add section')
@@ -174,6 +174,8 @@ class LandingPageResource extends Resource
                                 ])->columns(2),
                         ]),
 
+                        \App\Filament\Components\LandingVisibilityFields::tab(),
+
                         ...\App\Filament\Components\LandingExperienceFields::tabs(),
 
                         Tab::make('Image showcase')->icon(Heroicon::OutlinedPhoto)->statePath('showcase')->columns(2)->schema([
@@ -183,8 +185,8 @@ class LandingPageResource extends Resource
                                 ->placeholder(fn (\Livewire\Component $livewire) => (string) (data_get(\App\Support\LandingEditor::catalog(\App\Support\LandingEditor::source($livewire)), 'current.showcase.heading') ?: 'A closer look at our work')),
                             Select::make('position')->label('Where to show the photos')->default('middle')
                                 ->options([
-                                    'top' => 'Near the top, after the trust strip',
-                                    'middle' => 'Before How it works',
+                                    'top' => 'Directly after the top of the page',
+                                    'middle' => 'Automatic: before How it works, or directly after the top when there is no About section',
                                     'bottom' => 'Before client reviews',
                                 ])
                                 ->helperText('Applies to every landing page design. A custom order under Fix text, images & links takes priority.'),
@@ -252,7 +254,7 @@ class LandingPageResource extends Resource
 
                         Tab::make('1. Top of page')->icon(Heroicon::OutlinedSparkles)->statePath('hero')->columns(2)->schema([
                             \App\Filament\Components\LandingDedicatedFields::contentSection('hero'),
-                            self::note('The headline and key points are on the left, and the enquiry form is on the right within the same top section. On phones, the enquiry form follows the introduction. Use Interactive design to edit the search and WhatsApp link.'),
+                            self::note('The headline and key points are on the left, and the enquiry form is on the right within the same top section. On phones, the enquiry form follows the introduction. Use Service information to edit the WhatsApp link and Testing fees to explain testing quotes.'),
                             TextInput::make('headline')->label('Headline (H1)')->required()->maxLength(80)->columnSpanFull()->live(onBlur: true)
                                 ->helperText('Repeat the searched keyword in plain words, e.g. "BIS Certification for Your Product – ISI & CRS".'),
                             Textarea::make('subheadline')->rows(2)->maxLength(240)->columnSpanFull()->live(onBlur: true)
@@ -328,15 +330,15 @@ class LandingPageResource extends Resource
                                     Toggle::make('email_required')->label('Email is required'),
                                     Toggle::make('show_company')->label('Ask for the company name')->live(),
                                     TextInput::make('company_label')->label('Company field')->maxLength(40)->placeholder('Company name')
-                                        ->visible(fn (Get $get) => $get('show_company')),
+                                        ->visible(fn (Get $get) => $get('show_company'))->dehydratedWhenHidden(),
                                     Toggle::make('company_required')->label('Company name is required')
-                                        ->visible(fn (Get $get) => $get('show_company')),
+                                        ->visible(fn (Get $get) => $get('show_company'))->dehydratedWhenHidden(),
                                     Toggle::make('show_certification')->label('Show the certification, already filled in')->live(),
                                     TextInput::make('certification_label')->label('Certification field')->maxLength(40)->placeholder('Required certification')
-                                        ->visible(fn (Get $get) => $get('show_certification')),
+                                        ->visible(fn (Get $get) => $get('show_certification'))->dehydratedWhenHidden(),
                                     TextInput::make('certification')->label('Certification shown on the form')->maxLength(80)
                                         ->helperText('Leave empty to use the page keyword.')
-                                        ->visible(fn (Get $get) => $get('show_certification')),
+                                        ->visible(fn (Get $get) => $get('show_certification'))->dehydratedWhenHidden(),
                                 ]),
                         ]),
 
@@ -365,35 +367,39 @@ class LandingPageResource extends Resource
                             ]),
                         ]),
 
-                        Tab::make('3. BIS fee finder')->icon(Heroicon::OutlinedMagnifyingGlass)->statePath('finder')->columns(2)->schema([
-                            self::note('Search box for BIS products with their fees, right under the numbers. Only shown when switched on.'),
-                            Toggle::make('enabled')->label('Show the BIS product fee finder')->columnSpanFull()
-                                ->helperText('Visitors search ISI and CRS products by name, IS number or HSN code and see the BIS fee and date. The full fee breakdown opens after they leave their details. Consulting prices are never shown.'),
-                            TextInput::make('heading')->maxLength(90)->placeholder('Check the BIS fee for your product'),
-                            TextInput::make('consulting_note')->label('Consulting fee line')->maxLength(60)->placeholder('Best-value quote – let’s talk'),
+                        Tab::make('3. BIS certification costs')->icon(Heroicon::OutlinedMagnifyingGlass)->statePath('finder')->columns(2)->schema([
+                            self::note('Explains BIS government fees and laboratory testing, and invites visitors to call or enquire. Only shown when switched on.'),
+                            Toggle::make('enabled')->label('Show BIS certification costs')->columnSpanFull()
+                                ->helperText('Visitors can read this information without entering their details. Consulting prices are never shown.'),
+                            TextInput::make('heading')->maxLength(90)->placeholder('Understanding BIS certification costs'),
                             Textarea::make('intro')->rows(2)->maxLength(240)->columnSpanFull(),
-                            TextInput::make('search_by')->label('Search-by label')->maxLength(30)->placeholder('Search by'),
-                            TextInput::make('show_label')->label('Filter label')->maxLength(20)->placeholder('Show'),
-                            TextInput::make('mode_name')->label('Product-name tab')->maxLength(30)->placeholder('Product name'),
-                            TextInput::make('mode_is')->label('IS-number tab')->maxLength(30)->placeholder('IS number'),
-                            TextInput::make('mode_hsn')->label('HSN tab')->maxLength(30)->placeholder('HSN code'),
-                            TextInput::make('more_label')->label('Show-more button')->maxLength(40)->placeholder('Show more products'),
-                            TextInput::make('explore_label')->label('Product button')->maxLength(40)->placeholder('Explore this product'),
-                            TagsInput::make('suggestions')->label('Popular searches')->placeholder('Add a product and press Enter')
-                                ->splitKeys(['Enter', ','])->columnSpanFull(),
-                            Section::make('CRS fees')->description('The same for every CRS product.')->compact()->columns(4)->columnSpanFull()->schema([
-                                TextInput::make('crs_fee_micro')->label('Micro')->numeric()->minValue(0)->prefix('₹')->placeholder('7000'),
-                                TextInput::make('crs_fee_small')->label('Small')->numeric()->minValue(0)->prefix('₹')->placeholder('14500'),
-                                TextInput::make('crs_fee_medium')->label('Medium')->numeric()->minValue(0)->prefix('₹')->placeholder('27000'),
-                                TextInput::make('crs_fee_large')->label('Large and foreign')->numeric()->minValue(0)->prefix('₹')->placeholder('27000'),
-                                TextInput::make('crs_test_from')->label('Testing from')->numeric()->minValue(0)->prefix('₹')->placeholder('20000'),
-                            ]),
-                            Section::make('ISI: other BIS charges')->description('Paid on every ISI mark product by Indian manufacturers. Foreign manufacturers see “Get a detailed quote”. Minimum marking fees come from each product in Standards.')
-                                ->compact()->columns(3)->columnSpanFull()->schema([
-                                    TextInput::make('isi_application_fee')->label('Application charge')->numeric()->minValue(0)->prefix('₹')->placeholder('1000'),
-                                    TextInput::make('isi_licence_fee')->label('Licence fee')->numeric()->minValue(0)->prefix('₹')->placeholder('1000'),
-                                    TextInput::make('isi_audit_fee')->label('Audit charges')->numeric()->minValue(0)->prefix('₹')->placeholder('7000'),
+                            Section::make('Previously saved fee search settings')->collapsed()->columnSpanFull()
+                                ->description('These settings belonged to the previous BIS fee search. They remain saved here. Use Fix text, images & links to edit the current explanation.')
+                                ->schema([
+                                TextInput::make('consulting_note')->label('Consulting fee line')->maxLength(60)->hidden(),
+                                TextInput::make('search_by')->label('Search-by label')->maxLength(30)->placeholder('Search by'),
+                                TextInput::make('show_label')->label('Filter label')->maxLength(20)->placeholder('Show'),
+                                TextInput::make('mode_name')->label('Product-name tab')->maxLength(30)->placeholder('Product name'),
+                                TextInput::make('mode_is')->label('IS-number tab')->maxLength(30)->placeholder('IS number'),
+                                TextInput::make('mode_hsn')->label('HSN tab')->maxLength(30)->placeholder('HSN code'),
+                                TextInput::make('more_label')->label('Show-more button')->maxLength(40)->placeholder('Show more products'),
+                                TextInput::make('explore_label')->label('Product button')->maxLength(40)->placeholder('Explore this product'),
+                                TagsInput::make('suggestions')->label('Popular searches')->placeholder('Add a product and press Enter')
+                                    ->splitKeys(['Enter', ','])->columnSpanFull(),
+                                Section::make('CRS fees')->description('The same for every CRS product.')->compact()->columns(4)->columnSpanFull()->schema([
+                                    TextInput::make('crs_fee_micro')->label('Micro')->numeric()->minValue(0)->prefix('₹')->placeholder('7000'),
+                                    TextInput::make('crs_fee_small')->label('Small')->numeric()->minValue(0)->prefix('₹')->placeholder('14500'),
+                                    TextInput::make('crs_fee_medium')->label('Medium')->numeric()->minValue(0)->prefix('₹')->placeholder('27000'),
+                                    TextInput::make('crs_fee_large')->label('Large and foreign')->numeric()->minValue(0)->prefix('₹')->placeholder('27000'),
+                                    TextInput::make('crs_test_from')->label('Testing from')->numeric()->minValue(0)->prefix('₹')->placeholder('20000'),
                                 ]),
+                                Section::make('ISI: other BIS charges')->description('Paid on every ISI mark product by Indian manufacturers. Foreign manufacturers see “Get a detailed quote”. Minimum marking fees come from each product in Standards.')
+                                    ->compact()->columns(3)->columnSpanFull()->schema([
+                                        TextInput::make('isi_application_fee')->label('Application charge')->numeric()->minValue(0)->prefix('₹')->placeholder('1000'),
+                                        TextInput::make('isi_licence_fee')->label('Licence fee')->numeric()->minValue(0)->prefix('₹')->placeholder('1000'),
+                                        TextInput::make('isi_audit_fee')->label('Audit charges')->numeric()->minValue(0)->prefix('₹')->placeholder('7000'),
+                                    ]),
+                            ]),
                         ]),
 
                         Tab::make('4. About the service')->icon(Heroicon::OutlinedPhoto)->statePath('intro')->columns(2)->schema([
@@ -412,7 +418,7 @@ class LandingPageResource extends Resource
                                 ->maxItems(5)->defaultItems(0)->reorderable()->columnSpanFull(),
                             ImageUpload::make('image', 'landing', maxWidth: 1400)->label('Photo')->columnSpanFull()
                                 ->imagePreviewHeight('160')
-                                ->helperText('A real photo works best: your team on site, a test in the lab, a product with its certificate. Landscape, at least 1200 px wide. Leave empty to show the text full width.'),
+                                ->helperText('A real photo works best: your team on site, a test in the lab, a product with its certificate. Landscape, at least 1200 px wide. Leave empty to use a photo related to this service. The previously saved BIS logo is displayed as a product photo on the website; upload another photo to change it.'),
                             TextInput::make('image_alt')->label('Photo description (alt text)')->maxLength(140)
                                 ->requiredWith('image')
                                 ->helperText('What the photo shows, for Google Images and screen readers. Required with a photo.'),
@@ -437,10 +443,9 @@ class LandingPageResource extends Resource
                             TextInput::make('heading')->maxLength(120)->placeholder('Which option do you need?'),
                             WordEditor::body('intro', 240),
                             TextInput::make('price_label')->label('Price column heading')->maxLength(30)->placeholder('Consulting')
-                                ->helperText('E.g. "All inclusive" when the price covers government charges too.'),
+                                ->hidden()->dehydratedWhenHidden(),
                             TextInput::make('timeline_label')->label('Timeline column heading')->maxLength(30)->placeholder('Timeline'),
-                            Toggle::make('show_price')->label('Show the price on option cards')->default(true)
-                                ->helperText('Turn this off when a consulting price cannot be offered. The timeline then uses the alignment below.'),
+                            Toggle::make('show_price')->label('Show the price on option cards')->default(true)->hidden()->dehydratedWhenHidden(),
                             IconAlign::make('meta_align')->label('Alignment when no price is shown')
                                 ->helperText('Aligns the timeline, or the price, when a card shows only one of them.'),
                             IconAlign::make('icon_align'),
@@ -470,7 +475,7 @@ class LandingPageResource extends Resource
                                     TextInput::make('audience')->label('Who it is for')->maxLength(120)->placeholder('Steel, cement, appliances, toys…')->columnSpanFull(),
                                     TextInput::make('timeline')->maxLength(40)->placeholder('3–6 months'),
                                     TextInput::make('price')->label('Price')->maxLength(40)->placeholder('Best-value quote – let’s talk')
-                                        ->helperText('Consulting prices must not be shown. Use “Itemised quote” or leave empty.'),
+                                        ->hidden()->dehydratedWhenHidden(),
                                     TextInput::make('button')->label('Button text')->maxLength(50)->placeholder('Get my ISI Mark quote')
                                         ->helperText('Leave empty to use “Get my” and the option name.'),
                                     TextInput::make('link')->label('Link on this card')->maxLength(200)
@@ -594,21 +599,26 @@ class LandingPageResource extends Resource
                                 ->helperText('Leave empty to use the live rating and review count.'),
                         ]),
 
-                        Tab::make('13. Keywords')->icon(Heroicon::OutlinedHashtag)->statePath('related')->schema([
-                            self::note('Service tiles for the products or phrases people search for. Add a link on a tile when it should open another page. Hidden when there are no tiles.'),
+                        Tab::make('13. Products & keywords')->icon(Heroicon::OutlinedHashtag)->statePath('related')->schema([
+                            self::note('Products or phrases shown on this landing page. Add a link on a tile when it should open another page. Hidden when there are no products.'),
+                            Text::make(fn (\Livewire\Component $livewire) => \App\Support\LandingEditor::isDedicated(\App\Support\LandingEditor::source($livewire), (array) data_get($livewire, 'data.content', []))
+                                ? 'This design has its own product information. Saving changes in this tab adds or updates a separate products section on the page.'
+                                : 'The first eight products are shown initially. Visitors can use Show more products to see the rest.')
+                                ->color('gray')->columnSpanFull(),
                             TextInput::make('heading')->maxLength(120)->placeholder('Related products'),
                             WordEditor::body('intro', 240)
                                 ->helperText('One plain sentence that can carry the other ways people search, e.g. "BIS registration", "ISI licence".'),
-                            Repeater::make('keywords')->label('Service tiles')->columns(2)->maxItems(24)->defaultItems(0)->reorderable()
+                            Repeater::make('keywords')->label('Products')->columns(2)->maxItems(100)->defaultItems(0)->reorderable()
                                 ->itemLabel(fn (array $state) => $state['text'] ?? null)
-                                ->helperText('Each tile can stay plain text, or open a page when a link is added.')
+                                ->helperText('Each product can open the enquiry form, or open another page when a link is added.')
                                 ->schema([
-                                    TextInput::make('text')->label('Tile')->required()->maxLength(80),
+                                    TextInput::make('text')->label('Product')->required()->maxLength(80),
                                     TextInput::make('href')->label('Link')->maxLength(200)
                                         ->placeholder('/certification/…')
                                         ->helperText('Optional. A page on this site, starting with /, or a full https:// address.')
                                         ->rule(fn () => self::siteHrefRule()),
                                 ]),
+                            ...\App\Filament\Components\LandingExperienceFields::additionalProducts(),
                             TextInput::make('ask_prefix')->label('Words before the ask link')->maxLength(40)->placeholder('Product not listed?'),
                             TextInput::make('ask')->label('Ask link text')->maxLength(60)->placeholder('Ask us – the check is free'),
                         ]),

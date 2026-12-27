@@ -10,9 +10,9 @@ class LandingLayout
     /** Built-in sections, in the order a page uses until an editor rearranges them. */
     public const SECTIONS = [
         'trust' => 'Trust strip (numbers and logos)',
-        'planner' => 'Guided planner',
-        'finder' => 'BIS fee finder',
-        'explorer' => 'Explore requirements',
+        'planner' => 'Service overview',
+        'finder' => 'Understanding BIS costs',
+        'explorer' => 'Service details',
         'intro' => 'About the service',
         'scope' => 'Scope of services',
         'options' => 'Options',
@@ -23,7 +23,7 @@ class LandingLayout
         'reviews' => 'Reviews',
         'benefits' => 'Why choose us',
         'checklist' => 'Documents',
-        'library' => 'Knowledge library',
+        'library' => 'Further reading',
         'related' => 'Keywords',
         'faqs' => 'FAQ',
         'offices' => 'Our offices',
@@ -94,7 +94,7 @@ class LandingLayout
             ? array_values(array_filter(array_keys(self::SECTIONS), fn ($type) => ! self::isRepeatable($type) && ! in_array($type, ['planner', 'explorer', 'library'], true)))
             : self::UNIFIED_ORDER;
         $menus = $previous ? self::MENUS : [
-            'planner' => 'Your plan', 'explorer' => 'Explore', 'steps' => 'Process', 'checklist' => 'Documents', 'faqs' => 'FAQs',
+            'planner' => 'Overview', 'explorer' => 'Service details', 'steps' => 'Process', 'checklist' => 'Documents', 'faqs' => 'FAQs',
         ];
         $sourcePath = LandingDuplicate::sourcePath($path, $content);
         if (str_contains(strtolower((string) $sourcePath), 'ingress-protection') && in_array($content['experience']['template'] ?? 'auto', ['auto', ''], true)) {
@@ -136,36 +136,25 @@ class LandingLayout
         }
 
         $dedicated = LandingEditor::isDedicated($path, $content);
-        if (! $dedicated && filled($content['layout'] ?? null)
-            && array_key_exists('custom_order', (array) ($content['experience'] ?? []))
-            && $content['experience']['custom_order'] === false) {
+        // Show the same default order that visitors see on the website.
+        if (! self::hasCustomOrder(array_merge($content, ['layout' => $rows]), $path)) {
             $rows = array_values(self::sortDefault($rows, (string) $path, $content));
         }
-        if ($dedicated && ! in_array('layout.order', (array) ($content['experience']['edited_fields'] ?? []), true)) {
-            // Show the same default order that visitors see on the website.
-            $groups = [];
-            foreach ($rows as $row) {
-                if (! is_array($row)) {
-                    continue;
-                }
-                $type = (string) ($row['type'] ?? '');
-                $rank = array_search($type, self::UNIFIED_ORDER, true);
-                if ($rank !== false || $groups === []) {
-                    $groups[] = ['rank' => $rank === false ? -1 : $rank, 'rows' => [$row]];
-                } else {
-                    $groups[count($groups) - 1]['rows'][] = $row;
-                }
-            }
-            usort($groups, fn ($a, $b) => $a['rank'] <=> $b['rank']);
-            $rows = array_merge([], ...array_map(fn ($g) => $g['rows'], $groups));
-        }
+        $customMenu = in_array('layout.menu', (array) ($content['experience']['edited_fields'] ?? []), true);
 
         return collect($rows)
-            ->map(function ($row) use ($content, $dedicated) {
+            ->map(function ($row) use ($content, $dedicated, $customMenu) {
                 if (! is_array($row)) {
                     return null;
                 }
                 $type = (string) ($row['type'] ?? '');
+                if (! $customMenu) {
+                    if ($type === 'planner' && ($row['menu'] ?? '') === 'Your plan') {
+                        $row['menu'] = 'Overview';
+                    } elseif ($type === 'explorer' && ($row['menu'] ?? '') === 'Explore') {
+                        $row['menu'] = 'Service details';
+                    }
+                }
                 $row['enabled'] = ($row['enabled'] ?? true) !== false && ($row['enabled'] ?? true) !== 0 && ($row['enabled'] ?? true) !== '0';
                 $heading = trim((string) ($row['heading'] ?? ''));
                 if ($heading === '') {
@@ -260,6 +249,11 @@ class LandingLayout
         if ($subsequence($expected)) {
             return false;
         }
+        // The editor shows the service introduction first in the default layout.
+        $informative = ['intro', ...array_values(array_diff($expected, ['intro']))];
+        if ($subsequence($informative)) {
+            return false;
+        }
         $testing = in_array($template, ['auto', '', null], true) && str_contains(strtolower($source), 'ingress-protection');
         if ($testing && $subsequence(self::UNIFIED_ORDER)) {
             return false;
@@ -287,6 +281,7 @@ class LandingLayout
     public static function sortDefault(array $rows, string $path, array $content): array
     {
         $order = self::defaultOrder(LandingDuplicate::sourcePath($path, $content), $content['experience']['template'] ?? 'auto');
+        $order = ['intro', ...array_values(array_diff($order, ['intro']))];
         $groups = [];
         foreach ($rows as $key => $row) {
             if (! is_array($row)) {
@@ -322,7 +317,7 @@ class LandingLayout
         $rows = array_values($rows);
         $source = LandingDuplicate::sourcePath($path, $content);
         $template = $content['experience']['template'] ?? 'auto';
-        $menus = ['planner' => 'Your plan', 'explorer' => 'Explore'];
+        $menus = ['planner' => 'Overview', 'explorer' => 'Service details'];
         if (in_array($template, ['auto', ''], true)) {
             if (str_contains(strtolower($source), 'ingress-protection')) {
                 $menus = ['explorer' => 'IP ratings'];
@@ -429,6 +424,40 @@ class LandingLayout
                     return $item;
                 })
                 ->all();
+        }
+
+        if (isset($content['related']['additional_products'])) {
+            $content['related']['additional_products'] = collect(self::keywordsForForm($content['related']['additional_products']))
+                ->map(function (array $row) {
+                    $item = ['text' => $row['text']];
+                    if ($href = self::safeHref($row['href'] ?? null)) {
+                        $item['href'] = $href;
+                    }
+
+                    return $item;
+                })
+                ->values()
+                ->all();
+        }
+        if (isset($content['experience']['directory']['items']) && is_array($content['experience']['directory']['items'])) {
+            $items = [];
+            foreach ($content['experience']['directory']['items'] as $row) {
+                if (! is_array($row)) {
+                    continue;
+                }
+                $href = LandingEditor::safeLink($row['href'] ?? null);
+                if (! $href || ! str_starts_with($href, '/') || str_starts_with($href, '//')) {
+                    continue;
+                }
+                $item = ['href' => $href];
+                foreach (['title', 'text'] as $field) {
+                    if (isset($row[$field]) && is_string($row[$field]) && trim($row[$field]) !== '') {
+                        $item[$field] = trim($row[$field]);
+                    }
+                }
+                $items[] = $item;
+            }
+            $content['experience']['directory']['items'] = $items;
         }
 
         if (isset($content['options']['items']) && is_array($content['options']['items'])) {

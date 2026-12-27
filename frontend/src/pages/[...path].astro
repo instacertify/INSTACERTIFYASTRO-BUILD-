@@ -16,7 +16,7 @@ import AuthorPage from '../components/AuthorPage.astro';
 import ResourcesHub from '../components/ResourcesHub.astro';
 import TestingPage from '../components/TestingPage.astro';
 import IndustryPage from '../components/IndustryPage.astro';
-import { POSTS_PER_PAGE as PER_PAGE, POST_TYPES, getEvents, getIndustries, getLandingPages, getPages, getPosts, getServices, getStandardCategories, getTestCategories, industriesOf, listings } from '../lib/content';
+import { POSTS_PER_PAGE as PER_PAGE, POST_TYPES, getAuthor, getEvents, getIndustries, getLandingPages, getPages, getPosts, getServices, getStandardCategories, getTestCategories, industriesOf, listings } from '../lib/content';
 import type { Industry, Post, PostType } from '../lib/types';
 
 type Route =
@@ -84,7 +84,9 @@ export const getStaticPaths = (async () => {
     addPages(POST_TYPES[type].listPath, postLists[i].length);
     industriesOf(postLists[i]).forEach((c) => addPages(`${POST_TYPES[type].listPath}/category/${c.slug}`, c.count, c.slug));
   });
-  authors.forEach((slug) => add(`author/${slug}`, { kind: 'author', slug }));
+  // Unpublished authors can remain as article bylines, but have no public profile page.
+  const publicAuthors = await Promise.all([...authors].map(async (slug) => (await getAuthor(slug)) ? slug : null));
+  publicAuthors.forEach((slug) => { if (slug) add(`author/${slug}`, { kind: 'author', slug }); });
 
   if (events.length) {
     add('resources/events', { kind: 'events' });

@@ -440,7 +440,7 @@
 
 @keyframes ref-ticker-pulse {
   50% {
-    opacity: 0.72;
+    background-color: #963806;
   }
 }
 

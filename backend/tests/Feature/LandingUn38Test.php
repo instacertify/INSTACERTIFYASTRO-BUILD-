@@ -35,7 +35,7 @@ class LandingUn38Test extends TestCase
             ->assertHasNoFormErrors();
 
         $page = LandingPage::where('path', 'lp/un38-3-testing')->firstOrFail();
-        $this->assertSame(['trust', 'explorer', 'planner'], array_slice(array_column($page->content['layout'], 'type'), 0, 3));
+        $this->assertSame(['intro', 'trust', 'explorer', 'planner'], array_slice(array_column($page->content['layout'], 'type'), 0, 4));
 
         $test = Livewire::test(EditLandingPage::class, ['record' => $page->getKey()])
             ->assertSee('UN 38.3 battery tests');

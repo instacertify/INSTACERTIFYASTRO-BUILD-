@@ -291,7 +291,7 @@ class LandingDuplicate
     {
         $skip = [
             'image', 'iconImage', 'backdrop', 'url', 'id', 'type', 'icon', 'template', 'scope', 'mode',
-            'position', 'hidden_sections', 'section_order', 'duplicate', 'edited_fields', 'posts', 'schemes',
+            'position', 'hidden_sections', 'hidden_elements', 'section_order', 'duplicate', 'edited_fields', 'posts', 'schemes',
             'legacy_fields', 'visibility_changes', 'menu_changes', 'expanded_sections',
             'types', 'category', 'key', 'tool', 'style', 'rating', 'code', 'item_id', 'device', 'radios',
         ];

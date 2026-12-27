@@ -35,7 +35,7 @@ class LandingEdits
         'header' => 'Header and phone bar',
         'trust.heading' => 'Trust strip heading',
         'stats' => 'Trust strip numbers',
-        'finder' => 'BIS fee finder',
+        'finder' => 'BIS certification costs',
         'intro' => 'About the service',
         'scope' => 'Scope of services',
         'options' => 'Options',
@@ -86,6 +86,7 @@ class LandingEdits
     public static function prepare(array $content, LandingPage $record): array
     {
         $original = $record->content ?? [];
+        $content = LandingVisibility::syncEdits($content, $original);
         $content = LandingExtraSections::prepare($content, $original, $record->path);
         $baselineRows = LandingLayout::forForm($original, $record->path);
         $baselineByType = [];

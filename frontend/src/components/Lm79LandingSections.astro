@@ -265,6 +265,8 @@ const initialEnv = Math.max(0, environments.findIndex((v) => v.title === 'Street
 )}
 
 <script>
-  import '../scripts/ip-landing';
-  import '../scripts/lm79-landing';
+  if (!document.querySelector('[data-landing-informative]')) {
+    import('../scripts/ip-landing');
+    import('../scripts/lm79-landing');
+  }
 </script>

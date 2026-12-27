@@ -11,6 +11,8 @@ class CreateLandingPage extends CreateRecord
 {
     use PreviewsOnWebsite;
 
+    use \App\Filament\Concerns\ManagesLandingVisibility;
+
     protected static string $resource = LandingPageResource::class;
 
     protected function fillForm(): void

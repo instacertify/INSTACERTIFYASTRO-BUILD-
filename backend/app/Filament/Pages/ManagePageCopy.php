@@ -163,7 +163,6 @@ class ManagePageCopy extends Page
                     'otherChargesText' => ['Other BIS charges text', 200, true],
                     'foreign' => ['Foreign manufacturers label', 40],
                     'detailedQuote' => ['Detailed quote link', 40],
-                    'consultingFee' => ['Consulting fee label', 40],
                     'keyFacts' => ['Key facts heading', 30],
                     'priceNote' => ['Price note', 200, true],
                     'askUs' => ['Ask us link', 20],

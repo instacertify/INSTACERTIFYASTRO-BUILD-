@@ -1,0 +1,340 @@
+{
+  "bisProducts": [
+    "Lithium-ion batteries",
+    "Solar photovoltaic modules",
+    "Solar inverters",
+    "Electrical cables & wires",
+    "Switches, plugs & sockets",
+    "Ceiling fans",
+    "Refrigerators",
+    "Washing machines",
+    "Air purifiers",
+    "Footwear",
+    "Plywood",
+    "Plastic pipes & fittings",
+    "Aluminium products",
+    "Distribution transformers",
+    "Printers & scanners",
+    "Bluetooth speakers & headphones",
+    "Fire extinguishers",
+    "Gas stoves",
+    "Water heaters & geysers",
+    "Microwave ovens",
+    "Tyres",
+    "Medical devices",
+    "LED televisions",
+    "UPS & power inverters"
+  ],
+  "related": {
+    "bis-cetifications": [
+      "wpc-certification",
+      "emi-emc-testing",
+      "lp/lm79-testing",
+      "lmpc-certificate",
+      "epr-registration",
+      "lp/ingress-protection-testing",
+      "imei-certification",
+      "lp/un38-3-testing",
+      "iso-certification"
+    ],
+    "wpc-certification": [
+      "bis-cetifications",
+      "emi-emc-testing",
+      "imei-certification",
+      "lp/ingress-protection-testing",
+      "lp/un38-3-testing",
+      "epr-registration",
+      "lmpc-certificate",
+      "lp/imei-certificate-for-import"
+    ],
+    "emi-emc-testingi": [
+      "bis-cetifications",
+      "wpc-certification",
+      "lp/ingress-protection-testing",
+      "lp/lm79-testing",
+      "imei-certification",
+      "lp/un38-3-testing",
+      "iso-certification"
+    ],
+    "emi-emc-testing": [
+      "bis-cetifications",
+      "wpc-certification",
+      "lp/ingress-protection-testing",
+      "lp/lm79-testing",
+      "imei-certification",
+      "lp/un38-3-testing",
+      "iso-certification"
+    ],
+    "lp/emi-emc-testing": [
+      "bis-cetifications",
+      "wpc-certification",
+      "lp/ingress-protection-testing",
+      "lp/lm79-testing",
+      "imei-certification",
+      "lp/un38-3-testing",
+      "iso-certification"
+    ],
+    "lp/emi-emc-testingi": [
+      "bis-cetifications",
+      "wpc-certification",
+      "lp/ingress-protection-testing",
+      "lp/lm79-testing",
+      "imei-certification",
+      "lp/un38-3-testing",
+      "iso-certification"
+    ],
+    "epr-registration": [
+      "lmpc-certificate",
+      "lp/legal-metrology-registration",
+      "bis-cetifications",
+      "lp/un38-3-testing",
+      "msds-certification",
+      "iso-certification",
+      "lp/food-packaging-migration-testing"
+    ],
+    "imei-certification": [
+      "wpc-certification",
+      "bis-cetifications",
+      "emi-emc-testing",
+      "lp/un38-3-testing",
+      "lp/ingress-protection-testing",
+      "epr-registration",
+      "lp/imei-certificate-for-import",
+      "lp/imei-registration-for-manufacturers"
+    ],
+    "lp/imei-certificate-for-import": [
+      "wpc-certification",
+      "bis-cetifications",
+      "lmpc-certificate",
+      "emi-emc-testing",
+      "lp/un38-3-testing",
+      "epr-registration",
+      "imei-certification"
+    ],
+    "lp/imei-registration-for-manufacturers": [
+      "wpc-certification",
+      "bis-cetifications",
+      "emi-emc-testing",
+      "lp/un38-3-testing",
+      "iso-certification",
+      "epr-registration",
+      "imei-certification"
+    ],
+    "iso-certification": [
+      "bis-cetifications",
+      "epr-registration",
+      "lmpc-certificate",
+      "msds-certification",
+      "lp/saber-certification",
+      "lp/soncap-certification",
+      "emi-emc-testing"
+    ],
+    "lmpc-certificate": [
+      "lp/legal-metrology-registration",
+      "epr-registration",
+      "bis-cetifications",
+      "lp/food-packaging-migration-testing",
+      "lp/nutritional-value-testing",
+      "lp/msds-for-amazon",
+      "msds-certification"
+    ],
+    "lp/legal-metrology-registration": [
+      "lmpc-certificate",
+      "epr-registration",
+      "bis-cetifications",
+      "lp/food-packaging-migration-testing",
+      "lp/nutritional-value-testing",
+      "iso-certification"
+    ],
+    "lp/food-packaging-migration-testing": [
+      "lmpc-certificate",
+      "epr-registration",
+      "lp/nutritional-value-testing",
+      "msds-certification",
+      "bis-cetifications",
+      "lp/legal-metrology-registration"
+    ],
+    "lp/nutritional-value-testing": [
+      "lmpc-certificate",
+      "lp/food-packaging-migration-testing",
+      "lp/legal-metrology-registration",
+      "epr-registration",
+      "iso-certification",
+      "lp/msds-for-amazon"
+    ],
+    "lp/g-mark-certification": [
+      "lp/saber-certification",
+      "lp/soncap-certification",
+      "emi-emc-testing",
+      "lp/lm79-testing",
+      "lp/msds-for-export",
+      "lp/ingress-protection-testing",
+      "bis-cetifications"
+    ],
+    "lp/saber-certification": [
+      "lp/g-mark-certification",
+      "lp/soncap-certification",
+      "lp/msds-for-export",
+      "emi-emc-testing",
+      "lp/un38-3-testing",
+      "iso-certification",
+      "lp/ingress-protection-testing"
+    ],
+    "lp/soncap-certification": [
+      "lp/saber-certification",
+      "lp/g-mark-certification",
+      "lp/msds-for-export",
+      "iso-certification",
+      "lp/un38-3-testing",
+      "emi-emc-testing"
+    ],
+    "msds-certification": [
+      "lp/msds-for-export",
+      "lp/msds-for-amazon",
+      "lp/un38-3-testing",
+      "epr-registration",
+      "lmpc-certificate",
+      "lp/food-packaging-migration-testing",
+      "lp/soncap-certification"
+    ],
+    "lp/msds-authoring": [
+      "lp/msds-for-export",
+      "lp/msds-for-amazon",
+      "lp/un38-3-testing",
+      "epr-registration",
+      "lmpc-certificate",
+      "lp/food-packaging-migration-testing"
+    ],
+    "lp/msds-for-amazon": [
+      "msds-certification",
+      "lmpc-certificate",
+      "lp/un38-3-testing",
+      "epr-registration",
+      "bis-cetifications",
+      "lp/food-packaging-migration-testing"
+    ],
+    "lp/msds-for-export": [
+      "msds-certification",
+      "lp/un38-3-testing",
+      "lp/saber-certification",
+      "lp/soncap-certification",
+      "lp/g-mark-certification",
+      "lp/msds-for-amazon"
+    ],
+    "lp/ingress-protection-testing": [
+      "emi-emc-testing",
+      "bis-cetifications",
+      "lp/lm79-testing",
+      "wpc-certification",
+      "lp/un38-3-testing",
+      "lp/g-mark-certification"
+    ],
+    "lp/lm79-testing": [
+      "bis-cetifications",
+      "emi-emc-testing",
+      "lp/ingress-protection-testing",
+      "lp/g-mark-certification",
+      "lp/saber-certification",
+      "epr-registration"
+    ],
+    "lp/un38-3-testing": [
+      "msds-certification",
+      "lp/msds-for-export",
+      "bis-cetifications",
+      "epr-registration",
+      "wpc-certification",
+      "lp/ingress-protection-testing",
+      "lp/msds-for-amazon"
+    ]
+  },
+  "groups": {
+    "battery": [
+      "msds-certification",
+      "lp/msds-for-export",
+      "lp/un38-3-testing",
+      "bis-cetifications",
+      "epr-registration",
+      "lp/ingress-protection-testing"
+    ],
+    "msds": [
+      "msds-certification",
+      "lp/msds-for-export",
+      "lp/msds-for-amazon",
+      "lp/un38-3-testing",
+      "epr-registration",
+      "lmpc-certificate"
+    ],
+    "lighting": [
+      "lp/lm79-testing",
+      "bis-cetifications",
+      "emi-emc-testing",
+      "lp/ingress-protection-testing",
+      "lp/g-mark-certification",
+      "epr-registration"
+    ],
+    "testing": [
+      "emi-emc-testing",
+      "lp/ingress-protection-testing",
+      "bis-cetifications",
+      "wpc-certification",
+      "lp/lm79-testing",
+      "lp/un38-3-testing"
+    ],
+    "electronics": [
+      "bis-cetifications",
+      "wpc-certification",
+      "emi-emc-testing",
+      "imei-certification",
+      "lp/ingress-protection-testing",
+      "epr-registration"
+    ],
+    "packaging": [
+      "lmpc-certificate",
+      "epr-registration",
+      "lp/legal-metrology-registration",
+      "lp/food-packaging-migration-testing",
+      "lp/nutritional-value-testing",
+      "msds-certification"
+    ],
+    "export": [
+      "lp/saber-certification",
+      "lp/soncap-certification",
+      "lp/g-mark-certification",
+      "lp/msds-for-export",
+      "lp/un38-3-testing",
+      "iso-certification"
+    ],
+    "quality": [
+      "iso-certification",
+      "bis-cetifications",
+      "epr-registration",
+      "lmpc-certificate",
+      "msds-certification",
+      "lp/saber-certification"
+    ]
+  },
+  "descriptions": {
+    "bis-cetifications": "Check BIS CRS registration and ISI Mark requirements for products sold in India.",
+    "wpc-certification": "Prepare the WPC declaration for wireless devices using the appropriate RF test report.",
+    "emi-emc-testing": "Arrange electromagnetic emissions and immunity testing for electrical and electronic products.",
+    "epr-registration": "Understand registration and reporting requirements for packaging, electronic and battery waste.",
+    "imei-certification": "Check device identification and registration requirements for mobile and connected devices.",
+    "lp/imei-certificate-for-import": "Prepare the documents needed to register imported mobile and connected devices.",
+    "lp/imei-registration-for-manufacturers": "Understand IMEI and device registration requirements for manufacturers.",
+    "iso-certification": "Prepare your management system and documentation for ISO certification.",
+    "lmpc-certificate": "Review labelling and registration requirements for packaged products.",
+    "lp/legal-metrology-registration": "Check Legal Metrology requirements for importers, manufacturers and packers.",
+    "lp/food-packaging-migration-testing": "Arrange testing for substances that can migrate from packaging into food.",
+    "lp/nutritional-value-testing": "Arrange food analysis to prepare accurate nutritional information.",
+    "lp/g-mark-certification": "Check conformity requirements for products sold in Gulf markets.",
+    "lp/saber-certification": "Prepare product and shipment conformity documents for exports to Saudi Arabia.",
+    "lp/soncap-certification": "Prepare conformity documents for products exported to Nigeria.",
+    "msds-certification": "Prepare safety data sheets covering product hazards, handling and storage.",
+    "lp/msds-authoring": "Prepare safety data sheets covering product hazards, handling and storage.",
+    "lp/msds-for-amazon": "Prepare safety data sheets for products listed on online marketplaces.",
+    "lp/msds-for-export": "Prepare safety data sheets for the destination market and shipping requirements.",
+    "lp/ingress-protection-testing": "Arrange testing for protection against dust, solid objects and water.",
+    "lp/lm79-testing": "Arrange photometric and electrical testing for LED and other lighting products.",
+    "lp/un38-3-testing": "Arrange transport safety testing for lithium cells and batteries."
+  }
+}

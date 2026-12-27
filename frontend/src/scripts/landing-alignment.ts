@@ -1,5 +1,10 @@
 const selectors = [
+  '.li-grid',
   '.lq-grid',
+  '.lv-article-grid',
+  '#reviews .snap-x',
+  '.li-doc-list',
+  '.ms-checklists',
   '.wr-bands', '.wp-help-list',
   '.lc-grid', '.lc-doc-groups', '.lc-stats',
   '.ul-grid', '.ul-services', '.ul-benefits', '.ul-steps', '.ul-related', '.ul-stats',
@@ -24,6 +29,7 @@ function start() {
   if (!body.matches('.unified-landing, .emc-landing, .msds-landing, .lmpc-landing, .wpc-landing, .previous-landing')) return;
   const main = document.getElementById('main');
   if (!main) return;
+  let visibility: typeof import('./landing-visibility') | undefined;
 
   const modified = new Map<HTMLElement, { value: string; priority: string; columns?: string }>();
 
@@ -48,6 +54,7 @@ function start() {
   };
 
   const update = () => {
+    visibility?.resetVisibilityAlignment();
     reset();
     const grids = [...main.querySelectorAll<HTMLElement>(selectors)];
     if (body.matches('.previous-landing')) {
@@ -102,7 +109,15 @@ function start() {
         if (last) item.setAttribute('data-landing-fill', '');
       });
     }
+    visibility?.alignHiddenLandingElements(main);
   };
+
+  if (main.querySelector('[data-visibility-changed]')) {
+    void import('./landing-visibility').then((module) => {
+      visibility = module;
+      update();
+    });
+  }
 
   let frame = 0;
   const schedule = () => {
@@ -113,7 +128,15 @@ function start() {
     });
   };
 
-  update();
+  const informative = body.classList.contains('landing-informative');
+  if (informative) {
+    const initial = () => {
+      if ('requestIdleCallback' in window) window.requestIdleCallback(() => update(), { timeout: 1500 });
+      else window.setTimeout(update, 100);
+    };
+    if (document.readyState === 'complete') initial();
+    else window.addEventListener('load', initial, { once: true });
+  } else update();
   window.addEventListener('resize', schedule);
   const observer = new MutationObserver((records) => {
     if (records.some((record) => record.type === 'childList' || record.type === 'attributes')) schedule();

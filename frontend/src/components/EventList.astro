@@ -88,7 +88,7 @@ const jsonLd = [
         <nav aria-label="Jump to" class="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
           <ul class="flex gap-2 whitespace-nowrap">
             {jumps.map((j) => (
-              <li><a href={`#${j.id}`} data-jump={j.id} class="chip min-h-9 aria-[current=true]:border-brand-700 aria-[current=true]:bg-brand-700 aria-[current=true]:text-white">{j.label} <span class="text-xs opacity-70" data-jump-count>{j.count}</span></a></li>
+              <li><a href={`#${j.id}`} data-jump={j.id} class="chip min-h-9 aria-[current=true]:border-brand-700 aria-[current=true]:bg-brand-700 aria-[current=true]:text-white">{j.label} <span class="text-xs" data-jump-count>{j.count}</span></a></li>
             ))}
           </ul>
         </nav>

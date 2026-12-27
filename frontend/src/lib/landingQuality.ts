@@ -7,14 +7,18 @@ import { cleanLandingClaims } from './landingClaims';
 import { applyLandingCorrections, sectionKey } from './landingEditor';
 import { libraryForLanding } from './landingLibrary';
 import { landingSourcePath } from './landingTemplates';
-import { displayText, plainText } from './unifiedLanding';
+import { changedDuplicateCategory, displayText, plainText } from './unifiedLanding';
+import showcaseDefaults from './landingShowcaseDefaults.json';
 import { safeHref } from './safeHref';
 import type { LandingPageRecord, Service } from './types';
 import { addLandingArticles, addLandingVisuals, applyLateEdits } from './landingVisuals';
 import { applyLandingPhotos } from './landingPhotos';
 import { simplifyLanding } from './landingSimplify';
 import { arrangeLanding } from './landingOrder';
+import { makeLandingInformative } from './landingInformative';
 import { legacyExtraAliases } from './landingExtra';
+import { applyLandingVisibility } from './landingVisibility';
+import { categoryReplacer } from './landingDedicatedEdits';
 
 type N = { type: number; name?: string; value?: string; attributes: Record<string, string>; children?: N[]; parent?: N };
 const esc = (s: unknown) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -89,7 +93,7 @@ export function landingMetadata(value: string, page: LandingPageRecord, kind: 't
     }
     if (priced && out.length <= 125) {
       const base = out.replace(/[.!?]*$/, '.');
-      const addition = ['Request an itemised quote for your product.', 'Request an itemised quote.']
+      const addition = ['Contact Instacertify about your product.', 'Contact Instacertify.']
         .find((text) => `${base} ${text}`.length <= 155);
       out = addition ? `${base} ${addition}` : base;
     }
@@ -107,7 +111,7 @@ export function landingMetadata(value: string, page: LandingPageRecord, kind: 't
     else if (base.length >= 30) out = `${base} ${addition}`.length <= 160 ? `${base} ${addition}` : `${base} Contact Instacertify for guidance.`;
     else out = `Get help with ${name}. Share your product details and our team will explain the requirements, documents and next steps.`;
   }
-  return out;
+  return cleanLandingClaims(out);
 }
 
 export function landingName(page: LandingPageRecord): string {
@@ -143,6 +147,16 @@ export function landingName(page: LandingPageRecord): string {
   const custom = duplicate?.category || (!known[source] ? page.content?.hero?.headline : undefined);
   const value = custom || known[source] || page.content?.hero?.headline || 'Compliance support';
   return displayText(plainText(value));
+}
+
+function serviceDescription(page: LandingPageRecord): string {
+  const descriptions = showcaseDefaults.descriptions as Record<string, string>;
+  const source = landingSourcePath(page);
+  if (!changedDuplicateCategory(page).changed) {
+    const key = source === 'emi-emc-testingi' || source === 'lp/emi-emc-testingi' || source === 'lp/emi-emc-testing' ? 'emi-emc-testing' : source;
+    if (descriptions[key]) return descriptions[key];
+  }
+  return `Explore the requirements and next steps for ${landingName(page)}.`;
 }
 
 export function landingUrl(page: LandingPageRecord): string {
@@ -448,15 +462,108 @@ export async function improveLandingHtml(html: string, page: LandingPageRecord):
         'Read the full service details, requirements and documents.', 'Service details');
     }
   }
-  const directoryHeading = directorySettings?.heading || 'All certification, registration and testing services';
-  const directoryMarkup = directoryEnabled && directory.length
-    ? `<nav id="all-landing-pages" class="lq-directory lq-directory-visible" aria-labelledby="all-landing-pages-heading"><h3 id="all-landing-pages-heading">${esc(displayText(directoryHeading))}</h3><div class="lq-directory-groups">${categories.map((category) => {
-        const links = directory.filter((i) => i.group === category);
-        return links.length ? `<div class="lq-directory-group"><h4>${category}</h4><ul>${links.map((i) => i.current
-          ? `<li><span class="lq-current" aria-current="page">${esc(i.title)}</span></li>`
-          : `<li><a href="${esc(i.href)}">${esc(i.title)}</a></li>`).join('')}</ul></div>` : '';
-      }).join('')}</div></nav>`
-    : '';
+  const directoryMode = directorySettings?.mode === 'all' || directorySettings?.mode === 'selected' ? directorySettings.mode : 'related';
+  const requestedLimit = Number(directorySettings?.limit);
+  const directoryLimit = Number.isInteger(requestedLimit) && requestedLimit >= 1 && requestedLimit <= 24 ? requestedLimit : 6;
+  type Showcase = { href: string; title: string; text: string };
+  const showcase: Showcase[] = [];
+  const showcaseUrls = new Set<string>([current, currentResolved, `/${page.path}`]);
+  const showcaseNames = new Set<string>([currentName]);
+  const excluded = (href: string, title: string, original = href) =>
+    [href, original, title].some((value) => hiddenLandings.has(value.trim().toLowerCase()));
+
+  const addShowcase = (href: string | undefined | null, title: string, text: string, original: string, manual = false) => {
+    const resolved = href ? resolve(href) : undefined;
+    const safe = safeHref(resolved);
+    if (!safe || !safe.startsWith('/') || showcaseUrls.has(safe)) return;
+    if (RESTRICTED.test(`${safe} ${title}`) || excluded(safe, title, original)) return;
+    const name = plainText(title).trim();
+    if (!name || (!manual && showcaseNames.has(name.toLowerCase()))) return;
+    showcaseUrls.add(safe);
+    showcaseNames.add(name.toLowerCase());
+    showcase.push({
+      href: safe,
+      title: displayText(name.charAt(0).toUpperCase() + name.slice(1)),
+      text: displayText(plainText(text)),
+    });
+  };
+
+  if (directoryMode === 'selected') {
+    for (const item of Array.isArray(directorySettings?.items) ? directorySettings!.items! : []) {
+      if (!item?.href) continue;
+      const original = item.href.trim();
+      const resolved = resolve(original) ?? original;
+      const landing = available.find((p) => landingUrl(p) === original || `/${p.path}` === original
+        || (resolve(landingUrl(p)) ?? landingUrl(p)) === resolved);
+      const targetService = landing ? undefined : services.find((s) => s.url === original || `/${s.path}` === original
+        || (resolve(s.url) ?? s.url) === resolved);
+      if (!landing && !targetService) continue;
+      const title = item.title?.trim() || (landing ? landingName(landing) : targetService!.title);
+      const name = landing ? landingName(landing) : targetService!.title;
+      const text = item.text?.trim() || (landing
+        ? serviceDescription(landing)
+        : 'Read the full service details, requirements and documents.');
+      if (landing && excludedLanding(landing, resolved, landingName(landing))) continue;
+      addShowcase(landing ? landingUrl(landing) : targetService!.url, title, text, original, true);
+    }
+  } else if (directoryMode === 'related') {
+    const source = landingSourcePath(page);
+    const category = page.content?.experience?.duplicate?.category?.trim();
+    const maps = showcaseDefaults.related as Record<string, string[]>;
+    const groupMaps = showcaseDefaults.groups as Record<string, string[]>;
+    const changed = !!category && changedDuplicateCategory(page).changed;
+    const preferred = (!changed && (maps[page.path] ?? maps[source])) || groupMaps[group] || [];
+    const candidates: LandingPageRecord[] = [];
+    for (const path of preferred) {
+      const p = available.find((candidate) => candidate.path === path || landingUrl(candidate) === `/${path}`);
+      if (p) candidates.push(p);
+    }
+    // Fill any remaining places only with pages from related topics.
+    for (const { p } of mixed) {
+      if (relatedGroups.includes(groupOf(p))) candidates.push(p);
+    }
+    for (const p of candidates) {
+      if (showcase.length >= directoryLimit) break;
+      if (p.path === page.path || landingUrl(p) === current) continue;
+      const name = landingName(p);
+      const href = resolve(landingUrl(p)) ?? landingUrl(p);
+      if (excludedLanding(p, href, name)) continue;
+      addShowcase(landingUrl(p), name, serviceDescription(p), `/${p.path}`);
+    }
+  }
+
+  // Keep the cards above consistent with the services chosen or excluded in the editor.
+  for (let i = items.length - 1; i >= 0; i--) {
+    const item = items[i];
+    if (directorySettings?.hide_resources) {
+      items.splice(i, 1);
+    } else if (item.kind !== 'Further information' && (
+      excluded(item.href, item.title)
+      || (directoryEnabled && directoryMode !== 'all' && showcaseUrls.has(item.href))
+      || (directoryEnabled && directoryMode === 'selected' && item.kind !== 'Guide' && item.kind !== 'Standard')
+    )) {
+      items.splice(i, 1);
+    }
+  }
+
+  const defaultDirectoryHeading = directoryMode === 'all'
+    ? 'All certification, registration and testing services'
+    : 'Explore related services';
+  const directoryHeading = directorySettings?.heading || defaultDirectoryHeading;
+  const directoryIntro = directorySettings?.intro ? `<p class="lq-directory-intro">${esc(displayText(directorySettings.intro))}</p>` : '';
+  const directoryMarkup = !directoryEnabled ? ''
+    : directoryMode === 'all'
+      ? (directory.length
+        ? `<nav id="all-landing-pages" class="lq-directory lq-directory-visible" data-directory-mode="all" aria-labelledby="all-landing-pages-heading"><h3 id="all-landing-pages-heading">${esc(displayText(directoryHeading))}</h3>${directoryIntro}<div class="lq-directory-groups">${categories.map((category) => {
+            const links = directory.filter((i) => i.group === category);
+            return links.length ? `<div class="lq-directory-group"><h4>${category}</h4><ul>${links.map((i) => i.current
+              ? `<li><span class="lq-current" aria-current="page">${esc(i.title)}</span></li>`
+              : `<li><a href="${esc(i.href)}">${esc(i.title)}</a></li>`).join('')}</ul></div>` : '';
+          }).join('')}</div></nav>`
+        : '')
+      : (showcase.length
+        ? `<nav id="all-landing-pages" class="lq-directory lq-directory-visible" data-directory-mode="${directoryMode}" aria-labelledby="all-landing-pages-heading"><h3 id="all-landing-pages-heading">${esc(displayText(directoryHeading))}</h3>${directoryIntro}<ul class="lq-service-showcase">${showcase.map((i) => `<li><a href="${esc(i.href)}"><strong>${esc(i.title)}</strong><span class="lq-service-text">${esc(i.text)}</span><span class="lq-service-arrow" aria-hidden="true">→</span></a></li>`).join('')}</ul></nav>`
+        : '');
 
   const duplicateCategory = page.content?.experience?.duplicate?.category;
   const topic = duplicateCategory || landingName(page);
@@ -514,6 +621,7 @@ export async function improveLandingHtml(html: string, page: LandingPageRecord):
     }
   }
 
+  await makeLandingInformative(root, page);
   arrangeLanding(root, page);
   await applyLandingPhotos(root, page);
   const backdrop = find(root, (n) => n.type === 1 && cls(n).includes('lp-hero-backdrop'));
@@ -609,6 +717,29 @@ export async function improveLandingHtml(html: string, page: LandingPageRecord):
       ids.set(previous, alias);
     }
   }
+
+  // Preserve each anchor once, giving actual content priority over placeholder anchors.
+  const placeholder = (n: N) => n.name === 'span' && n.attributes?.['aria-hidden'] === 'true'
+    && !(n.children ?? []).some((c) => c.type === 1 || (c.value ?? '').trim());
+  const contentIds = new Set<string>();
+  walk(root, (n) => {
+    if (n.type === 1 && n.attributes?.id && !placeholder(n)) contentIds.add(n.attributes.id);
+  });
+  const removeRedundant = (n: N) => {
+    if (!n.children) return;
+    n.children = n.children.filter((c) => {
+      if (c.type === 1 && c.attributes?.id && placeholder(c)) {
+        if (contentIds.has(c.attributes.id)) return false;
+        contentIds.add(c.attributes.id);
+      }
+      removeRedundant(c);
+      return true;
+    });
+  };
+  removeRedundant(root);
+
+  const replaceCategory = categoryReplacer(page);
+  applyLandingVisibility(root as unknown as Parameters<typeof applyLandingVisibility>[0], page, replaceCategory ?? undefined);
 
   return renderSync(root);
 }

@@ -7,6 +7,7 @@ import path from 'node:path';
 import { stripTypeScriptTypes } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parse } from 'ultrahtml';
+import { catalogVisibility } from '../src/lib/landingVisibility.ts';
 import { decodeHTML } from 'entities';
 import { correctCopy, normalizeCopy } from '../src/lib/landingCorrections.ts';
 
@@ -84,7 +85,7 @@ function currentContent(main) {
   const eyebrow = byClass(copy, `${prefix}-eyebrow`) ?? byClass(copy, 'ul-kicker');
   const search = find(hero, (n) => n.name === 'form' && n.attributes.role === 'search');
   const reply = byClass(copy, `${prefix}-reply`);
-  const cta = find(copy, (n) => n.name === 'a' && n.attributes.href === '#quote');
+  const cta = byClass(copy, 'li-primary') ?? find(copy, (n) => n.name === 'a' && n.attributes.href === '#quote');
   const success = find(hero, (n) => n.attributes['data-form-success'] !== undefined);
   const successText = success ? all(success, (n) => n.name === 'p')[1] : null;
 
@@ -105,7 +106,7 @@ function currentContent(main) {
       search_label: t(tag(search, 'label')),
       search_placeholder: decodeHTML(tag(search, 'input')?.attributes.placeholder ?? ''),
       search_button: t(tag(search, 'button')),
-      whatsapp: t(find(hero, (n) => n.name === 'a' && has(n, `${prefix}-whatsapp`))),
+      whatsapp: t(find(hero, (n) => n.name === 'a' && (has(n, `${prefix}-whatsapp`) || (has(n, 'li-link') && (n.attributes.href ?? '').startsWith('https://wa.me/'))))),
       closing: { form_title: bottom.title, form_subtitle: bottom.subtitle, form_button: bottom.button },
     },
   };
@@ -119,9 +120,10 @@ function currentContent(main) {
   const process = byId(main, 'how-it-works');
   if (process) {
     const steps = prefix === 'wp'
-      ? all(process, (n) => has(n, 'wp-process-panel')).map((p) => ({
+      ? all(process, (n) => has(n, 'wp-process-panel') || (n.name === 'article' && has(n, 'li-card'))).map((p) => ({
           title: t(tag(p, 'h3')),
-          text: t(elements(elements(p)[0]).find((n) => n.name === 'p' && !has(n, 'wp-reference'))),
+          text: t(elements(elements(p)[0]).find((n) => n.name === 'p' && !has(n, 'wp-reference'))
+            ?? all(p, (n) => n.name === 'p' && !has(n, 'wp-reference'))[0]),
         }))
       : all(byClass(process, `${prefix}-steps`) ?? process, (n) => n.name === 'li')
           .filter((li) => tag(li, 'h3'))
@@ -147,6 +149,21 @@ function currentContent(main) {
         title: t(tag(f, 'legend')),
         items: all(f, (n) => n.name === 'label').map(t),
       }));
+    }
+    if (has(documents, 'li-documents')) {
+      const docText = (l) => t(tag(l, 'strong')) || t(l);
+      if (prefix === 'wp') {
+        const group = byClass(documents, 'wp-documents');
+        groups = [{
+          title: t(byClass(group, 'li-doc-title') ?? tag(group, 'legend')),
+          items: all(group, (n) => has(n, 'li-doc') && n.attributes['data-wp-doc-extra'] === undefined).map(docText),
+        }];
+      } else if (prefix === 'ms' || prefix === 'lm') {
+        groups = all(documents, (n) => has(n, 'li-doc-group')).map((f) => ({
+          title: t(byClass(f, 'li-doc-title') ?? tag(f, 'legend')),
+          items: all(f, (n) => has(n, 'li-doc')).map(t),
+        }));
+      }
     }
     const h2 = tag(documents, 'h2');
     result.checklist = { heading: t(h2), intro: nextParagraph(h2), ...(groups.length ? { groups } : {}) };
@@ -233,7 +250,14 @@ const sources = sourceFiles.join('\n').replace(/\\'/g, "'");
 
 const displayKeys = new Set(['title', 'text', 'label', 'description', 'note', 'points', 'subtitle', 'action', 'short', 'band', 'related', 'name', 'summary', 'caption', 'question', 'answer', 'q', 'a', 'gsr', 'date', 'standard', 'standards', 'examples', 'authority', 'documents', 'domestic', 'imported', 'route', 'timeline', 'badge']);
 
+const qualitySource = fs.readFileSync(path.join(frontend, 'src/lib/landingQuality.ts'), 'utf8');
+const nameSource = qualitySource.slice(qualitySource.indexOf('export function landingName'), qualitySource.indexOf('function serviceDescription'));
+const previousDirectoryNames = new Set([...nameSource.matchAll(/^\s*'[^']+':\s*'([^']+)'/gm)].map((m) => m[1].charAt(0).toUpperCase() + m[1].slice(1)));
+for (const name of ['EMI/EMC testing: CISPR and IEC 61000', 'MSDS and SDS authoring: shipping documents']) previousDirectoryNames.add(name);
+
 const updated = {};
+const visibility = { pages: {}, data: {} };
+const visibilitySeen = new Map();
 for (const p of paths) {
   const html = await load(p);
   const mainHtml = html.match(/<main\b[^>]*>([\s\S]*)<\/main>/)?.[1];
@@ -278,8 +302,16 @@ for (const p of paths) {
   for (const entry of old.texts ?? []) {
     if (seen.has(`${entry.section}\0${entry.text}`)) continue;
     if (entry.section && !sectionIds.has(entry.section)) continue;
+    // The services showcase lists only the services currently rendered on this page.
+    if (entry.section === 'landing-related' && (
+      ['All certification, registration and testing services', 'Certification and registration', 'Testing', 'Export and shipping'].includes(entry.text)
+      || previousDirectoryNames.has(entry.text)
+    )) continue;
     // Dynamic messages remain editable when their wording is still in the website source.
     if (entry.text.length >= 12 && sources.includes(entry.text) && !existing.has(entry.text)) add(entry.text, entry.section);
+  }
+  if (current.sections.some((s) => s.id === 'testing-fees')) {
+    current.sections.find((s) => s.id === 'testing-fees').label = t(tag(byId(main, 'testing-fees'), 'h2')) || 'Testing fees';
   }
   current.texts = current.texts.filter((entry) => !restricted(entry.text));
   current.links = current.links.filter((entry) => !restricted(`${entry.href} ${entry.text}`));
@@ -287,6 +319,18 @@ for (const p of paths) {
   for (const section of current.sections) {
     if (section.id === 'trust' && section.label === 'trust') section.label = 'Trust strip (numbers and logos)';
   }
+  const grouped = {};
+  for (const r of catalogVisibility(parse(mainHtml))) {
+    (grouped[r.section] ??= []).push([
+      r.tag, r.label, r.kind, r.sig, r.path, r.cls ?? '', r.title ?? '', r.occurrence ?? 0, r.required ? 1 : 0,
+    ]);
+  }
+  const encoded = JSON.stringify(grouped);
+  if (!visibilitySeen.has(encoded)) {
+    visibilitySeen.set(encoded, p);
+    visibility.data[p] = grouped;
+  }
+  visibility.pages[p] = visibilitySeen.get(encoded);
   updated[p] = { ...old, path: p, found: true, ...current, topic: old.topic ?? {}, current: currentContent(main) };
   console.log(`/${p}: ${current.sections.length} sections, ${current.texts.length} texts`);
 }
@@ -310,11 +354,11 @@ const interactive = {
     applicants: list(wpc.wpcApplicants, ['label', 'text']),
     products: wpc.wpcProducts.map((p, i) => ({ item_id: String(i), ...p, radios: p.radios })),
     blockers: list(wpc.wpcBlockers, ['label', 'title', 'text', 'points', 'action']),
-    process: all(wpcProcess, (n) => has(n, 'wp-process-panel')).map((p, i) => {
+    process: all(wpcProcess, (n) => has(n, 'wp-process-panel') || (n.name === 'article' && has(n, 'li-card'))).map((p, i) => {
       const dd = all(p, (n) => n.name === 'dd');
       return { item_id: String(i), you: t(dd[0]), us: t(dd[1]) };
     }),
-    approvals: all(byClass(approvals, 'wp-approvals'), (n) => n.name === 'article').map((a, i) => ({
+    approvals: all(byClass(approvals, 'wp-approvals') ?? byClass(approvals, 'li-grid'), (n) => n.name === 'article').map((a, i) => ({
       item_id: ['wpc', 'bis', 'tec', 'lmpc'][i],
       title: t(tag(a, 'h3')),
       subtitle: t(byClass(a, 'wp-reference')),
@@ -339,6 +383,8 @@ const interactive = {
     labels: list(lmpc.lmpcLabels, ['title', 'text', 'imported', 'domestic']),
   },
 };
+fs.copyFileSync(path.join(frontend, 'src/lib/landingShowcaseDefaults.json'), path.join(output, 'showcase-defaults.json'));
+fs.writeFileSync(path.join(output, 'elements.json'), JSON.stringify(visibility) + '\n');
 fs.writeFileSync(catalogFile, JSON.stringify(updated) + (raw.endsWith('\n') ? '\n' : ''));
 fs.writeFileSync(path.join(output, 'dedicated-defaults.json'), JSON.stringify(interactive, null, 2) + '\n');
 console.log(`Updated ${Object.keys(updated).length} landing pages.`);

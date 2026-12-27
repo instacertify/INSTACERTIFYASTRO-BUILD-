@@ -1,5 +1,6 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import { mentionsCompanyFees } from '../lib/companyFees';
 import ClientLogoBand from './ClientLogoBand.astro';
 import Icon from './Icon.astro';
 import MaterialIcon from './MaterialIcon.astro';
@@ -174,12 +175,10 @@ const fallbackDocuments = business
 const fallbackCosts = business
   ? [
       { title: 'Government fee', text: 'Set by the department or board that issues the registration, and shown in your quote at the published rate.' },
-      { title: 'Our professional fee', text: 'A fixed fee for preparing and filing the application and following up until it is approved.' },
     ]
   : [
       { title: 'Government or authority fee', text: 'Set by the regulator or certification body, and shown in your quote at the published rate.' },
       { title: 'Testing or audit charges', text: 'Charged by the accredited lab or audit body where the scheme needs testing or an inspection. They depend on the product and the number of models.' },
-      { title: 'Our professional fee', text: 'A fixed fee for preparing the file, coordinating with the lab and authority, and following up until the certificate is issued.' },
     ];
 const fallbackValidity = business
   ? ['Some registrations are valid for life; others must be renewed every year or every few years.', 'Many come with annual returns or periodic filings that keep them active.', 'Changes to your business name, address, constitution or activities usually need an amendment.', 'We record your renewal and filing dates and remind you before they are due.']
@@ -200,8 +199,8 @@ const fallbackFaqs = [
   {
     q: `How much does ${service.title} cost?`,
     a: business
-      ? 'There are two parts: the government fee and our professional fee. We quote both separately and in writing before any work starts.'
-      : 'There are up to three parts: the government or authority fee, testing or audit charges where they apply, and our professional fee. We quote each one separately and in writing before any work starts.',
+      ? 'The cost depends on the government fees that apply to your business. We’ll explain which fees apply before any work starts.'
+      : 'The cost can include government or authority fees and testing or audit charges where they apply. We’ll explain which of these apply before any work starts.',
   },
   {
     q: `Can Instacertify handle ${service.title} end to end?`,
@@ -219,7 +218,8 @@ const fallbackCostIntro = business
   : 'The total depends on your product, the number of models and the route that applies. Your written quote lists each part separately:';
 
 const documentGroups = d.documents?.length ? d.documents : fallback('documents') ? fallbackDocuments : [];
-const costItems = d.costs?.length ? d.costs : fallback('cost') ? fallbackCosts : [];
+const costItems = (d.costs?.length ? d.costs : fallback('cost') ? fallbackCosts : [])
+  .filter((c) => !mentionsCompanyFees(c.title));
 const validityItems = d.validity?.length ? d.validity : fallback('validity') ? fallbackValidity : [];
 const faqItems = d.faqs?.length ? d.faqs : fallback('faq') ? fallbackFaqs : [];
 const definition = (d.faqs ?? []).find((f) => /^what (?:is|are)\b/i.test(f.q.trim()) && !/\b(?:cost|fee|price|timeline|penalty|penalties)\b/i.test(f.q));

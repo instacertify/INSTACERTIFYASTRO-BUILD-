@@ -98,9 +98,30 @@ export interface LandingExperience {
   directory?: {
     hidden?: boolean;
     heading?: string;
+    intro?: string;
+    mode?: 'related' | 'selected' | 'all';
+    limit?: number | string;
+    items?: { href?: string; title?: string; text?: string }[];
+    hide_resources?: boolean;
     hidden_pages?: string[];
   };
   expanded_sections?: string[];
+  testing_fees?: {
+    hidden?: boolean;
+    heading?: string;
+    intro?: string;
+    lab_title?: string;
+    lab_text?: string;
+    quote_title?: string;
+    quote_text?: string;
+    our_title?: string;
+    our_text?: string;
+    note?: string;
+    call_button?: string;
+    enquire_button?: string;
+    image?: string;
+    image_alt?: string;
+  };
   library?: {
     heading?: string;
     intro?: string;
@@ -112,6 +133,7 @@ export interface LandingExperience {
   image_replacements?: { original_alt?: string; image?: string; alt?: string; hidden?: boolean }[];
   link_replacements?: { original?: string; href?: string }[];
   hidden_sections?: string[];
+  hidden_elements?: import('./landingVisibility').VisibilityRule[];
   section_order?: { section?: string }[];
   extra_sections?: {
     id?: string;
@@ -683,8 +705,8 @@ const CATEGORY_TOPICS: [string, RegExp][] = [
   ['iso', /\biso\b/i],
   ['food', /food packaging|migration test/i],
   ['gmark', /\bg ?mark\b|\bgcc\b|\bgulf\b/i],
-  ['ip', /\bingress\b|\bip ?(?:testing|rating|code|67|68)\b/i],
-  ['lm79', /\blm ?79\b|\blighting\b|\bled\b|photometric/i],
+  ['ip', /\bingress\b|\bip ?(?:testing|rating|code|x?\d{1,2}k?)\b|\bwaterproof\b|\bdustproof\b/i],
+  ['lm79', /\blm ?79\b|\blight(?:s|ing)?\b|\blamps?\b|\bluminaires?\b|\bleds?\b|photometric/i],
   ['un38', /\bun ?38 ?3\b|\blithium\b|\bbatter(?:y|ies)\b/i],
   ['legal', /legal metrology|\blmpc\b|packaged commodities/i],
   ['nutrition', /nutrition/i],

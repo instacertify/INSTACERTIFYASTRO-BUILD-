@@ -5,6 +5,7 @@ import logo from '../assets/brand/logo.png';
 import { atHeight } from '../lib/images';
 import { fillCopy, getPageCopy } from '../lib/content';
 import type { Link, Site } from '../lib/types';
+import { chromeHidden } from '../lib/landingVisibility';
 
 interface Props {
   site: Site;
@@ -15,10 +16,16 @@ interface Props {
   quoteLabel?: string;
   menuQuote?: string;
   showPhone?: boolean;
+  quoteHref?: string;
 }
 
 const chrome = (await getPageCopy()).chrome;
-const { site, quote = true, sections = [], quoteLabel = chrome.landingQuote, menuQuote = chrome.landingMenuQuote, showPhone = true } = Astro.props;
+const visibilityPage = Astro.locals.landingEdit?.page;
+const off = (key: string) => chromeHidden(visibilityPage, key);
+const { site, quoteHref = '#quote', quote: quoteProp = true, sections: sectionProps = [], quoteLabel = chrome.landingQuote, menuQuote = chrome.landingMenuQuote, showPhone: showPhoneProp = true } = Astro.props;
+const quote = quoteProp && !off('header-quote');
+const showPhone = showPhoneProp && !off('header-phone');
+const sections = off('header-menu') ? [] : sectionProps.filter((s) => !off(`menu-${String(s.href ?? '').replace(/^#/, '')}`));
 const logoImg = site.logo ? await atHeight(site.logo, 36) : null;
 const logoHome = fillCopy(chrome.logoHome, { name: site.name });
 const linkClass =
@@ -27,13 +34,13 @@ const linkClass =
 
 <header class="sticky top-0 z-40 border-b border-brand-100 bg-white" data-landing-header>
   <div class="container-page flex h-16 items-center justify-between gap-4">
-    <a href="/" class="site-logo shrink-0" aria-label={logoHome}>
+    {!off('header-logo') && <a href="/" class="site-logo shrink-0" aria-label={logoHome}>
       {logoImg ? (
         <img src={logoImg.src} alt={site.name} width={logoImg.width} height={logoImg.height} loading="eager" decoding="async" class="h-8 w-auto max-w-48 object-contain sm:h-9" />
       ) : (
         <Image src={logo} alt={site.name} width={211} height={36} densities={[1, 2]} loading="eager" class="h-8 w-auto sm:h-9" />
       )}
-    </a>
+    </a>}
 
     {sections.length > 0 && (
       <nav aria-label="On this page" class="hidden md:block">
@@ -61,7 +68,7 @@ const linkClass =
           <Icon name="phone" class="size-5" /><span class:list={['hidden', sections.length ? 'xl:inline' : 'sm:inline']}>{site.contact.phone}</span>
         </a>
       )}
-      {quote && <a href="#quote" class="btn hidden whitespace-nowrap bg-cta text-white hover:bg-cta-hover sm:inline-flex" data-track="quote" data-focus-quote>{quoteLabel}</a>}
+      {quote && <a href={quoteHref} class="btn hidden whitespace-nowrap bg-cta text-white hover:bg-cta-hover sm:inline-flex" data-track="quote" data-focus-quote>{quoteLabel}</a>}
       {sections.length > 0 && (
         <button
           type="button"
@@ -91,7 +98,7 @@ const linkClass =
           ))}
         </ul>
         {quote && (
-          <a href="#quote" class="btn mt-2 mb-3 min-h-12 w-full bg-cta text-base font-semibold text-white hover:bg-cta-hover" data-track="quote" data-focus-quote>
+          <a href={quoteHref} class="btn mt-2 mb-3 min-h-12 w-full bg-cta text-base font-semibold text-white hover:bg-cta-hover" data-track="quote" data-focus-quote>
             {menuQuote}<Icon name="arrow-right" class="size-5" />
           </a>
         )}

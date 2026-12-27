@@ -166,8 +166,8 @@ function initForm(form: HTMLFormElement) {
     const position = trackingPosition(form);
     try {
       data.tracking = conversionContext(eventId, position);
-    } catch (error) {
-      if (!landing) throw error;
+    } catch {
+      // Tracking must not prevent a visitor from sending an enquiry.
     }
 
     submit.disabled = true;
@@ -201,7 +201,7 @@ function initForm(form: HTMLFormElement) {
       }
       if (!res.ok) throw new Error(String(res.status));
       // A captive portal or proxy can return an HTML page with a successful status.
-      if (landing && !body.data) throw new Error('Unconfirmed enquiry');
+      if (!body.data) throw new Error('Unconfirmed enquiry');
 
       // The enquiry is already saved; tracking or storage errors must not report a failed submission.
       for (const record of [

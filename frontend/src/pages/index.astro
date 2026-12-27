@@ -944,8 +944,8 @@ const eventName = (title: string) => {
         {faq.eyebrow && <p class="eyebrow mb-2">{faq.eyebrow}</p>}
         <h2 class="page-h2 section-title">{faq.heading}</h2>
         <div class="mt-8 grid items-start lg:grid-cols-2 lg:gap-6">
-          <div class:list={[faq.items.length > 1 && 'max-lg:[&>div]:rounded-b-none max-lg:[&>div]:border-b-0']}><Faq items={faq.items.slice(0, Math.ceil(faq.items.length / 2))} openFirst={false} /></div>
-          <div class="max-lg:[&>div]:rounded-t-none">
+          <div class:list={[faq.items.length > 1 && 'max-lg:*:rounded-b-none max-lg:*:border-b-0']}><Faq items={faq.items.slice(0, Math.ceil(faq.items.length / 2))} openFirst={false} /></div>
+          <div class="max-lg:*:rounded-t-none">
             {faq.items.length > 1 && <Faq items={faq.items.slice(Math.ceil(faq.items.length / 2))} openFirst={false} />}
             {faq.intro && <p class="home-faq-intro mt-5 px-5 text-slate-700">{faq.intro} <a href="/contact" class="font-semibold text-brand-700 underline-offset-2 hover:underline">{word(copyWords.faqLink, 'Ask a specialist')}</a>.</p>}
           </div>

@@ -231,8 +231,8 @@ class ManageContactBoxes extends Page
                     self::text('expert', 'chat', 'WhatsApp button', 20),
                 ]),
 
-                Tab::make('BIS fee finder')->icon('heroicon-o-calculator')->columns(2)->statePath('contactBoxes.feeFinder')->schema([
-                    Text::make('The form a visitor fills in to see the BIS fees, on ad landing pages with the fee finder. Its heading and introduction are set on each landing page.')->columnSpanFull(),
+                Tab::make('Previous BIS fee search')->icon('heroicon-o-calculator')->columns(2)->statePath('contactBoxes.feeFinder')->schema([
+                    Text::make('These settings belonged to the previous BIS fee search and remain saved here. Landing pages now explain BIS costs without asking visitors to enter details. Edit that section on each landing page under 3. BIS certification costs.')->columnSpanFull(),
                     self::area('feeFinder', 'gateText', 'Text above the form', 300)->columnSpanFull(),
                     self::text('feeFinder', 'turnoverHint', 'Note under the business sizes', 120)->columnSpanFull(),
                     self::text('feeFinder', 'button', 'Button text', 40),

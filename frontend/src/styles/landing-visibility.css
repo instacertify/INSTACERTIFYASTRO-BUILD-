@@ -1,0 +1,73 @@
+/* Remove hidden landing-page elements from the layout and let remaining content fill the space. */
+body.landing-informative.landing-informative main#main [data-landing-hidden] {
+  display: none !important;
+}
+
+body.landing-informative.landing-informative main#main [data-visibility-single]:is(
+  .ul-hero-grid, .ec-hero-grid, .ms-hero-grid, .lm-hero-grid, .wp-hero-grid,
+  .li-blend-wrap, .lv-visual-grid, .lv-photos, .lv-copy, .showcase-layout, .showcase-grid,
+  .li-fee-panel, .li-fee-equation, .ul-documents, .ul-doc-groups, .ul-split, .ul-compare,
+  .ul-faq-layout, .ul-closing, .landing-extra-inner, .lf-fields, .lf-preferences,
+  [class*="-split"], [class*="-hero-grid"], [class*="-two"], [class*="-closing"]
+) {
+  grid-template-columns: minmax(0, 1fr) !important;
+  grid-template-rows: auto !important;
+  grid-template-areas: none !important;
+}
+
+body.landing-informative.landing-informative main#main [data-visibility-single] > [data-visibility-fill]:not(script, style) {
+  grid-column: 1 / -1 !important;
+  grid-row: auto !important;
+  grid-area: auto;
+  min-width: 0;
+}
+
+body.landing-informative.landing-informative main#main [data-visibility-single]:is(.li-blend-wrap, .lv-visual-grid, .showcase-side) > [data-visibility-fill] {
+  width: 100%;
+  max-width: none;
+}
+
+body.landing-informative.landing-informative main#main [data-visibility-single]:is(.li-blend-wrap, .lv-visual-grid) > [data-visibility-fill]:is(figure, .lv-photos) {
+  min-height: 16rem;
+}
+
+body.landing-informative.landing-informative main#main [data-visibility-single]:is(.li-blend-wrap, .lv-visual-grid) > figure::after,
+body.landing-informative.landing-informative main#main [data-visibility-single] > .lv-photos::after {
+  display: none;
+}
+
+body.landing-informative.landing-informative main#main [data-visibility-first] {
+  margin-top: 0 !important;
+}
+
+body.landing-informative.landing-informative main#main [data-visibility-last] {
+  margin-bottom: 0 !important;
+}
+
+@media (min-width: 48rem) {
+  body.landing-informative.landing-informative main#main .li-grid[data-visibility-grid="1"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  body.landing-informative.landing-informative main#main .li-grid[data-visibility-grid="2"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+body.landing-informative.landing-informative main#main [data-visibility-flex] {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+body.landing-informative.landing-informative main#main [data-visibility-flex-item] {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+body.landing-informative.landing-informative main#main [data-visibility-moved] {
+  display: flex;
+  justify-content: flex-start;
+  align-self: flex-start;
+  justify-self: start;
+  width: 100%;
+  margin: .75rem 0 0;
+  text-align: left;
+}
